@@ -11,8 +11,6 @@ const WorldState = preload("res://sim/world_state.gd")
 const Storage = preload("res://sim/storage.gd")
 const Talk = preload("res://sim/talk.gd")
 
-const ORDERS := ["faellen", "holen", "bauen"]
-
 var is_open := false
 
 var _state: WorldState
@@ -31,6 +29,8 @@ var _kind := ""
 var _storage: Storage
 var _storage_title := ""
 var _drivable := false
+## gebäude, dessen fenster offen ist
+var _site := -1
 
 
 func _init() -> void:
@@ -79,11 +79,17 @@ func open_build() -> void:
 	_open("build")
 
 
-func open_storage(storage: Storage, title_key: String, drivable: bool = false) -> void:
+func open_storage(storage: Storage, title_key: String, drivable: bool = false, site_id: int = -1) -> void:
+	_site = site_id
 	_storage = storage
 	_storage_title = title_key
 	_drivable = drivable
 	_open("storage")
+
+
+func open_station(site_id: int) -> void:
+	_site = site_id
+	_open("station")
 
 
 func open_talk(id: int) -> void:
@@ -142,6 +148,10 @@ func _refresh() -> void:
 			_fill_storage()
 		"talk":
 			_fill_talk()
+		"station":
+			_fill_station()
+		"goods":
+			_fill_goods()
 
 
 func _line(text: String) -> HBoxContainer:
@@ -187,6 +197,9 @@ func _fill_inventory() -> void:
 	_line(tr("PANEL_NEEDS"))
 	for key: String in _state.needs.values:
 		_line("    %s  %d" % [tr("NEED_" + key), ceili(_state.needs.values[key])])
+	_button(_row_of_buttons(), "goods", "PANEL_GOODS", func() -> void:
+		_kind = "goods"
+		_refresh.call_deferred())
 	_line(tr("PANEL_TOOLS"))
 	for tool: String in _state.tools:
 		_line("    %s  %d %%" % [tr("TOOL_" + tool), ceili(_state.tools[tool])])
@@ -232,8 +245,12 @@ func _fill_talk() -> void:
 		_text(tr("TALK_BUSY").format({"order": tr("ORDER_" + r.order)}))
 	else:
 		_text(tr("TALK_HIRE").format({"wage": people.WAGE}))
-		var orders := _row_of_buttons()
-		for order: String in ORDERS:
+		var orders := HFlowContainer.new()
+		orders.custom_minimum_size.x = 860
+		orders.add_theme_constant_override("h_separation", 12)
+		orders.add_theme_constant_override("v_separation", 8)
+		_list.add_child(orders)
+		for order: String in people.orders():
 			_button(orders, "hire:" + order, "ORDER_" + order, func() -> void:
 				var problem: String = people.hire(r.id, order)
 				_say(tr(problem) if problem != "" else tr("TALK_HIRED")))
@@ -268,6 +285,63 @@ func _row_of_buttons() -> HBoxContainer:
 	return row
 
 
+## welche waren die träger in dieses lager bringen.
+func _fill_accept() -> void:
+	_line(tr("PANEL_PORTERS"))
+	for good: String in _state.catalog.goods:
+		var row := _line("    " + tr("GOOD_" + good))
+		_button(row, "accept:" + good, "PANEL_ACCEPT_YES" if _state.accepts(_site, good) else "PANEL_ACCEPT_NO", func() -> void:
+			_state.set_accept(_site, good, not _state.accepts(_site, good))
+			_refresh.call_deferred())
+
+
+func _fill_station() -> void:
+	if _state.station(_site).is_empty():
+		close()
+		return
+	var site: RefCounted = _state.sites[_site]
+	var data := _state.station(_site)
+	var job: Dictionary = _state.catalog.jobs[data.job]
+	_title.text = tr("BUILDING_" + site.building)
+	for good: String in _state.station_inputs(_site):
+		var row := _line(tr("PANEL_STATION_IN").format({"count": site.input.count(good), "good": tr("GOOD_" + good), "max": int(data.input_max)}))
+		if _state.inventory.count(good) > 0:
+			_button(row, "supply", "PANEL_SUPPLY", func() -> void:
+				_state.supply(_site)
+				_refresh.call_deferred())
+	for good: String in job.outputs:
+		var row := _line(tr("PANEL_STATION_OUT").format({"count": site.output.count(good), "good": tr("GOOD_" + good), "max": int(data.output_max)}))
+		if site.output.count(good) > 0:
+			_button(row, "collect", "PANEL_TAKE", func() -> void:
+				if _state.collect(_site) == 0:
+					_line(tr("MSG_HANDS_FULL"))
+				else:
+					_refresh.call_deferred())
+
+
+## alle waren und wo sie gerade sind.
+func _fill_goods() -> void:
+	_title.text = tr("PANEL_GOODS")
+	var all := _state.goods_overview()
+	for r: RefCounted in people.residents.values():
+		if r.carrying != "":
+			var entry: Dictionary = all.get_or_add(r.carrying, {})
+			entry["unterwegs"] = entry.get("unterwegs", 0) + r.carried
+	for good: String in _state.catalog.goods:
+		if not all.has(good):
+			continue
+		var total := 0
+		var places: Array[String] = []
+		for place: String in ["lager", "betrieb", "boden", "baustelle", "unterwegs", "hand", "wagen"]:
+			if all[good].has(place):
+				total += all[good][place]
+				places.append("%s %d" % [tr("PLACE_" + place), all[good][place]])
+		_line("%d × %s" % [total, tr("GOOD_" + good)])
+		_text("        " + " · ".join(places))
+	if all.is_empty():
+		_line(tr("PANEL_NO_GOODS"))
+
+
 func _fill_storage() -> void:
 	_title.text = tr(_storage_title)
 	_line(tr("PANEL_LOAD").format({"kg": "%.0f" % _storage.weight(), "max": "%.0f" % _storage.capacity_kg}))
@@ -285,6 +359,8 @@ func _fill_storage() -> void:
 		_button(row, "put:" + good, "PANEL_STORE", func() -> void:
 			_state.store(_storage, good, _state.inventory.count(good))
 			_refresh.call_deferred())
+	if _site >= 0:
+		_fill_accept()
 	if _drivable:
 		var row := _line("")
 		_button(row, "drive", "PANEL_DRIVE", func() -> void:

@@ -49,6 +49,9 @@ func _init(goods_data: Dictionary, jobs_data: Dictionary, buildings_data: Dictio
 		for part: Dictionary in building.parts:
 			if _has_fields(part, ["good", "layer", "boxes"], "Bauteil in '%s'" % building.id):
 				_need_good(part.good, "Gebäude '%s'" % building.id)
+		if building.has("station") and not jobs.has(building.station.get("job", "")):
+			errors.append("Gebäude '%s': unbekannte Arbeit" % building.id)
+			continue
 		buildings[building.id] = building
 	for good: String in jobs_data.start_wagon:
 		_need_good(good, "startausrüstung")

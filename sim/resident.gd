@@ -1,7 +1,7 @@
 extends RefCounted
 ## eine person. nur daten; das verhalten steht in population.gd.
 
-const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock"]
+const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock", "haul", "cart"]
 
 var id := 0
 var first := ""
@@ -13,13 +13,17 @@ var traits: Array = []
 var story := ""
 var home := -1
 var opinion := 0
-## auftrag für heute: "", "faellen", "holen" oder "bauen"
+## auftrag für heute: "", "faellen", "holen", "bauen", "saegen" oder "tragen"
 var order := ""
 var activity := ""
 ## woran gerade gearbeitet wird, z. b. "tree:3"
 var job_key := ""
 var carrying := ""
 var carried := 0
+## laufende beförderung, siehe hauling.gd
+var haul := {}
+## nummer des handkarrens, den diese person schiebt
+var cart := -1
 var low_days := 0
 var paid_week := 0
 var last_worked := -10
@@ -61,5 +65,7 @@ func from_dict(data: Dictionary) -> void:
 				set(key, value)
 	if request.has("amount"):
 		request.amount = int(request.amount)
+	if haul.has("amount"):
+		haul.amount = int(haul.amount)
 	position = Vector2(data.x, data.z)
 	previous = position

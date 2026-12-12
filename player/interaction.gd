@@ -187,6 +187,9 @@ func act_interact(what: Dictionary) -> void:
 			else:
 				hud.message(tr("MSG_NOT_REMOVABLE"))
 		_:
+			# am betrieb legt man zuerst ein, was man in den händen hat
+			if what.kind == "building" and state.supply(what.site) > 0:
+				return
 			if special.is_valid():
 				special.call(what)
 
@@ -227,6 +230,12 @@ func act_use(what: Dictionary, minutes: float) -> float:
 			player.working = true
 			done = state.build(what.site, what.part, minutes)
 			return 1.0 if done else state.part_share(what.site, what.part)
+		"building":
+			if not state.station_ready(what.site):
+				return -1.0
+			player.working = true
+			done = state.produce(what.site, minutes)
+			return 1.0 if done else state.station_share(what.site)
 		_:
 			return -1.0
 	var tool: String = state.catalog.jobs[job].tool
@@ -320,11 +329,23 @@ func _hint(what: Dictionary) -> String:
 			var building: Dictionary = state.catalog.buildings[state.sites[what.site].building]
 			if building.has("storage_kg"):
 				return tr("HINT_STORAGE").format({"key": interact})
+			if building.has("cart_kg"):
+				return tr("HINT_CART")
+			if building.has("station"):
+				var site: RefCounted = state.sites[what.site]
+				return tr("HINT_STATION").format({"key": interact, "use": use, "input": _list(site.input.counts), "output": _list(site.output.counts)})
 			if building.has("beds"):
 				return tr("HINT_BED").format({"key": interact})
 			if building.get("water", false):
 				return tr("HINT_WATER").format({"key": interact})
 	return ""
+
+
+func _list(counts: Dictionary) -> String:
+	var parts: Array[String] = []
+	for good: String in counts:
+		parts.append("%d× %s" % [counts[good], tr("GOOD_" + good)])
+	return ", ".join(parts) if not parts.is_empty() else "-"
 
 
 # --- bauplan setzen ---

@@ -31,6 +31,10 @@ var load_count := 0
 
 var _meshes := {}
 var _loads: MultiMesh
+## geschobene handkarren: ladefläche und zwei räder
+var _beds: MultiMesh
+var _wheels: MultiMesh
+var cart_count := 0
 var _labels: Array[Label3D] = []
 var _near: Array = []
 var _mid: Array = []
@@ -43,6 +47,8 @@ func _ready() -> void:
 	for part: String in BODY:
 		_meshes[part] = _batch(BODY[part][0])
 	_loads = _batch(Vector3(0.24, 0.24, 1.5))
+	_beds = _batch(Vector3(0.95, 0.14, 1.5))
+	_wheels = _batch(Vector3(0.08, 0.62, 0.62))
 	for i in LABELS:
 		var label := Label3D.new()
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -69,7 +75,8 @@ func _batch(size: Vector3) -> MultiMesh:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.mesh = box
-	multimesh.instance_count = NEAR_MAX + MID_MAX
+	# doppelt so viele wie figuren, weil ein karren zwei räder hat
+	multimesh.instance_count = (NEAR_MAX + MID_MAX) * 2
 	multimesh.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multimesh
@@ -125,6 +132,7 @@ func _process(delta: float) -> void:
 		_sort(eye)
 	var slot := 0
 	load_count = 0
+	cart_count = 0
 	for r: RefCounted in _near:
 		_draw(slot, r, true)
 		slot += 1
@@ -136,6 +144,8 @@ func _process(delta: float) -> void:
 	for part: String in _meshes:
 		_meshes[part].visible_instance_count = slot
 	_loads.visible_instance_count = load_count
+	_beds.visible_instance_count = cart_count
+	_wheels.visible_instance_count = cart_count * 2
 	_name_tags(eye)
 
 
@@ -148,9 +158,19 @@ func _draw(slot: int, r: RefCounted, animated: bool) -> void:
 	var origin := Vector3(at.x, ground, at.y)
 	var moving := animated and heading.length_squared() > 0.01
 	var coat: Color = COATS[r.id % COATS.size()]
+	var pushing: bool = r.cart >= 0 and not r.haul.get("to_cart", false)
+	if pushing:
+		# der karren fährt vor der person her
+		_beds.set_instance_transform(cart_count, Transform3D(turn, origin + turn * Vector3(0.0, 0.62, 1.25)))
+		_beds.set_instance_color(cart_count, Color(0.45, 0.31, 0.18))
+		for side in 2:
+			_wheels.set_instance_transform(cart_count * 2 + side, Transform3D(turn, origin + turn * Vector3(-0.56 + 1.12 * side, 0.31, 1.3)))
+			_wheels.set_instance_color(cart_count * 2 + side, Color(0.25, 0.17, 0.1))
+		cart_count += 1
 	if r.carrying != "":
-		# stamm, brett oder stein auf der schulter
-		_loads.set_instance_transform(load_count, Transform3D(turn, origin + turn * Vector3(0.28, 1.52, 0.0)))
+		# auf der schulter oder auf dem karren
+		var spot := Vector3(0.0, 0.83, 1.25) if pushing else Vector3(0.28, 1.52, 0.0)
+		_loads.set_instance_transform(load_count, Transform3D(turn, origin + turn * spot))
 		_loads.set_instance_color(load_count, Color(0.56, 0.55, 0.53) if r.carrying == "stein" else Color(0.5, 0.34, 0.2))
 		load_count += 1
 	for part: String in BODY:

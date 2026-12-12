@@ -239,7 +239,7 @@ func _build_main() -> void:
 ## hilfen zum ausprobieren, solange das spiel entsteht.
 func _build_testaid() -> void:
 	var box := _new_page("testaid", "MENU_TESTAID")
-	for kind: String in ["residents", "load", "clear"]:
+	for kind: String in ["material", "residents", "load", "clear"]:
 		test_buttons[kind] = _button(box, "TEST_" + kind, func() -> void:
 			test_requested.emit(kind)
 			close())

@@ -11,6 +11,13 @@ var placed := {}
 var pile := {}
 ## nur bei gebäuden mit lager
 var storage: RefCounted
+## waren, die träger nicht in dieses lager bringen
+var refused := {}
+## nur bei betrieben
+var input: RefCounted
+var output: RefCounted
+## handkarren: gerade unterwegs
+var in_use := false
 
 var parts: Array
 

@@ -6,7 +6,7 @@ ein einzelspieler-citybuilder in ego-perspektive: um 1865 mit dem planwagen in e
 - [roadmap.md](roadmap.md): die schritte je phase
 - [fortschritt.md](fortschritt.md): stand und wie es weitergeht
 
-**stand:** phase 3. du kannst sammeln und bauen (phase 2), und es gibt die ersten bewohner: sie ziehen zu, haben name und geschichte, folgen einem tagesablauf, lassen sich als tagelöhner anheuern und reden mit dir. landschaft mit freien modellen; figuren, wagen und gebäude sind noch platzhalter. ton gibt es noch nicht.
+**stand:** phase 4, erste hälfte: sägemühle, lager mit warenliste, träger und handkarren. davor: sammeln, bauen, bewohner. landschaft mit freien modellen; figuren, wagen und gebäude sind noch platzhalter. ton gibt es noch nicht.
 
 ## starten auf cachyos
 
@@ -48,16 +48,24 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
-## test der neuen landschaft
+## test von phase 4, erste hälfte
 
-erst den neuen stand holen: `git pull`, dann `./start.sh`.
+erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.
 
-1. **umsehen:** vom start zum bach und in den wald laufen, abends und nachts noch einmal. gefällt dir der stil (bäume, felsen, gras, wasser, berge)? was stört?
-2. **bildrate:** `f3` drücken, grenze auf "unbegrenzt", vsync aus. wie viele fps hast du im tal, im wald und von oben (`tab`)? ziel: mindestens 120.
-3. **sichtweite:** `esc` → einstellungen → "Sichtweite" (50 bis 400 %, standard 150 %). sie gilt für gras, blumen, büsche, schilf, figuren und schatten. pflanzen wachsen am rand weich heran. siehst du trotzdem noch etwas aufspringen? wie viele fps kostet 400 %?
-4. **fällen und bauen:** verschwindet der richtige baum und bleibt ein stumpf? wächst in zelt und hütte kein gras?
+1. **abkürzung zum testen:** `esc` → "testhilfe" → "Baumaterial hinlegen" (liegt ein paar schritte vor dir) und "10 Bewohner herbeirufen".
+2. **sägemühle:** `b` → sägemühle abstecken (10 stein, 20 stämme, 4 nagelpakete). selbst bauen oder leute "Material holen" und "Bauen" lassen.
+3. **selbst sägen:** stamm in den händen, mühle ansehen, `e` (einlegen), dann linke maustaste halten: ein stamm gibt 6 bretter in etwa 30 sekunden. ohne stamm in den händen öffnet `e` das fenster (bretter nehmen).
+4. **arbeiter:** jemanden ansprechen → "Sägen". er holt sich stämme selbst, wenn keiner sie bringt. bei 36 fertigen brettern hört er auf.
+5. **lager und träger:** einen vorratsschuppen bauen, dann jemandem "Waren tragen" geben. träger versorgen zuerst die mühle, bringen dann bretter ins lager und räumen alles ein, was herumliegt.
+6. **handkarren:** `b` → handkarren (6 bretter, 1 nagelpaket). ein träger holt ihn sich und schiebt 18 bretter statt 3.
+7. **verfolgen:** `i` → "Warenübersicht" zeigt, wo wie viel ist. im fenster des schuppens stellst du ein, was träger dorthin bringen.
 
-noch platzhalter: figuren, planwagen, ochsen und gebäude. die kommen als nächste schritte.
+bitte sag mir: läuft jemand fest oder macht etwas sinnloses? ist das tempo beim sägen und tragen angenehm? sind die fenster verständlich?
+
+gut zu wissen:
+- träger räumen auch dinge ein, die du selbst abgelegt hast.
+- aus deinem planwagen nimmt niemand etwas.
+- ein handkarren, den keiner mehr braucht, steht sofort wieder an seinem platz (er wird noch nicht zurückgeschoben).
 
 ## test von phase 3
 

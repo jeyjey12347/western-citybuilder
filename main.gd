@@ -248,7 +248,7 @@ func _cover_all() -> void:
 
 ## ein haus mit wänden steht im weg, sobald das erste teil sitzt.
 func _block_site(id: int) -> void:
-	var wanted: bool = state.sites.has(id) and not state.sites[id].placed.is_empty() and not catalog.buildings[state.sites[id].building].get("fire", false)
+	var wanted: bool = state.sites.has(id) and not state.sites[id].placed.is_empty() and not catalog.buildings[state.sites[id].building].get("fire", false) and not catalog.buildings[state.sites[id].building].has("cart_kg")
 	if wanted and not _blocked.has(id):
 		var site: RefCounted = state.sites[id]
 		var size: Array = catalog.buildings[site.building].size
@@ -279,7 +279,18 @@ func run_test_aid(kind: String) -> void:
 			population.spawn_test(LOAD_TEST)
 		"clear":
 			population.clear_test()
+		"material":
+			_drop_test_material()
 	crowd.clear()
+
+
+## genug für eine sägemühle und einen schuppen, ein paar schritte vor der figur.
+func _drop_test_material() -> void:
+	var turn := Basis(Vector3.UP, player.yaw)
+	var piles := [["stein", 12], ["stamm", 32], ["brett", 30], ["nagelpaket", 6]]
+	for i in piles.size():
+		var at := player.position + turn * Vector3((i - 1.5) * 2.2, 0.0, -5.0)
+		state.drop(piles[i][0], piles[i][1], at.x, at.z)
 
 
 func _place_wagon() -> void:
@@ -401,7 +412,9 @@ func _on_special(what: Dictionary) -> void:
 		"building":
 			var building: Dictionary = catalog.buildings[state.sites[what.site].building]
 			if state.storage_of(what.site) != null:
-				panels.open_storage(state.storage_of(what.site), "PANEL_SHED")
+				panels.open_storage(state.storage_of(what.site), "PANEL_SHED", false, what.site)
+			elif not state.station(what.site).is_empty():
+				panels.open_station(what.site)
 			elif building.has("beds"):
 				sleep()
 			elif building.get("water", false):

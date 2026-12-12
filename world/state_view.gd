@@ -62,8 +62,10 @@ func _on_changed(kind: String, id: int) -> void:
 			_map.set_rock_visible(id, _state.stones_left(id) > 0)
 		"item":
 			_refresh_item(id)
-		"site":
+		"site", "cart":
 			_refresh_site(id)
+		"station":
+			_refresh_stock(id)
 
 
 func _ground(x: float, z: float) -> float:
@@ -123,6 +125,9 @@ func _refresh_site(id: int) -> void:
 	site_nodes[id] = node
 	node.set_meta("part_count", site.placed.size())
 
+	# ein karren, den gerade jemand schiebt, steht nicht an seinem platz
+	if site.in_use:
+		return
 	var done := site.complete()
 	for i: int in site.placed:
 		var target := {"kind": "part", "site": id, "part": i}
@@ -135,6 +140,7 @@ func _refresh_site(id: int) -> void:
 	if done:
 		if building.get("fire", false):
 			_add_fire(node)
+		_refresh_stock(id)
 		return
 
 	for i: int in site.available():
@@ -144,6 +150,33 @@ func _refresh_site(id: int) -> void:
 			Shapes.collider(ghost, _vector(entry.size) + Vector3(0.12, 0.12, 0.12), _vector(entry.at), entry.tilt)
 	_add_stakes(node, building.size)
 	_add_pile(node, id, site, building.size)
+
+
+## was bei einem betrieb liegt: rohstoff rechts, fertiges links.
+func _refresh_stock(id: int) -> void:
+	if not site_nodes.has(id) or not _state.sites.has(id):
+		return
+	var site: Site = _state.sites[id]
+	var node: Node3D = site_nodes[id]
+	var old := node.get_node_or_null("stock")
+	if old != null:
+		old.free()
+	if site.input == null:
+		return
+	var stock := Node3D.new()
+	stock.name = "stock"
+	node.add_child(stock)
+	var size: Array = _state.catalog.buildings[site.building].size
+	for side: Array in [[1.0, site.input], [-1.0, site.output]]:
+		var z := 1.4
+		for good: String in side[1].counts:
+			var holder := Node3D.new()
+			holder.position = Vector3(side[0] * (size[0] / 2.0 + 0.8), 0.0, z)
+			stock.add_child(holder)
+			var extent := _draw_goods(holder, good, side[1].counts[good])
+			var body := Shapes.body(holder, Shapes.ITEM, {"kind": "building", "site": id})
+			Shapes.collider(body, extent, Vector3(0.0, extent.y / 2.0, 0.0))
+			z -= extent.z + 0.3
 
 
 ## grundhöhe eines gebäudes: mittel der ecken und der mitte.

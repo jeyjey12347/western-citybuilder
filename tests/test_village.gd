@@ -162,3 +162,36 @@ func test_a_carried_log_is_visible() -> void:
 	await _frames(5)
 	eq(main.crowd.load_count, 1, "stamm auf der schulter")
 	_done(main)
+
+
+func test_the_player_uses_the_sawmill() -> void:
+	var main := await _setup()
+	main.run_test_aid("material")
+	ok(main.state.items.size() >= 4, "material liegt da")
+	var p: Vector3 = main.player.position
+	var mill: int = main.state.start_site("saegemuehle", p.x - 14.0, p.z - 8.0, 0.0)
+	for part in main.state.sites[mill].parts.size():
+		main.state.sites[mill].placed[part] = true
+	main.state.finish_site(mill)
+	var what := {"kind": "building", "site": mill}
+	main.state.inventory.add("stamm", 1)
+	main.interaction.act_interact(what)
+	eq(main.state.sites[mill].input.count("stamm"), 1, "mit e eingelegt")
+	var share: float = main.interaction.act_use(what, 15.0)
+	near(share, 0.5, 0.01, "halb gesägt")
+	main.interaction.act_use(what, 15.0)
+	eq(main.state.sites[mill].output.count("brett"), 6, "gesägt")
+	main.interaction.act_interact(what)
+	ok(main.panels.is_open, "fenster der sägemühle")
+	main.panels.press("collect")
+	await _frames(2)
+	eq(main.state.inventory.count("brett"), 3, "bretter genommen")
+	main.panels.close()
+	main.panels.open_inventory()
+	main.panels.press("goods")
+	await _frames(2)
+	ok(main.panels.is_open, "warenübersicht")
+	var cart: int = main.state.start_site("handkarren", p.x - 6.0, p.z - 6.0, 0.0)
+	main.state.finish_site(cart)
+	ok(not main._blocked.has(cart), "ein karren sperrt keinen weg, er steht nicht immer dort")
+	_done(main)

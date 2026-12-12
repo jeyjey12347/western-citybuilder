@@ -273,10 +273,27 @@ func _set_part(site: Site, part: int) -> void:
 	changed.emit("site", site.id)
 
 
-func _finish(site: Site) -> void:
+func finish_site(site_id: int) -> void:
+	var site: Site = sites[site_id]
+	for part in site.parts.size():
+		site.placed[part] = true
+	_finish(site)
+	changed.emit("site", site_id)
+
+
+## lager und stapel eines fertigen gebäudes anlegen.
+func _equip(site: Site) -> void:
 	var building: Dictionary = catalog.buildings[site.building]
 	if building.has("storage_kg"):
 		site.storage = Storage.new(catalog.goods, float(building.storage_kg))
+	if building.has("station"):
+		# die grenze eines betriebs zählt in stück, nicht in kilo
+		site.input = Storage.new(catalog.goods, 1000000.0)
+		site.output = Storage.new(catalog.goods, 1000000.0)
+
+
+func _finish(site: Site) -> void:
+	_equip(site)
 	# was noch auf dem stapel liegt, bleibt neben dem haus liegen
 	_spill_pile(site)
 
@@ -367,6 +384,127 @@ func withdraw(storage: Storage, good: String, amount: int) -> int:
 	return moved
 
 
+# --- betriebe ---
+
+## die arbeitsangaben eines fertigen betriebs, sonst leer.
+func station(site_id: int) -> Dictionary:
+	if not sites.has(site_id) or sites[site_id].input == null:
+		return {}
+	return catalog.buildings[sites[site_id].building].station
+
+
+func station_inputs(site_id: int) -> Dictionary:
+	return catalog.jobs[station(site_id).job].get("inputs", {})
+
+
+func station_ready(site_id: int) -> bool:
+	var data := station(site_id)
+	if data.is_empty():
+		return false
+	var site: Site = sites[site_id]
+	var needed := station_inputs(site_id)
+	for good: String in needed:
+		if site.input.count(good) < int(needed[good]):
+			return false
+	var made: Dictionary = catalog.jobs[data.job].outputs
+	for good: String in made:
+		if site.output.count(good) + int(made[good]) > int(data.output_max):
+			return false
+	return true
+
+
+func station_share(site_id: int) -> float:
+	return clampf(progress.get("station:%d" % site_id, 0.0) / float(station(site_id).minutes), 0.0, 1.0)
+
+
+func produce(site_id: int, minutes: float) -> bool:
+	if not station_ready(site_id):
+		return false
+	var data := station(site_id)
+	if not _advance("station:%d" % site_id, minutes, float(data.minutes)):
+		return false
+	var site: Site = sites[site_id]
+	var needed := station_inputs(site_id)
+	for good: String in needed:
+		site.input.remove(good, int(needed[good]))
+	var made: Dictionary = catalog.jobs[data.job].outputs
+	for good: String in made:
+		site.output.add(good, int(made[good]))
+	changed.emit("station", site_id)
+	return true
+
+
+## legt rohstoffe aus den händen in den betrieb.
+func supply(site_id: int) -> int:
+	var data := station(site_id)
+	if data.is_empty():
+		return 0
+	var moved := 0
+	for good: String in station_inputs(site_id):
+		var free: int = int(data.input_max) - sites[site_id].input.count(good)
+		var amount := inventory.remove(good, mini(free, inventory.count(good)))
+		sites[site_id].input.add(good, amount)
+		moved += amount
+	if moved > 0:
+		changed.emit("station", site_id)
+		changed.emit("inventory", 0)
+	return moved
+
+
+## nimmt fertige waren mit, so viel die hände fassen.
+func collect(site_id: int) -> int:
+	var output: Storage = sites[site_id].output
+	var moved := 0
+	for good: String in output.counts.keys():
+		var amount := inventory.add(good, output.count(good))
+		output.remove(good, amount)
+		moved += amount
+	if moved > 0:
+		changed.emit("station", site_id)
+		changed.emit("inventory", 0)
+	return moved
+
+
+func set_in_use(site_id: int, in_use: bool) -> void:
+	if sites.has(site_id) and sites[site_id].in_use != in_use:
+		sites[site_id].in_use = in_use
+		changed.emit("cart", site_id)
+
+
+func accepts(site_id: int, good: String) -> bool:
+	return sites.has(site_id) and sites[site_id].storage != null and not sites[site_id].refused.has(good)
+
+
+func set_accept(site_id: int, good: String, accept: bool) -> void:
+	if accept:
+		sites[site_id].refused.erase(good)
+	else:
+		sites[site_id].refused[good] = true
+
+
+## wo wie viel von jeder ware ist: {ware: {ort: anzahl}}.
+func goods_overview() -> Dictionary:
+	var result := {}
+	var add := func(place: String, good: String, amount: int) -> void:
+		if amount > 0:
+			var entry: Dictionary = result.get_or_add(good, {})
+			entry[place] = entry.get(place, 0) + amount
+	for item: Dictionary in items.values():
+		add.call("boden", item.good, item.count)
+	for site: Site in sites.values():
+		for entry: Array in [["lager", site.storage], ["betrieb", site.input], ["betrieb", site.output]]:
+			if entry[1] != null:
+				for good: String in entry[1].counts:
+					add.call(entry[0], good, entry[1].count(good))
+		for good: String in site.pile:
+			add.call("baustelle", good, site.pile[good])
+	for good: String in inventory.counts:
+		add.call("hand", good, inventory.count(good))
+	for good: String in wagon_storage.counts:
+		add.call("wagen", good, wagon_storage.count(good))
+	return result
+
+
 # --- zeit ---
 
 func new_day(day_index: int) -> void:
@@ -396,6 +534,9 @@ func to_dict() -> Dictionary:
 			"id": site.id, "building": site.building, "x": site.position.x, "z": site.position.y, "yaw": site.yaw,
 			"placed": parts, "pile": site.pile.duplicate(),
 			"storage": site.storage.to_dict() if site.storage != null else {},
+			"input": site.input.to_dict() if site.input != null else {},
+			"output": site.output.to_dict() if site.output != null else {},
+			"refused": site.refused.keys(),
 		})
 	return {
 		"money": money, "tools": tools.duplicate(), "day": day, "next_id": next_id,
@@ -438,10 +579,13 @@ func from_dict(data: Dictionary) -> void:
 				site.placed[int(part)] = true
 		for good: String in entry.pile:
 			site.pile[good] = int(entry.pile[good])
-		var building: Dictionary = catalog.buildings[entry.building]
-		if building.has("storage_kg") and site.complete():
-			site.storage = Storage.new(catalog.goods, float(building.storage_kg))
-			site.storage.from_dict(entry.storage)
+		if site.complete():
+			_equip(site)
+			for pair: Array in [["storage", site.storage], ["input", site.input], ["output", site.output]]:
+				if pair[1] != null and not entry.get(pair[0], {}).is_empty():
+					pair[1].from_dict(entry[pair[0]])
+		for good: String in entry.get("refused", []):
+			site.refused[good] = true
 		sites[site.id] = site
 	progress = {}
 	for key: String in data.progress:

@@ -10,6 +10,7 @@ signal unpaid(resident: RefCounted)
 const Resident = preload("res://sim/resident.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const Placement = preload("res://sim/placement.gd")
+const Hauling = preload("res://sim/hauling.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
 const PATH := "res://data/people.json"
@@ -303,12 +304,30 @@ func _walk_to(r: Resident, goal: Vector2, near: float = 0.3) -> bool:
 
 # --- arbeit ---
 
+## was man gerade in auftrag geben kann.
+func orders() -> Array:
+	var result := ["faellen", "holen", "bauen"]
+	if not _stations("saegen").is_empty():
+		result.append("saegen")
+	if _has_stores():
+		result.append("tragen")
+	return result
+
+
+func _has_stores() -> bool:
+	return state.sites.values().any(func(s: RefCounted) -> bool: return s.storage != null or s.input != null)
+
+
 func hire(id: int, order: String) -> String:
 	var r: Resident = residents[id]
 	if is_sunday(total_minutes):
 		return "HIRE_SUNDAY"
 	if fmod(total_minutes, 1440.0) >= (WORK_END - 1.0) * 60.0:
 		return "HIRE_TOO_LATE"
+	if order == "saegen" and _stations("saegen").is_empty():
+		return "HIRE_NO_SAWMILL"
+	if order == "tragen" and not _has_stores():
+		return "HIRE_NO_STORE"
 	_release(r)
 	_drop_load(r)
 	r.order = order
@@ -360,6 +379,8 @@ func _drop_load(r: Resident) -> void:
 		state.drop(r.carrying, r.carried, r.position.x, r.position.y)
 	r.carrying = ""
 	r.carried = 0
+	r.haul = {}
+	Hauling.release_cart(self, r)
 
 
 func _work(r: Resident) -> void:
@@ -370,7 +391,12 @@ func _work(r: Resident) -> void:
 		"holen":
 			busy = _work_fetch(r)
 		"bauen":
-			busy = _work_build(r) or _work_fetch(r)
+			# was man in den händen hat, bringt man erst hin
+			busy = _work_fetch(r) if r.carrying != "" else _work_build(r) or _work_fetch(r)
+		"saegen":
+			busy = _work_station(r, "saegen")
+		"tragen":
+			busy = _work_carry(r)
 	if busy:
 		r.last_worked = int(r.clock / 1440.0)
 	else:
@@ -396,56 +422,57 @@ func _work_fell(r: Resident) -> bool:
 	return true
 
 
-## wie viel von einer ware noch gebraucht wird und nicht schon unterwegs ist.
-func _needed(site: RefCounted, good: String) -> int:
-	var amount: int = site.missing().get(good, 0)
-	for other: Resident in residents.values():
-		if other.carrying == good and other.job_key == "pile:%d" % site.id:
-			amount -= other.carried
-	return amount
-
-
 func _work_fetch(r: Resident) -> bool:
-	if r.carrying != "":
-		var id := int(r.job_key.get_slice(":", 1))
-		if not state.sites.has(id) or state.sites[id].complete():
-			_drop_load(r)
-			_release(r)
-			return true
-		if _walk_to(r, _beside(state.sites[id]), 1.2):
-			state.add_to_pile(id, r.carrying, r.carried)
-			r.carrying = ""
-			r.carried = 0
-			r.job_key = ""
-		return true
-	# nächstes passendes stück für irgendeine baustelle suchen
-	var best_item := -1
-	var best_site := -1
-	var best := INF
-	for site: RefCounted in state.sites.values():
-		if site.complete():
-			continue
-		var missing: Dictionary = site.missing()
-		for good: String in missing:
-			if _needed(site, good) <= 0:
-				continue
-			for item_id: int in state.items:
-				var item: Dictionary = state.items[item_id]
-				var gap := r.position.distance_squared_to(Vector2(item.x, item.z))
-				if item.good == good and gap < best:
-					best = gap
-					best_item = item_id
-					best_site = site.id
-	if best_item < 0:
+	if r.carrying != "" and r.haul.is_empty():
+		_drop_load(r)
+	if r.haul.is_empty() and not Hauling.find_fetch(self, r):
+		Hauling.release_cart(self, r)
 		return false
-	var at := Vector2(state.items[best_item].x, state.items[best_item].z)
-	if _walk_to(r, at, 1.2):
-		var good: String = state.items[best_item].good
-		var limit: int = 1 if state.catalog.goods[good].get("shoulder", false) or good == "stein" else 3
-		var want := mini(limit, _needed(state.sites[best_site], good))
-		r.carried = state.take_item(best_item, want)
-		r.carrying = good if r.carried > 0 else ""
-		r.job_key = "pile:%d" % best_site
+	return Hauling.step(self, r)
+
+
+func _work_carry(r: Resident) -> bool:
+	if r.carrying != "" and r.haul.is_empty():
+		_drop_load(r)
+	if r.haul.is_empty() and not Hauling.find_carry(self, r):
+		Hauling.release_cart(self, r)
+		return false
+	return Hauling.step(self, r)
+
+
+func _is_station(site_id: int, job: String) -> bool:
+	return state.station(site_id).get("job", "") == job
+
+
+## betriebe mit dieser arbeit.
+func _stations(job: String) -> Array:
+	return state.sites.keys().filter(func(id: int) -> bool: return _is_station(id, job))
+
+
+func _work_station(r: Resident, job: String) -> bool:
+	var site_id := int(r.job_key.get_slice(":", 1)) if r.job_key.begins_with("station:") else -1
+	if not _is_station(site_id, job):
+		site_id = -1
+		var best := INF
+		for id: int in _stations(job):
+			var gap := r.position.distance_squared_to(state.sites[id].position)
+			if gap < best and not _taken("station:%d" % id, r):
+				best = gap
+				site_id = id
+		if site_id < 0:
+			return false
+		_drop_load(r)
+		_reserve(r, "station:%d" % site_id)
+	if Hauling.step(self, r):
+		return true
+	if state.station_ready(site_id):
+		if _walk_to(r, _beside(state.sites[site_id]), 1.2):
+			state.produce(site_id, _work_speed(r))
+		return true
+	# ohne rohstoff holt man ihn selbst, falls ihn keiner bringt
+	if Hauling.find_input(self, r, site_id, true):
+		return Hauling.step(self, r)
+	_walk_to(r, _beside(state.sites[site_id]), 1.2)
 	return true
 
 
@@ -605,5 +632,10 @@ func from_dict(saved: Dictionary) -> void:
 		r.from_dict(entry)
 		residents[r.id] = r
 		_queue.append(r.id)
-		if r.job_key != "" and not r.job_key.begins_with("pile:"):
+		if r.job_key.begins_with("pile:"):
+			# spielstände aus phase 3 merkten sich so den weg zum stapel
+			r.job_key = ""
+		if r.job_key != "":
 			_reserved[r.job_key] = r.id
+		if r.cart >= 0 and not r.haul.get("to_cart", false):
+			state.set_in_use(r.cart, true)
