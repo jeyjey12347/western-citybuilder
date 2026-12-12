@@ -1,0 +1,11 @@
+{
+	"start_year": 1865,
+	"start_hour": 7.0,
+	"days_per_season": 15,
+	"seasons": [
+		{"id": "fruehling", "sunrise": 6.0, "sunset": 19.0, "noon_elevation": 48.0},
+		{"id": "sommer", "sunrise": 5.0, "sunset": 21.0, "noon_elevation": 66.0},
+		{"id": "herbst", "sunrise": 7.0, "sunset": 18.0, "noon_elevation": 38.0},
+		{"id": "winter", "sunrise": 8.0, "sunset": 17.0, "noon_elevation": 23.0}
+	]
+}
