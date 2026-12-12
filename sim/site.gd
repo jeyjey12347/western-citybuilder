@@ -16,6 +16,10 @@ var refused := {}
 ## nur bei betrieben
 var input: RefCounted
 var output: RefCounted
+## gewähltes rezept eines betriebs ("" = das erste)
+var recipe := ""
+## nur bei feldern: {"crop", "stage", "care"}
+var field := {}
 ## handkarren: gerade unterwegs
 var in_use := false
 

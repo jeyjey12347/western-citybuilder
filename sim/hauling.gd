@@ -86,7 +86,7 @@ static func room(people: RefCounted, place: String, good: String) -> int:
 		"pile":
 			return int(site.missing().get(good, 0)) - incoming(people, place, good)
 		"in":
-			return int(state.station(id).input_max) - site.input.count(good) - incoming(people, place, good)
+			return state.input_max(id) - site.input.count(good) - incoming(people, place, good)
 		"store":
 			if not state.accepts(id, good):
 				return 0
@@ -207,12 +207,14 @@ static func find_fetch(people: RefCounted, r: RefCounted) -> bool:
 static func find_input(people: RefCounted, r: RefCounted, site_id: int, only_when_empty: bool) -> bool:
 	var state: RefCounted = people.state
 	var to := "in:%d" % site_id
+	if state.paused(site_id):
+		return false
 	for good: String in state.station_inputs(site_id):
 		if room(people, to, good) <= 0:
 			continue
 		if only_when_empty and (state.sites[site_id].input.count(good) >= int(state.station_inputs(site_id)[good]) or incoming(people, to, good) > 0):
 			continue
-		var from := _source(people, r, good, ["item", "store"])
+		var from := _source(people, r, good, ["item", "store", "out"])
 		if from != "" and _start(people, r, from, to, good):
 			return true
 	return false

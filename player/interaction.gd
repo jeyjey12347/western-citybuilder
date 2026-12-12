@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if above or not player.input_enabled:
 		target = {}
-		hud.show_hint(tr("HINT_TOP").format({"key": state.bindings_label.call("top_view"), "build": state.bindings_label.call("build"), "pause": state.bindings_label.call("jump")}) if above else "")
+		hud.show_hint(tr("HINT_TOP").format({"key": state.bindings_label.call("top_view"), "build": state.bindings_label.call("build"), "pause": state.bindings_label.call("jump"), "overview": state.bindings_label.call("inventory")}) if above else "")
 		hud.show_progress(-1.0)
 		return
 	target = _look_target()
@@ -231,11 +231,20 @@ func act_use(what: Dictionary, minutes: float) -> float:
 			done = state.build(what.site, what.part, minutes)
 			return 1.0 if done else state.part_share(what.site, what.part)
 		"building":
-			if not state.station_ready(what.site):
+			if state.station_ready(what.site):
+				player.working = true
+				done = state.produce(what.site, minutes)
+				return 1.0 if done else state.station_share(what.site)
+			var task := state.field_task(what.site)
+			if task == "":
+				return -1.0
+			var needed: String = state.catalog.jobs[task].tool
+			if not state.tool_ok(needed):
+				hud.message(tr("MSG_TOOL_BROKEN").format({"tool": tr("TOOL_" + needed)}))
 				return -1.0
 			player.working = true
-			done = state.produce(what.site, minutes)
-			return 1.0 if done else state.station_share(what.site)
+			done = state.work_field(what.site, minutes)
+			return 1.0 if done else state.field_share(what.site)
 		_:
 			return -1.0
 	var tool: String = state.catalog.jobs[job].tool
@@ -331,6 +340,11 @@ func _hint(what: Dictionary) -> String:
 				return tr("HINT_STORAGE").format({"key": interact})
 			if building.has("cart_kg"):
 				return tr("HINT_CART")
+			if building.get("field", false):
+				var field: Dictionary = state.sites[what.site].field
+				var task := state.field_task(what.site)
+				var todo := "" if task == "" else tr("HINT_FIELD_TASK").format({"use": use, "job": tr("JOB_" + task)})
+				return tr("HINT_FIELD").format({"crop": tr("GOOD_" + field.crop), "stage": tr("FIELD_" + field.stage), "task": todo, "key": interact})
 			if building.has("station"):
 				var site: RefCounted = state.sites[what.site]
 				return tr("HINT_STATION").format({"key": interact, "use": use, "input": _list(site.input.counts), "output": _list(site.output.counts)})
@@ -396,7 +410,8 @@ func _update_placement() -> void:
 	placement_point = Vector2(point.x, point.z)
 	placement_problem = state.placement_problem(placing, point.x, point.z, placement_yaw)
 	# die eigene figur darf nicht im bauplatz stehen
-	if placement_problem == "":
+	# auf einem feld darf man stehen
+	if placement_problem == "" and not state.catalog.buildings[placing].get("field", false):
 		var size: Array = state.catalog.buildings[placing].size
 		if Placement.contains(Vector2(size[0], size[1]), placement_point, placement_yaw, Vector2(player.position.x, player.position.z), 0.4):
 			placement_problem = "PLACE_PLAYER"
@@ -414,6 +429,12 @@ func _draw_preview(color: Color) -> void:
 	_preview.set_meta("color", color)
 	for child in _preview.get_children():
 		child.free()
-	for part: Dictionary in state.catalog.buildings[placing].parts:
+	var building: Dictionary = state.catalog.buildings[placing]
+	if building.get("field", false):
+		var half := Vector2(building.size[0], building.size[1]) / 2.0
+		for side: float in [-1.0, 1.0]:
+			Shapes.box(_preview, Vector3(half.x * 2.0, 0.5, 0.2), Vector3(0.0, 0.25, side * half.y), color)
+			Shapes.box(_preview, Vector3(0.2, 0.5, half.y * 2.0), Vector3(side * half.x, 0.25, 0.0), color)
+	for part: Dictionary in building.parts:
 		for entry: Dictionary in part.boxes:
 			view.draw_box(_preview, entry, color)

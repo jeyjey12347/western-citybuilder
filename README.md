@@ -6,7 +6,7 @@ ein einzelspieler-citybuilder in ego-perspektive: um 1865 mit dem planwagen in e
 - [roadmap.md](roadmap.md): die schritte je phase
 - [fortschritt.md](fortschritt.md): stand und wie es weitergeht
 
-**stand:** phase 4, erste hälfte: sägemühle, lager mit warenliste, träger und handkarren. davor: sammeln, bauen, bewohner. landschaft mit freien modellen; figuren, wagen und gebäude sind noch platzhalter. ton gibt es noch nicht.
+**stand:** phase 4 ganz gebaut: sägemühle, lager und träger, dazu felder, mühle, bäckerei, steinbruch, schmiede, schreinerei, daueraufträge und vorratsziele. die zweite hälfte wartet auf deinen test. figuren, wagen und gebäude sind noch platzhalter. ton gibt es noch nicht.
 
 ## starten auf cachyos
 
@@ -47,6 +47,28 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | esc | pause, einstellungen, tasten |
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
+
+## test von phase 4, zweite hälfte
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.
+
+**wichtig:** deine leute bedienen sich nie aus dem planwagen. essen, saatgut, roheisen und kohle musst du selbst in ein lager (oder direkt ins feld oder in den betrieb) bringen.
+
+1. **abkürzungen:** `esc` → "testhilfe": "Baumaterial hinlegen", "10 Bewohner herbeirufen", "Zur nächsten Jahreszeit springen". mit `t` (halten) läuft die zeit 30-mal so schnell.
+2. **feld (im frühling):** `b` → "Feld 20 × 20 m" abstecken (kostet nichts). pflügen: linke maustaste halten. danach saatgut in die hände, feld ansehen, `e`, und wieder linke maustaste. selbst dauert das lange (pflügen 5 minuten, säen 2½), also lieber jemandem "Feldarbeit" geben. im fenster des felds (`e`) wählst du getreide oder gemüse.
+3. **ernte:** zweimal "zur nächsten jahreszeit springen" (sommer, herbst), dann ernten oder ernten lassen. wer im winter nicht geerntet hat, verliert alles. ungepflegt gibt es nur die halbe ernte.
+4. **brot:** mühle und bäckerei bauen, je einem "Mahlen" und "Backen" geben, einen vorratsschuppen mit träger dazu. ohne vorgabe backt der bäcker nur so viel, wie am tag gebraucht wird.
+5. **steinbruch, schmiede, schreinerei:** der steinbruch muss nah an einem fels stehen. in der schmiede wählst du zwischen nägeln und werkzeug. mit einem werkzeug in der hand: `i` → "Neues Werkzeug einsetzen".
+6. **daueraufträge:** jemandem arbeit geben, noch einmal ansprechen → "Jeden Tag so weitermachen".
+7. **übersicht:** `i` → "Übersicht", oder in der ansicht von oben (`tab`) direkt `i`. dort stellst du vorratsziele mit − und + ein und siehst leute, betriebe und felder.
+
+bitte sag mir: verstehst du die fenster? läuft jemand fest? ist das tempo auf dem feld angenehm? reicht dir das essen?
+
+gut zu wissen:
+- eine person braucht am tag 1 nahrungseinheit: brot hat 2, gemüse 8, verpflegung 1.
+- brot hält 3 tage, gemüse 8, mehl 1 jahr, getreide 3 jahre. draußen und im wagen halb so lang.
+- zwei getreidefelder und ein gemüsefeld machen 5 leute nach der ersten ernte fast das ganze jahr satt. bis zur ersten ernte reicht der proviant nicht.
+- möbel kann man bauen, aber noch zu nichts gebrauchen. roheisen und kohle gibt es nur einmal, bis der handel da ist.
 
 ## test von phase 4, erste hälfte
 

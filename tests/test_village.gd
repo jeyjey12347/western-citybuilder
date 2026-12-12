@@ -195,3 +195,147 @@ func test_the_player_uses_the_sawmill() -> void:
 	main.state.finish_site(cart)
 	ok(not main._blocked.has(cart), "ein karren sperrt keinen weg, er steht nicht immer dort")
 	_done(main)
+
+
+## knöpfe und zeilen, deren text fehlt, zeigen den schlüssel an.
+func _untranslated(node: Node) -> Array:
+	var found: Array = []
+	var pattern := RegEx.create_from_string("[A-Z]{2,}_[A-Za-z_]+|\\{[a-z]+\\}")
+	for child in node.find_children("*", "", true, false):
+		if (child is Label or child is Button) and pattern.search(child.atr(child.text)) != null:
+			found.append(child.text)
+	return found
+
+
+func _finished(main: Node, building: String, offset: Vector2) -> int:
+	var p: Vector3 = main.player.position
+	var id: int = main.state.start_site(building, p.x + offset.x, p.z + offset.y, 0.0)
+	for part in main.state.sites[id].parts.size():
+		main.state.sites[id].placed[part] = true
+	main.state.finish_site(id)
+	return id
+
+
+func test_a_field_in_the_game() -> void:
+	var main := await _setup()
+	var field := _finished(main, "feld", Vector2(-16.0, -16.0))
+	var what := {"kind": "building", "site": field}
+	await _frames(3)
+	var hint: String = main.interaction._hint(what)
+	ok("Pflügen" in hint, "hinweis am feld: " + hint)
+	main.interaction.act_use(what, 300.0)
+	eq(main.state.sites[field].field.stage, "gepfluegt", "selbst gepflügt")
+	main.state.inventory.add("saatgut", 1)
+	main.interaction.act_interact(what)
+	eq(main.state.sites[field].input.count("saatgut"), 1, "mit e saatgut eingelegt")
+	main.interaction.act_interact(what)
+	ok(main.panels.is_open, "fenster des felds")
+	main.panels.press("crop:gemuese")
+	await _frames(2)
+	eq(main.state.sites[field].field.crop, "gemuese", "frucht gewählt")
+	eq(_untranslated(main.panels), [], "fehlende texte im feldfenster")
+	main.panels.press("abandon")
+	await _frames(2)
+	ok(not main.state.sites.has(field), "feld aufgegeben")
+	ok(not main.panels.is_open, "fenster zu")
+	_done(main)
+
+
+func test_the_overview_sets_targets_and_standing_orders() -> void:
+	var main := await _setup()
+	var mill := _finished(main, "saegemuehle", Vector2(-14.0, -8.0))
+	_finished(main, "vorratsschuppen", Vector2(12.0, -10.0))
+	var r := await _face(main)
+	eq(main.population.hire(r.id, "saegen"), "", "eingestellt")
+	main.panels.open_overview()
+	main.panels.press("more:brett")
+	await _frames(2)
+	main.panels.press("more:brett")
+	await _frames(2)
+	eq(main.state.targets.get("brett", 0), 12, "ziel gesetzt")
+	main.panels.press("less:brett")
+	await _frames(2)
+	eq(main.state.targets.get("brett", 0), 6, "ziel gesenkt")
+	main.panels.press("standing:%d" % r.id)
+	await _frames(2)
+	eq(r.standing, "saegen", "dauerauftrag")
+	eq(_untranslated(main.panels), [], "fehlende texte in der übersicht")
+	main.panels.close()
+	main.panels.open_talk(r.id)
+	eq(_untranslated(main.panels), [], "fehlende texte im gespräch")
+	main.panels.press("standing:off")
+	await _frames(2)
+	eq(r.standing, "", "dauerauftrag beendet")
+	main.panels.close()
+	ok(mill >= 0, "mühle")
+	_done(main)
+
+
+func test_every_workshop_window_has_its_texts() -> void:
+	var main := await _setup()
+	var spot := -24.0
+	for building: String in ["muehle", "baeckerei", "schmiede", "schreinerei", "steinbruch"]:
+		var id := _finished(main, building, Vector2(spot, -20.0))
+		spot += 12.0
+		main.panels.open_station(id)
+		eq(_untranslated(main.panels), [], "fehlende texte: " + building)
+		main.panels.close()
+		ok(not _untranslated_hint(main, id), "fehlender hinweistext: " + building)
+	main.panels.open_build()
+	eq(_untranslated(main.panels), [], "fehlende texte im baumenü")
+	main.panels.close()
+	_done(main)
+
+
+func _untranslated_hint(main: Node, id: int) -> bool:
+	var hint: String = main.interaction._hint({"kind": "building", "site": id})
+	return RegEx.create_from_string("[A-Z]{2,}_[A-Za-z_]+|\\{[a-z]+\\}").search(hint) != null
+
+
+func test_choosing_what_the_smithy_makes() -> void:
+	var main := await _setup()
+	var smithy := _finished(main, "schmiede", Vector2(-14.0, -8.0))
+	main.panels.open_station(smithy)
+	main.panels.press("recipe:werkzeug_schmieden")
+	await _frames(2)
+	eq(main.state.recipe(smithy).job, "werkzeug_schmieden", "werkzeug gewählt")
+	main.panels.close()
+	_done(main)
+
+
+func test_repairing_and_skipping_a_season() -> void:
+	var main := await _setup()
+	main.state.tools["axt"] = 3
+	main.state.inventory.add("werkzeug", 1)
+	main.panels.open_inventory()
+	main.panels.press("repair")
+	await _frames(2)
+	eq(main.state.inventory.count("werkzeug"), 0, "werkzeug verbraucht")
+	eq(_untranslated(main.panels), [], "fehlende texte im inventar")
+	main.panels.close()
+	var season: String = main.clock.season_id()
+	main.run_test_aid("season")
+	await _frames(5)
+	ok(main.clock.season_id() != season, "jahreszeit gewechselt: " + main.clock.season_id())
+	eq(main.clock.day_index() % main.catalog.days_per_season, 0, "erster tag der jahreszeit")
+	near(main.clock.hour_float(), 7.0, 0.2, "morgens")
+	_done(main)
+
+
+func test_the_overview_warns_when_there_is_nothing_to_eat() -> void:
+	var main := await _setup()
+	var shed := _finished(main, "vorratsschuppen", Vector2(12.0, -10.0))
+	await _face(main)
+	var warning: String = main.panels.tr("PANEL_NOTHING_TO_EAT")
+	main.panels.open_overview()
+	ok(warning in _texts(main.panels), "warnung fehlt")
+	main.panels.close()
+	main.state.storage_of(shed).add("verpflegung", 5)
+	main.panels.open_overview()
+	ok(not warning in _texts(main.panels), "warnung trotz essen")
+	main.panels.close()
+	_done(main)
+
+
+func _texts(node: Node) -> Array:
+	return node.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)

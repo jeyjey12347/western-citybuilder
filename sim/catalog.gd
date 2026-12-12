@@ -2,6 +2,7 @@ extends RefCounted
 ## waren, arbeiten und baupläne aus data/. querverweise werden beim start geprüft.
 
 const DataLoader = preload("res://core/data_loader.gd")
+const GameClock = preload("res://sim/game_clock.gd")
 
 var goods := {}
 var jobs := {}
@@ -9,6 +10,7 @@ var buildings := {}
 var tools: Array = []
 var start_wagon := {}
 var errors: PackedStringArray = []
+var days_per_season := 15
 
 
 static func load_default() -> RefCounted:
@@ -23,7 +25,11 @@ static func load_default() -> RefCounted:
 		var broken: RefCounted = script.new({"goods": []}, {"jobs": [], "tools": [], "start_wagon": {}}, {"buildings": []})
 		broken.errors = problems
 		return broken
-	return script.new(goods_file.data, jobs_file.data, buildings_file.data)
+	var result: RefCounted = script.new(goods_file.data, jobs_file.data, buildings_file.data)
+	var calendar := GameClock.load_default()
+	if calendar.errors.is_empty():
+		result.days_per_season = int(calendar.data.days_per_season)
+	return result
 
 
 func _init(goods_data: Dictionary, jobs_data: Dictionary, buildings_data: Dictionary) -> void:
@@ -40,16 +46,20 @@ func _init(goods_data: Dictionary, jobs_data: Dictionary, buildings_data: Dictio
 			errors.append("Arbeit '%s': unbekanntes Werkzeug '%s'" % [job.id, job.tool])
 		for good: String in job.outputs.keys() + job.get("inputs", {}).keys():
 			_need_good(good, "Arbeit '%s'" % job.id)
+		# aus json kommen kommazahlen, mengen sind ganz
+		for key: String in ["inputs", "outputs"]:
+			for good: String in job.get(key, {}):
+				job[key][good] = int(job[key][good])
 		jobs[job.id] = job
 	for building: Dictionary in buildings_data.buildings:
 		if not _has_fields(building, ["id", "size", "minutes", "parts"], "Gebäude"):
 			continue
-		if building.parts.is_empty():
+		if building.parts.is_empty() and not building.get("field", false):
 			errors.append("Gebäude '%s': keine Teile" % building.id)
 		for part: Dictionary in building.parts:
 			if _has_fields(part, ["good", "layer", "boxes"], "Bauteil in '%s'" % building.id):
 				_need_good(part.good, "Gebäude '%s'" % building.id)
-		if building.has("station") and not jobs.has(building.station.get("job", "")):
+		if building.has("station") and not building.station.get("recipes", []).all(func(r: Dictionary) -> bool: return jobs.has(r.get("job", ""))):
 			errors.append("Gebäude '%s': unbekannte Arbeit" % building.id)
 			continue
 		buildings[building.id] = building

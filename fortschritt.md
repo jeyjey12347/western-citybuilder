@@ -1,25 +1,30 @@
 # fortschritt
 
-## stand (12.12.2026)
+## stand (13.12.2026)
 - design und roadmap freigegeben.
 - phase 1 ist **abgenommen**. phase 2 ist gebaut, rückmeldungen eingearbeitet; der auftraggeber sagte danach "lass uns weitermachen".
 - phase 3 ist **abgenommen** ("passt alles habe alles getestet", fps-zahlen aus dem lasttest nicht genannt). plan: `docs/superpowers/plans/2026-12-12-phase-3.md`.
 - grafik-schritt G1 (landschaft) ist **abgenommen** ("es ist gut so erstmal"). G2/G3 (wagen, häuser, lagerfeuer, figuren) sind auf später verschoben.
 - einstellung "Sichtweite" (50–400 %) gegen aufpoppen ergänzt.
-- **phase 4, erste hälfte (4.1 sägemühle, 4.2 lager, träger, handkarren) ist gebaut und wartet auf rückmeldung.** testanleitung in `README.md`, plan: `docs/superpowers/plans/2026-12-12-phase-4.md`.
+- phase 4, erste hälfte (4.1 sägemühle, 4.2 lager, träger, handkarren) ist **abgenommen** ("alles funktioniert").
+- **phase 4, zweite hälfte (4.3 nahrung, 4.4 steinbruch, schmiede, schreinerei, 4.5 daueraufträge, vorratsziele, übersicht) ist gebaut und wartet auf rückmeldung.** testanleitung in `README.md`, plan: `docs/superpowers/plans/2026-12-12-phase-4b.md`. danach ist phase 4 fertig.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 212 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 240 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 4 kurz
 - betriebe sind daten (`station` in `data/buildings.json`), transport in `sim/hauling.gd` (beförderung `{from, to, good, amount}`, unterwegs befindliches zählt mit).
 - neue aufträge "saegen" und "tragen" werden erst angeboten, wenn es eine mühle bzw. ein lager oder einen betrieb gibt.
 - abweichung vom design: bauzeit der sägemühle richtet sich nach 7,5 s je teil (wunsch bei der blockhütte), nicht nach 600 arbeitsminuten; die holzfällerhütte fehlt noch.
 
+- nahrung: felder in `sim/farming.gd`; verderb als lieferungen mit restzeit (`rot` in `sim/world_state.gd`); bewohner essen aus lagern und betriebsausgängen, nie aus dem wagen. ohne eigenes ziel wird brot nur für einen tag gebacken (`on_demand` in `data/goods.json`).
+- probejahr für die balance: `godot --headless --path . -s res://tools/probejahr.gd`. ergebnis am 13.12.: 2 getreide- und 1 gemüsefeld machen 5 leute nach der ersten ernte fast das ganze jahr satt (lücke vor der zweiten ernte etwa 5–10 tage); im ersten jahr hungern sie vor der ernte.
+- abweichungen vom design: bäckerei mit stein statt ziegeln; kein trockenfleisch (tiere erst phase 6); kein mahlen von hand und kein backen am lagerfeuer; heizen verbraucht noch nichts; roheisen und kohle nur aus dem wagen (handel phase 5); ochsenpflug nicht dargestellt.
+
 ## phase 3 kurz
 - regeln: `sim/population.gd` (tagesablauf, arbeit, lohn, zufriedenheit, zuzug), `sim/nav.gd` (wegsuche, 1-m-raster), `sim/talk.gd` (gesprächszeilen), `data/people.json`.
 - darstellung: `world/crowd.gd`, figuren gebündelt: bis 60 m höchstens 60 mit beinbewegung, bis 200 m höchstens 120.
 - gemessen ohne zeichnen: 500 bewohner etwa 0,01 ms je bild; ein weg über 130 m im mittel 0,5 ms (höchstens 4 wege je bild).
-- abweichungen vom design: anheuern geht schon im lager; bewohner essen pauschal (kein verbrauch aus deinen vorräten bis phase 4); tagelöhner bringen eigenes werkzeug mit.
+- abweichungen vom design: anheuern geht schon im lager; tagelöhner bringen eigenes werkzeug mit.
 
 ## noch nicht geprüft (braucht den zielrechner)
 spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf der rx 6750 xt, fsr, vollbild und auflösungswechsel unter wayland, deutsche tastatur.
@@ -33,15 +38,15 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf 
 - schlafen geht bis 6 uhr (mindestens 6 stunden); die weckzeit ist noch nicht wählbar. kein "warten".
 - lagerfeuer wärmt nur, kochen fehlt. brunnen und bach wirken gleich.
 - ochsen ziehen nur den wagen, keine einzelnen stämme.
-- ansicht von oben: ansehen und platzieren; abreissen, aufträge und übersichten kommen später.
+- ansicht von oben: ansehen, platzieren und übersicht (`i`); abreissen und aufträge geben kommt später.
 - betriebe: die sägemühle braucht kein wasser und verschleisst keine säge. keine arbeitsbewegung beim sägen.
 - handkarren: springt nach gebrauch an seinen platz zurück.
 - wasser ist nur optik, noch kein schwimmen oder nass werden.
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zur ersten hälfte von phase 4 abwarten.
-2. zweite hälfte: 4.3 nahrung (jagd gibt es erst mit den tieren in phase 6, trockenfleisch also vorerst ohne jagd), 4.4 steinbruch, schmiede, schreinerei, 4.5 daueraufträge und übersichten. offen: bäckerei braucht laut design ziegel, die ziegelei kommt erst in der boomtown.
+1. rückmeldung zur zweiten hälfte von phase 4 abwarten.
+2. phase 5 (wirtschaft und handel) laut `roadmap.md`, erst nach dem ok.
 3. später: restliche grafik (wagen, häuser, lagerfeuer, figuren).
 
 ## für eine neue sitzung

@@ -10,6 +10,10 @@ signal eat_requested(good: String)
 const WorldState = preload("res://sim/world_state.gd")
 const Storage = preload("res://sim/storage.gd")
 const Talk = preload("res://sim/talk.gd")
+const Farming = preload("res://sim/farming.gd")
+
+## schrittweite der vorratsziele; nur diese waren lassen sich herstellen
+const TARGET_STEPS := {"stamm": 2, "brett": 6, "stein": 4, "nagelpaket": 10, "mehl": 2, "brot": 8, "werkzeug": 1, "moebel": 1}
 
 var is_open := false
 
@@ -72,6 +76,7 @@ func setup(state: WorldState) -> void:
 
 
 func open_inventory() -> void:
+	_answer = ""
 	_open("inventory")
 
 
@@ -90,6 +95,15 @@ func open_storage(storage: Storage, title_key: String, drivable: bool = false, s
 func open_station(site_id: int) -> void:
 	_site = site_id
 	_open("station")
+
+
+func open_field(site_id: int) -> void:
+	_site = site_id
+	_open("field")
+
+
+func open_overview() -> void:
+	_open("goods")
 
 
 func open_talk(id: int) -> void:
@@ -152,6 +166,8 @@ func _refresh() -> void:
 			_fill_station()
 		"goods":
 			_fill_goods()
+		"field":
+			_fill_field()
 
 
 func _line(text: String) -> HBoxContainer:
@@ -194,9 +210,17 @@ func _fill_inventory() -> void:
 			_drop_button(row, "drop:" + good, "PANEL_DROP", good, -1)
 	if inventory.counts.is_empty():
 		_line(tr("PANEL_EMPTY"))
+	if _answer != "" and _kind == "inventory":
+		_line(_answer)
 	_line(tr("PANEL_NEEDS"))
 	for key: String in _state.needs.values:
 		_line("    %s  %d" % [tr("NEED_" + key), ceili(_state.needs.values[key])])
+	if inventory.count("werkzeug") > 0:
+		_button(_row_of_buttons(), "repair", "PANEL_REPAIR", func() -> void:
+			var tool := _state.repair()
+			_refresh.call_deferred()
+			if tool != "":
+				_answer = tr("MSG_REPAIRED").format({"tool": tr("TOOL_" + tool)}))
 	_button(_row_of_buttons(), "goods", "PANEL_GOODS", func() -> void:
 		_kind = "goods"
 		_refresh.call_deferred())
@@ -254,6 +278,15 @@ func _fill_talk() -> void:
 			_button(orders, "hire:" + order, "ORDER_" + order, func() -> void:
 				var problem: String = people.hire(r.id, order)
 				_say(tr(problem) if problem != "" else tr("TALK_HIRED")))
+	if r.standing != "":
+		_text(tr("TALK_STANDING").format({"order": tr("ORDER_" + r.standing)}))
+		_button(_row_of_buttons(), "standing:off", "TALK_STANDING_OFF", func() -> void:
+			people.set_standing(r.id, false)
+			_refresh.call_deferred())
+	elif r.order != "":
+		_button(_row_of_buttons(), "standing:on", "TALK_STANDING_ON", func() -> void:
+			people.set_standing(r.id, true)
+			_refresh.call_deferred())
 	if not r.request.is_empty():
 		_text(tr("TALK_REQUEST").format({"amount": r.request.amount, "good": tr("GOOD_" + r.request.good)}))
 		var reply := _row_of_buttons()
@@ -301,25 +334,80 @@ func _fill_station() -> void:
 		return
 	var site: RefCounted = _state.sites[_site]
 	var data := _state.station(_site)
-	var job: Dictionary = _state.catalog.jobs[data.job]
+	var job: Dictionary = _state.catalog.jobs[_state.recipe(_site).job]
 	_title.text = tr("BUILDING_" + site.building)
-	for good: String in _state.station_inputs(_site):
+	if data.recipes.size() > 1:
+		var choice := _row_of_buttons()
+		var chosen: String = site.recipe if site.recipe != "" else data.recipes[0].job
+		for entry: Dictionary in data.recipes:
+			var id: String = entry.job
+			var label := tr("JOB_" + id)
+			_button(choice, "recipe:" + id, tr("PANEL_CHOSEN").format({"job": label}) if id == chosen else label, func() -> void:
+				_state.set_recipe(_site, id)
+				_refresh.call_deferred())
+	if _state.paused(_site):
+		_text(tr("PANEL_PAUSED"))
+	var goods := _state.station_inputs(_site).keys()
+	for good: String in site.input.counts:
+		if not good in goods:
+			goods.append(good)
+	for good: String in goods:
 		var row := _line(tr("PANEL_STATION_IN").format({"count": site.input.count(good), "good": tr("GOOD_" + good), "max": int(data.input_max)}))
 		if _state.inventory.count(good) > 0:
 			_button(row, "supply", "PANEL_SUPPLY", func() -> void:
 				_state.supply(_site)
 				_refresh.call_deferred())
-	for good: String in job.outputs:
-		var row := _line(tr("PANEL_STATION_OUT").format({"count": site.output.count(good), "good": tr("GOOD_" + good), "max": int(data.output_max)}))
-		if site.output.count(good) > 0:
-			_button(row, "collect", "PANEL_TAKE", func() -> void:
-				if _state.collect(_site) == 0:
-					_line(tr("MSG_HANDS_FULL"))
-				else:
-					_refresh.call_deferred())
+	var made: Array = job.outputs.keys()
+	for good: String in site.output.counts:
+		if not good in made:
+			made.append(good)
+	for good: String in made:
+		_line(tr("PANEL_STATION_OUT").format({"count": site.output.count(good), "good": tr("GOOD_" + good), "max": int(data.output_max)}))
+	_collect_button(site)
 
 
-## alle waren und wo sie gerade sind.
+func _collect_button(site: RefCounted) -> void:
+	if site.output.counts.is_empty():
+		return
+	_button(_row_of_buttons(), "collect", "PANEL_TAKE", func() -> void:
+		if _state.collect(_site) == 0:
+			_line(tr("MSG_HANDS_FULL"))
+		else:
+			_refresh.call_deferred())
+
+
+func _fill_field() -> void:
+	if not _state.sites.has(_site) or _state.sites[_site].field.is_empty():
+		close()
+		return
+	var site: RefCounted = _state.sites[_site]
+	var field: Dictionary = site.field
+	_title.text = tr("BUILDING_feld")
+	_line(tr("FIELD_STATE").format({"stage": tr("FIELD_" + field.stage)}))
+	var task := _state.field_task(_site)
+	_text(tr("FIELD_NEXT").format({"task": tr("JOB_" + task)}) if task != "" else tr("FIELD_WAIT_" + field.stage))
+	_line(tr("FIELD_CROP").format({"good": tr("GOOD_" + field.crop)}))
+	if field.stage in ["brach", "gepfluegt"]:
+		var choice := _row_of_buttons()
+		for crop: String in Farming.CROPS:
+			_button(choice, "crop:" + crop, "GOOD_" + crop, func() -> void:
+				field.crop = crop
+				_refresh.call_deferred())
+	var seed_row := _line(tr("FIELD_SEED").format({"count": site.input.count("saatgut")}))
+	if _state.inventory.count("saatgut") > 0 and not _state.station_inputs(_site).is_empty():
+		_button(seed_row, "supply", "PANEL_SUPPLY", func() -> void:
+			_state.supply(_site)
+			_refresh.call_deferred())
+	for good: String in site.output.counts:
+		_good_line(good, site.output.count(good))
+	_collect_button(site)
+	_button(_row_of_buttons(), "abandon", "FIELD_ABANDON", func() -> void:
+		var id := _site
+		close()
+		_state.remove_field(id))
+
+
+## alles auf einen blick: waren mit zielen, leute, betriebe.
 func _fill_goods() -> void:
 	_title.text = tr("PANEL_GOODS")
 	var all := _state.goods_overview()
@@ -327,19 +415,79 @@ func _fill_goods() -> void:
 		if r.carrying != "":
 			var entry: Dictionary = all.get_or_add(r.carrying, {})
 			entry["unterwegs"] = entry.get("unterwegs", 0) + r.carried
+	if people.eaters() > 0 and not _state.has_meal():
+		_text(tr("PANEL_NOTHING_TO_EAT"))
+	_line(tr("PANEL_WARES"))
 	for good: String in _state.catalog.goods:
-		if not all.has(good):
+		if not all.has(good) and not TARGET_STEPS.has(good):
 			continue
 		var total := 0
 		var places: Array[String] = []
 		for place: String in ["lager", "betrieb", "boden", "baustelle", "unterwegs", "hand", "wagen"]:
-			if all[good].has(place):
+			if all.get(good, {}).has(place):
 				total += all[good][place]
 				places.append("%s %d" % [tr("PLACE_" + place), all[good][place]])
-		_line("%d × %s" % [total, tr("GOOD_" + good)])
-		_text("        " + " · ".join(places))
-	if all.is_empty():
-		_line(tr("PANEL_NO_GOODS"))
+		var row := _line("%d × %s" % [total, tr("GOOD_" + good)])
+		if TARGET_STEPS.has(good):
+			_target_buttons(row, good)
+		if not places.is_empty():
+			_text("        " + " · ".join(places))
+	_fill_workers()
+	_fill_places()
+
+
+func _target_buttons(row: Node, good: String) -> void:
+	var target: int = _state.targets.get(good, 0)
+	var label := Label.new()
+	label.text = tr("PANEL_TARGET").format({"amount": target}) if target > 0 else tr("PANEL_ON_DEMAND" if _state.catalog.goods[good].get("on_demand", false) else "PANEL_NO_TARGET")
+	label.custom_minimum_size.x = 160
+	row.add_child(label)
+	for side: Array in [["less:", "−", -1], ["more:", "+", 1]]:
+		_button(row, side[0] + good, side[1], func() -> void:
+			_state.set_target(good, maxi(target + side[2] * TARGET_STEPS[good], 0))
+			_refresh.call_deferred())
+		_buttons[side[0] + good].custom_minimum_size.x = 60
+
+
+func _fill_workers() -> void:
+	_line(tr("PANEL_WORKERS"))
+	for r: RefCounted in people.residents.values():
+		if r.test:
+			continue
+		var order: String = r.standing if r.standing != "" else r.order
+		var key := "PANEL_WORKER_STANDING" if r.standing != "" else "PANEL_WORKER"
+		var row := _line("    " + tr(key).format({"name": r.full_name(), "order": tr("ORDER_" + order) if order != "" else tr("PANEL_IDLE")}))
+		if order != "":
+			_button(row, "standing:%d" % r.id, "TALK_STANDING_OFF" if r.standing != "" else "TALK_STANDING_ON", func() -> void:
+				people.set_standing(r.id, r.standing == "")
+				_refresh.call_deferred())
+			_buttons["standing:%d" % r.id].custom_minimum_size.x = 340
+
+
+func _fill_places() -> void:
+	_line(tr("PANEL_PLACES"))
+	for site: RefCounted in _state.sites.values():
+		var status := ""
+		if not site.field.is_empty():
+			var task := _state.field_task(site.id)
+			status = tr("JOB_" + task) if task != "" else tr("FIELD_" + site.field.stage)
+		elif not _state.station(site.id).is_empty():
+			status = tr("STATUS_" + _status(site))
+		else:
+			continue
+		_line("    " + tr("PANEL_STATUS").format({"name": tr("BUILDING_" + site.building), "status": status}))
+
+
+func _status(site: RefCounted) -> String:
+	if _state.paused(site.id):
+		return "paused"
+	if _state.station_ready(site.id):
+		return "ready"
+	var needed := _state.station_inputs(site.id)
+	for good: String in needed:
+		if site.input.count(good) < int(needed[good]):
+			return "input"
+	return "full"
 
 
 func _fill_storage() -> void:

@@ -4,8 +4,16 @@
 	{"id": "brett", "kg": 8, "max": 3},
 	{"id": "stein", "kg": 25, "max": 1},
 	{"id": "nagelpaket", "kg": 1, "max": 10},
-	{"id": "verpflegung", "kg": 0.5, "max": 20, "food": 50},
+	{"id": "verpflegung", "kg": 0.5, "max": 20, "food": 50, "ne": 2},
 	{"id": "saatgut", "kg": 10, "max": 2},
-	{"id": "plane", "kg": 15, "max": 1}
+	{"id": "plane", "kg": 15, "max": 1},
+	{"id": "getreide", "kg": 10, "max": 2, "spoils": 180},
+	{"id": "mehl", "kg": 10, "max": 2, "spoils": 60},
+	{"id": "brot", "kg": 1, "max": 10, "spoils": 3, "food": 25, "ne": 2, "on_demand": true},
+	{"id": "gemuese", "kg": 10, "max": 2, "spoils": 8, "food": 30, "ne": 8},
+	{"id": "roheisen", "kg": 10, "max": 2},
+	{"id": "kohle", "kg": 10, "max": 2},
+	{"id": "werkzeug", "kg": 3, "max": 2},
+	{"id": "moebel", "kg": 25, "max": 1}
 ]
 }

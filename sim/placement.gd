@@ -51,7 +51,7 @@ static func overlaps(a: Array[Vector2], b: Array[Vector2]) -> bool:
 	return true
 
 
-static func ground_problem(size: Vector2, center: Vector2, yaw: float, height_at: Callable, water_at: Callable) -> String:
+static func ground_problem(size: Vector2, center: Vector2, yaw: float, height_at: Callable, water_at: Callable, max_difference: float = MAX_HEIGHT_DIFFERENCE) -> String:
 	for corner in corners(size, center, yaw):
 		if absf(corner.x) > EDGE or absf(corner.y) > EDGE:
 			return "PLACE_EDGE"
@@ -65,6 +65,6 @@ static func ground_problem(size: Vector2, center: Vector2, yaw: float, height_at
 			var h: float = height_at.call(p.x, p.y)
 			lowest = minf(lowest, h)
 			highest = maxf(highest, h)
-	if highest - lowest > MAX_HEIGHT_DIFFERENCE:
+	if highest - lowest > max_difference:
 		return "PLACE_SLOPE"
 	return ""

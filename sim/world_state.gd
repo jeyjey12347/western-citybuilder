@@ -9,6 +9,7 @@ const Storage = preload("res://sim/storage.gd")
 const Site = preload("res://sim/site.gd")
 const Placement = preload("res://sim/placement.gd")
 const Needs = preload("res://sim/needs.gd")
+const Farming = preload("res://sim/farming.gd")
 
 const STONES_PER_ROCK := 10
 const REGROW_DAYS := 30
@@ -32,6 +33,12 @@ var rock_taken := {}
 var items := {}
 var sites := {}
 var progress := {}
+## vorratsziele: ware -> menge, ab der arbeiter aufhören
+var targets := {}
+## angebrochene verdorbene stücke: "ort:ware" -> anteil
+var rot := {}
+## wie viele leute mitessen; setzt die bevölkerung
+var eaters_count := Callable()
 var next_id := 1
 var height_at: Callable
 var water_at: Callable
@@ -189,7 +196,8 @@ func _take_item(item_id: int, amount: int) -> void:
 func placement_problem(building_id: String, x: float, z: float, yaw: float) -> String:
 	var size := _size(building_id)
 	var center := Vector2(x, z)
-	var problem := Placement.ground_problem(size, center, yaw, height_at, water_at)
+	var building: Dictionary = catalog.buildings[building_id]
+	var problem := Placement.ground_problem(size, center, yaw, height_at, water_at, float(building.get("max_slope", Placement.MAX_HEIGHT_DIFFERENCE)))
 	if problem != "":
 		return problem
 	for i in trees.size():
@@ -204,7 +212,16 @@ func placement_problem(building_id: String, x: float, z: float, yaw: float) -> S
 			return "PLACE_OCCUPIED"
 	if Placement.contains(size, center, yaw, wagon_position, 1.8):
 		return "PLACE_OCCUPIED"
+	if building.get("near", "") == "rock" and not _rock_within(center, float(building.near_distance)):
+		return "PLACE_NEEDS_ROCK"
 	return ""
+
+
+func _rock_within(center: Vector2, distance: float) -> bool:
+	for i in rocks.size():
+		if stones_left(i) > 0 and center.distance_to(rocks[i]) <= distance:
+			return true
+	return false
 
 
 func _size(building_id: String) -> Vector2:
@@ -216,6 +233,9 @@ func start_site(building_id: String, x: float, z: float, yaw: float) -> int:
 	var id := next_id
 	next_id += 1
 	sites[id] = Site.new(id, building_id, Vector2(x, z), yaw, catalog.buildings[building_id].parts)
+	# was keine teile hat (feld), ist sofort fertig
+	if sites[id].complete():
+		_equip(sites[id])
 	changed.emit("site", id)
 	return id
 
@@ -286,10 +306,12 @@ func _equip(site: Site) -> void:
 	var building: Dictionary = catalog.buildings[site.building]
 	if building.has("storage_kg"):
 		site.storage = Storage.new(catalog.goods, float(building.storage_kg))
-	if building.has("station"):
+	if building.has("station") or building.get("field", false):
 		# die grenze eines betriebs zählt in stück, nicht in kilo
 		site.input = Storage.new(catalog.goods, 1000000.0)
 		site.output = Storage.new(catalog.goods, 1000000.0)
+	if building.get("field", false) and site.field.is_empty():
+		site.field = Farming.fresh()
 
 
 func _finish(site: Site) -> void:
@@ -386,62 +408,136 @@ func withdraw(storage: Storage, good: String, amount: int) -> int:
 
 # --- betriebe ---
 
-## die arbeitsangaben eines fertigen betriebs, sonst leer.
+## die angaben eines fertigen betriebs, sonst leer.
 func station(site_id: int) -> Dictionary:
 	if not sites.has(site_id) or sites[site_id].input == null:
 		return {}
-	return catalog.buildings[sites[site_id].building].station
+	return catalog.buildings[sites[site_id].building].get("station", {})
+
+
+## das rezept, nach dem gerade gearbeitet wird: das gewählte, oder ein anderes,
+## wenn vom gewählten schon genug da ist.
+func recipe(site_id: int) -> Dictionary:
+	var data := station(site_id)
+	if data.is_empty():
+		return {}
+	var chosen: Dictionary = data.recipes[0]
+	for entry: Dictionary in data.recipes:
+		if entry.job == sites[site_id].recipe:
+			chosen = entry
+	if _goal_reached(chosen.job):
+		for entry: Dictionary in data.recipes:
+			if not _goal_reached(entry.job):
+				return entry
+	return chosen
+
+
+func set_recipe(site_id: int, job_id: String) -> void:
+	sites[site_id].recipe = job_id
+	progress.erase("station:%d" % site_id)
+	changed.emit("station", site_id)
+
+
+## ruht der betrieb, weil das vorratsziel erreicht ist?
+func paused(site_id: int) -> bool:
+	var active := recipe(site_id)
+	return not active.is_empty() and _goal_reached(active.job)
+
+
+func _goal_reached(job_id: String) -> bool:
+	var made: Dictionary = catalog.jobs[job_id].outputs
+	return not made.is_empty() and made.keys().all(func(good: String) -> bool: return target_reached(good))
+
+
+func set_target(good: String, amount: int) -> void:
+	if amount > 0:
+		targets[good] = amount
+	else:
+		targets.erase(good)
+
+
+## ohne eigenes ziel wird brot nur für einen tag gebacken, sonst verdirbt die ernte.
+func target_reached(good: String) -> bool:
+	if targets.has(good):
+		return stock(good) >= int(targets[good])
+	var data: Dictionary = catalog.goods[good]
+	if not data.get("on_demand", false):
+		return false
+	var eaters: int = eaters_count.call() if eaters_count.is_valid() else 0
+	return stock(good) >= maxi(ceili(eaters / float(data.ne)), 1)
+
+
+## vorrat: lager, fertiges in betrieben und was herumliegt.
+func stock(good: String) -> int:
+	var total := 0
+	for site: Site in sites.values():
+		if site.storage != null:
+			total += site.storage.count(good)
+		if site.output != null:
+			total += site.output.count(good)
+	for item: Dictionary in items.values():
+		if item.good == good:
+			total += item.count
+	return total
 
 
 func station_inputs(site_id: int) -> Dictionary:
-	return catalog.jobs[station(site_id).job].get("inputs", {})
+	if sites.has(site_id) and not sites[site_id].field.is_empty():
+		return Farming.inputs(self, site_id)
+	var active := recipe(site_id)
+	return {} if active.is_empty() else catalog.jobs[active.job].get("inputs", {})
+
+
+func input_max(site_id: int) -> int:
+	if not sites[site_id].field.is_empty():
+		return 1
+	return int(station(site_id).get("input_max", 0))
 
 
 func station_ready(site_id: int) -> bool:
-	var data := station(site_id)
-	if data.is_empty():
+	var active := recipe(site_id)
+	if active.is_empty():
 		return false
 	var site: Site = sites[site_id]
 	var needed := station_inputs(site_id)
 	for good: String in needed:
 		if site.input.count(good) < int(needed[good]):
 			return false
-	var made: Dictionary = catalog.jobs[data.job].outputs
+	var made: Dictionary = catalog.jobs[active.job].outputs
 	for good: String in made:
-		if site.output.count(good) + int(made[good]) > int(data.output_max):
+		if site.output.count(good) + int(made[good]) > int(station(site_id).output_max):
 			return false
 	return true
 
 
 func station_share(site_id: int) -> float:
-	return clampf(progress.get("station:%d" % site_id, 0.0) / float(station(site_id).minutes), 0.0, 1.0)
+	return clampf(progress.get("station:%d" % site_id, 0.0) / float(recipe(site_id).minutes), 0.0, 1.0)
 
 
 func produce(site_id: int, minutes: float) -> bool:
 	if not station_ready(site_id):
 		return false
-	var data := station(site_id)
-	if not _advance("station:%d" % site_id, minutes, float(data.minutes)):
+	var active := recipe(site_id)
+	if not _advance("station:%d" % site_id, minutes, float(active.minutes)):
 		return false
 	var site: Site = sites[site_id]
 	var needed := station_inputs(site_id)
 	for good: String in needed:
 		site.input.remove(good, int(needed[good]))
-	var made: Dictionary = catalog.jobs[data.job].outputs
+	var made: Dictionary = catalog.jobs[active.job].outputs
 	for good: String in made:
 		site.output.add(good, int(made[good]))
 	changed.emit("station", site_id)
 	return true
 
 
-## legt rohstoffe aus den händen in den betrieb.
+## legt rohstoffe aus den händen in den betrieb oder saatgut aufs feld.
 func supply(site_id: int) -> int:
-	var data := station(site_id)
-	if data.is_empty():
+	if not sites.has(site_id) or sites[site_id].input == null:
 		return 0
 	var moved := 0
 	for good: String in station_inputs(site_id):
-		var free: int = int(data.input_max) - sites[site_id].input.count(good)
+		var free: int = input_max(site_id) - sites[site_id].input.count(good)
 		var amount := inventory.remove(good, mini(free, inventory.count(good)))
 		sites[site_id].input.add(good, amount)
 		moved += amount
@@ -463,6 +559,98 @@ func collect(site_id: int) -> int:
 		changed.emit("station", site_id)
 		changed.emit("inventory", 0)
 	return moved
+
+
+# --- felder ---
+
+func field_task(site_id: int) -> String:
+	return Farming.task(self, site_id)
+
+
+func work_field(site_id: int, minutes: float, wear: bool = true) -> bool:
+	return Farming.work(self, site_id, minutes, wear)
+
+
+func field_share(site_id: int) -> float:
+	var task := field_task(site_id)
+	return 0.0 if task == "" else work_share("field:%d" % site_id, task)
+
+
+func season() -> int:
+	return (day / catalog.days_per_season) % 4
+
+
+## ein leeres feld wieder aufheben; was darin liegt, bleibt am boden.
+func remove_field(site_id: int) -> void:
+	if not sites.has(site_id) or sites[site_id].field.is_empty():
+		return
+	var site: Site = sites[site_id]
+	var offset := 0.0
+	for stored: Storage in [site.input, site.output]:
+		for good: String in stored.counts:
+			drop(good, stored.count(good), site.position.x + offset, site.position.y)
+			offset += 0.8
+	sites.erase(site_id)
+	progress.erase("field:%d" % site_id)
+	changed.emit("site", site_id)
+
+
+# --- essen und werkzeug ---
+
+## liegt in lagern oder betrieben etwas zu essen?
+func has_meal() -> bool:
+	for site: Site in sites.values():
+		for stored: Storage in [site.storage, site.output]:
+			if stored != null and ["brot", "gemuese", "verpflegung"].any(func(good: String) -> bool: return stored.count(good) > 0):
+				return true
+	return false
+
+
+## eine mahlzeit aus lagern und betrieben, nie vom wagen. gegessen wird,
+## was zuerst verdirbt.
+func take_meal() -> String:
+	var best_good := ""
+	var best_key := ""
+	var best_site: Site = null
+	var best_store: Storage = null
+	var best_left := INF
+	for good: String in ["brot", "gemuese", "verpflegung"]:
+		for site: Site in sites.values():
+			for entry: Array in [["store", site.storage], ["out", site.output]]:
+				var stored: Storage = entry[1]
+				if stored == null or stored.count(good) == 0:
+					continue
+				var key := "%s:%d:%s" % [entry[0], site.id, good]
+				var days: float = catalog.goods[good].get("spoils", 0)
+				var left: float = INF if days <= 0.0 else (rot[key][0][1] if rot.has(key) else days)
+				if best_good == "" or left < best_left:
+					best_good = good
+					best_key = key
+					best_site = site
+					best_store = stored
+					best_left = left
+	if best_good == "":
+		return ""
+	best_store.remove(best_good, 1)
+	if rot.has(best_key):
+		_take_oldest(rot[best_key], 1)
+		if rot[best_key].is_empty():
+			rot.erase(best_key)
+	changed.emit("station", best_site.id)
+	return best_good
+
+
+## ein neues werkzeug ersetzt das schlechteste. gibt dessen namen zurück oder "".
+func repair() -> String:
+	var worst := ""
+	for tool: String in tools:
+		if tools[tool] < 100.0 and (worst == "" or tools[tool] < tools[worst]):
+			worst = tool
+	if worst == "" or inventory.remove("werkzeug", 1) == 0:
+		return ""
+	tools[worst] = 100.0
+	changed.emit("inventory", 0)
+	return worst
 
 
 func set_in_use(site_id: int, in_use: bool) -> void:
@@ -508,12 +696,87 @@ func goods_overview() -> Dictionary:
 # --- zeit ---
 
 func new_day(day_index: int) -> void:
+	# auch übersprungene tage zählen einzeln
+	while day < day_index:
+		var before := season()
+		day += 1
+		_spoil()
+		if season() != before:
+			Farming.on_season(self)
 	day = day_index
 	for tree_id: int in felled.keys():
 		if day - felled[tree_id] < REGROW_DAYS or _covered(trees[tree_id]):
 			continue
 		felled.erase(tree_id)
 		changed.emit("tree", tree_id)
+
+
+## verderbliches hält seine tage und ist dann weg, ohne dach doppelt so schnell.
+## je ort und ware stehen die lieferungen mit restzeit da, die älteste vorne.
+func _spoil() -> void:
+	for id: int in items.keys():
+		var item: Dictionary = items[id]
+		var lost := _rotten("item:%d" % id, item.good, item.count, 2.0)
+		if lost > 0:
+			_take_item(id, lost)
+	for good: String in wagon_storage.counts.keys():
+		wagon_storage.remove(good, _rotten("wagon", good, wagon_storage.count(good), 2.0))
+	for good: String in inventory.counts.keys():
+		var lost := _rotten("hand", good, inventory.count(good), 1.0)
+		if lost > 0:
+			inventory.remove(good, lost)
+			changed.emit("inventory", 0)
+	for site: Site in sites.values():
+		var touched := false
+		for entry: Array in [["store", site.storage], ["in", site.input], ["out", site.output]]:
+			var stored: Storage = entry[1]
+			if stored == null:
+				continue
+			for good: String in stored.counts.keys():
+				var lost := _rotten("%s:%d" % [entry[0], site.id], good, stored.count(good), 1.0)
+				stored.remove(good, lost)
+				touched = touched or lost > 0
+		if touched:
+			changed.emit("station", site.id)
+
+
+## ein tag vergeht für einen stapel. gibt zurück, wie viel davon verdorben ist.
+func _rotten(place: String, good: String, count: int, factor: float) -> int:
+	var days: float = catalog.goods[good].get("spoils", 0)
+	if days <= 0.0:
+		return 0
+	var key := "%s:%s" % [place, good]
+	var batches: Array = rot.get(key, [])
+	var known := 0
+	for batch: Array in batches:
+		known += batch[0]
+	# was seit gestern dazukam, ist frisch; was fehlt, war das älteste
+	if count > known:
+		batches.append([count - known, days])
+	else:
+		_take_oldest(batches, known - count)
+	var lost := 0
+	var left: Array = []
+	for batch: Array in batches:
+		batch[1] -= factor
+		if batch[1] <= 0.001:
+			lost += batch[0]
+		else:
+			left.append(batch)
+	if left.is_empty():
+		rot.erase(key)
+	else:
+		rot[key] = left
+	return lost
+
+
+func _take_oldest(batches: Array, amount: int) -> void:
+	while amount > 0 and not batches.is_empty():
+		var used := mini(amount, batches[0][0])
+		batches[0][0] -= used
+		amount -= used
+		if batches[0][0] == 0:
+			batches.remove_at(0)
 
 
 func _covered(point: Vector2) -> bool:
@@ -536,7 +799,7 @@ func to_dict() -> Dictionary:
 			"storage": site.storage.to_dict() if site.storage != null else {},
 			"input": site.input.to_dict() if site.input != null else {},
 			"output": site.output.to_dict() if site.output != null else {},
-			"refused": site.refused.keys(),
+			"refused": site.refused.keys(), "recipe": site.recipe, "field": site.field.duplicate(),
 		})
 	return {
 		"money": money, "tools": tools.duplicate(), "day": day, "next_id": next_id,
@@ -544,6 +807,7 @@ func to_dict() -> Dictionary:
 		"wagon_x": wagon_position.x, "wagon_z": wagon_position.y, "wagon_yaw": wagon_yaw,
 		"needs": needs.to_dict(), "felled": _string_keys(felled), "rock_taken": _string_keys(rock_taken),
 		"items": _string_keys(items.duplicate(true)), "sites": site_list, "progress": progress.duplicate(),
+		"targets": targets.duplicate(), "rot": rot.duplicate(true), "supplies": 1,
 	}
 
 
@@ -586,10 +850,25 @@ func from_dict(data: Dictionary) -> void:
 					pair[1].from_dict(entry[pair[0]])
 		for good: String in entry.get("refused", []):
 			site.refused[good] = true
+		site.recipe = entry.get("recipe", "")
+		if not entry.get("field", {}).is_empty():
+			site.field = {"crop": entry.field.crop, "stage": entry.field.stage, "care": bool(entry.field.care)}
 		sites[site.id] = site
 	progress = {}
 	for key: String in data.progress:
 		progress[key] = float(data.progress[key])
+	targets = {}
+	for good: String in data.get("targets", {}):
+		targets[good] = int(data.targets[good])
+	rot = {}
+	for key: String in data.get("rot", {}):
+		# aus einer früheren fassung stehen hier nur bruchteile
+		if data.rot[key] is Array:
+			rot[key] = data.rot[key].map(func(batch: Array) -> Array: return [int(batch[0]), float(batch[1])])
+	# ältere spielstände bekommen eisen und kohle nachgeliefert
+	if not data.has("supplies"):
+		for good: String in ["roheisen", "kohle"]:
+			wagon_storage.add(good, catalog.start_wagon.get(good, 0))
 
 
 func _string_keys(source: Dictionary) -> Dictionary:

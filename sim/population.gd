@@ -23,6 +23,9 @@ const ARRIVAL_HOUR := 8.0
 const LEAVE_BELOW := 30.0
 const LEAVE_DAYS := 8
 const MAX_BUILDERS := 4
+const MAX_FARMERS := 4
+## aufträge, die an einem bestimmten betrieb hängen
+const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern"]
 const PATHS_PER_CALL := 4
 ## so weit weg braucht niemand einen richtigen weg
 const PATH_RANGE := 200.0
@@ -55,6 +58,12 @@ func _init(world_state: WorldState, people_data: Dictionary, seed_value: int = 1
 	state = world_state
 	data = people_data
 	rng.seed = seed_value
+	state.eaters_count = eaters
+
+
+## echte bewohner, ohne die leute aus dem lasttest.
+func eaters() -> int:
+	return residents.values().filter(func(r: Resident) -> bool: return not r.test).size()
 
 
 # --- leute ---
@@ -251,6 +260,8 @@ func _step(r: Resident) -> void:
 		if now != "arbeiten":
 			_release(r)
 			_drop_load(r)
+	if now == "arbeiten" and r.order == "" and r.standing != "":
+		_start_standing(r)
 	r.previous = r.position
 	match now:
 		"schlafen", "aufstehen":
@@ -307,8 +318,11 @@ func _walk_to(r: Resident, goal: Vector2, near: float = 0.3) -> bool:
 ## was man gerade in auftrag geben kann.
 func orders() -> Array:
 	var result := ["faellen", "holen", "bauen"]
-	if not _stations("saegen").is_empty():
-		result.append("saegen")
+	for order: String in STATION_ORDERS:
+		if not _stations(order).is_empty():
+			result.append(order)
+	if not _fields().is_empty():
+		result.append("feld")
 	if _has_stores():
 		result.append("tragen")
 	return result
@@ -318,20 +332,53 @@ func _has_stores() -> bool:
 	return state.sites.values().any(func(s: RefCounted) -> bool: return s.storage != null or s.input != null)
 
 
+func _fields() -> Array:
+	return state.sites.keys().filter(func(id: int) -> bool: return not state.sites[id].field.is_empty())
+
+
+## warum ein auftrag nicht geht, oder "".
+func _missing_for(order: String) -> String:
+	if order == "tragen":
+		return "" if _has_stores() else "HIRE_NO_STORE"
+	if order == "saegen" and _stations(order).is_empty():
+		return "HIRE_NO_SAWMILL"
+	if order in STATION_ORDERS and _stations(order).is_empty():
+		return "HIRE_NO_WORKPLACE"
+	if order == "feld" and _fields().is_empty():
+		return "HIRE_NO_FIELD"
+	return ""
+
+
 func hire(id: int, order: String) -> String:
 	var r: Resident = residents[id]
 	if is_sunday(total_minutes):
 		return "HIRE_SUNDAY"
 	if fmod(total_minutes, 1440.0) >= (WORK_END - 1.0) * 60.0:
 		return "HIRE_TOO_LATE"
-	if order == "saegen" and _stations("saegen").is_empty():
-		return "HIRE_NO_SAWMILL"
-	if order == "tragen" and not _has_stores():
-		return "HIRE_NO_STORE"
+	var problem := _missing_for(order)
+	if problem != "":
+		return problem
 	_release(r)
 	_drop_load(r)
 	r.order = order
+	r.hired_day = int(total_minutes / 1440.0)
 	return ""
+
+
+## ein dauerauftrag gilt für den laufenden auftrag, sonst für den zuletzt gegebenen.
+func set_standing(id: int, on: bool, order: String = "") -> void:
+	var r: Resident = residents[id]
+	r.standing = (order if order != "" else r.order) if on else ""
+
+
+## jeden werktag neu anfangen: gegen lohn, oder weil man von deinen vorräten lebt.
+func _start_standing(r: Resident) -> void:
+	var day := int(r.clock / 1440.0)
+	if r.hired_day == day or is_sunday(r.clock) or fmod(r.clock, 1440.0) >= (WORK_END - 1.0) * 60.0:
+		return
+	if (state.money >= WAGE or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
+		r.order = r.standing
+		r.hired_day = day
 
 
 func _pay(r: Resident) -> void:
@@ -346,7 +393,7 @@ func _pay(r: Resident) -> void:
 			r.paid_week = week
 			r.opinion = mini(r.opinion + 1, 100)
 		paid.emit(r, WAGE)
-	else:
+	elif not (r.standing != "" and r.fed_day >= int(r.clock / 1440.0) - 1):
 		r.opinion = maxi(r.opinion - 15, -100)
 		unpaid.emit(r)
 
@@ -393,8 +440,10 @@ func _work(r: Resident) -> void:
 		"bauen":
 			# was man in den händen hat, bringt man erst hin
 			busy = _work_fetch(r) if r.carrying != "" else _work_build(r) or _work_fetch(r)
-		"saegen":
-			busy = _work_station(r, "saegen")
+		"feld":
+			busy = _work_field(r)
+		var order when order in STATION_ORDERS:
+			busy = _work_station(r, order)
 		"tragen":
 			busy = _work_carry(r)
 	if busy:
@@ -407,6 +456,9 @@ func _work_fell(r: Resident) -> bool:
 	var tree := int(r.job_key.get_slice(":", 1)) if r.job_key.begins_with("tree:") else -1
 	if tree < 0 or state.is_felled(tree):
 		tree = -1
+		if state.target_reached("stamm"):
+			_release(r)
+			return false
 		var best := INF
 		for i in state.trees.size():
 			var gap: float = r.position.distance_squared_to(state.trees[i])
@@ -440,26 +492,30 @@ func _work_carry(r: Resident) -> bool:
 	return Hauling.step(self, r)
 
 
-func _is_station(site_id: int, job: String) -> bool:
-	return state.station(site_id).get("job", "") == job
+func _is_station(site_id: int, order: String) -> bool:
+	return state.station(site_id).get("order", "") == order
 
 
-## betriebe mit dieser arbeit.
-func _stations(job: String) -> Array:
-	return state.sites.keys().filter(func(id: int) -> bool: return _is_station(id, job))
+## betriebe für diesen auftrag.
+func _stations(order: String) -> Array:
+	return state.sites.keys().filter(func(id: int) -> bool: return _is_station(id, order))
 
 
-func _work_station(r: Resident, job: String) -> bool:
+func _work_station(r: Resident, order: String) -> bool:
 	var site_id := int(r.job_key.get_slice(":", 1)) if r.job_key.begins_with("station:") else -1
-	if not _is_station(site_id, job):
+	# was man trägt, bringt man erst hin
+	if r.carrying != "" and Hauling.step(self, r):
+		return true
+	if not _is_station(site_id, order) or state.paused(site_id):
 		site_id = -1
 		var best := INF
-		for id: int in _stations(job):
+		for id: int in _stations(order):
 			var gap := r.position.distance_squared_to(state.sites[id].position)
-			if gap < best and not _taken("station:%d" % id, r):
+			if gap < best and not state.paused(id) and not _taken("station:%d" % id, r):
 				best = gap
 				site_id = id
 		if site_id < 0:
+			_release(r)
 			return false
 		_drop_load(r)
 		_reserve(r, "station:%d" % site_id)
@@ -474,6 +530,44 @@ func _work_station(r: Resident, job: String) -> bool:
 		return Hauling.step(self, r)
 	_walk_to(r, _beside(state.sites[site_id]), 1.2)
 	return true
+
+
+func _farmers(site_id: int, except: Resident) -> int:
+	var total := 0
+	for other: Resident in residents.values():
+		if other != except and other.job_key == "field:%d" % site_id:
+			total += 1
+	return total
+
+
+## ein fester platz im feld, damit nicht alle übereinander stehen.
+func _furrow(site: RefCounted, r: Resident) -> Vector2:
+	var size: Array = state.catalog.buildings[site.building].size
+	var local := Vector2((r.id % 4 - 1.5) * float(size[0]) / 5.0, (r.id % 3 - 1) * float(size[1]) / 4.0)
+	return Placement.to_world(local, site.position, site.yaw)
+
+
+func _work_field(r: Resident) -> bool:
+	if Hauling.step(self, r):
+		return true
+	var site_id := -1
+	var best := INF
+	for id: int in _fields():
+		var gap := r.position.distance_squared_to(state.sites[id].position)
+		if gap < best and state.field_task(id) != "" and _farmers(id, r) < MAX_FARMERS:
+			best = gap
+			site_id = id
+	if site_id >= 0:
+		r.job_key = "field:%d" % site_id
+		if _walk_to(r, _furrow(state.sites[site_id], r), 1.0):
+			state.work_field(site_id, _work_speed(r), false)
+		return true
+	r.job_key = ""
+	# gepflügt, aber ohne saat: saatgut holen, falls es irgendwo liegt
+	for id: int in _fields():
+		if state.sites[id].field.stage == "gepfluegt" and Hauling.find_input(self, r, id, true):
+			return Hauling.step(self, r)
+	return false
 
 
 func _work_build(r: Resident) -> bool:
@@ -535,11 +629,14 @@ func satisfaction_parts(r: Resident) -> Dictionary:
 		if other != r and other.position.distance_to(r.position) < 40.0:
 			neighbours += 1
 	var day := int(total_minutes / 1440.0)
+	var food := 35.0 if state.season() == 3 else 50.0
+	if r.fed_day >= day - 1:
+		food = 90.0 if r.variety else 80.0
 	var company := minf(30.0 + 10.0 * neighbours, 90.0) + (10.0 if day - r.last_talk <= 2 else 0.0)
 	var has_fire := camp() != state.wagon_position
 	return {
-		# essen gibt es erst ab phase 4, bis dahin versorgen sich alle selbst
-		"nahrung": 60.0,
+		# ohne vorräte schlägt man sich selbst durch, im winter schlecht
+		"nahrung": food,
 		"wohnen": home,
 		"sicherheit": 80.0 if has_fire else 70.0,
 		"einkommen": 80.0 if day - r.last_worked <= 3 else 45.0,
@@ -561,8 +658,36 @@ func judge(r: Resident, value: float) -> void:
 		left.emit(r)
 
 
+## eine nahrungseinheit je tag; was eine portion mehr hat, reicht für die nächsten tage.
+func _eat(r: Resident, day: int) -> void:
+	if r.food_ne < 1.0:
+		var good: String = state.take_meal()
+		if good != "":
+			r.food_ne += float(state.catalog.goods[good].ne)
+			r.variety = r.last_food != "" and r.last_food != good
+			r.last_food = good
+	if r.food_ne >= 1.0:
+		r.food_ne -= 1.0
+		r.fed_day = day
+
+
+## zeitsprung (testhilfe): niemand arbeitet, isst oder geht in der zwischenzeit.
+func skip_to(minutes: float) -> void:
+	total_minutes = minutes
+	_arrival_day = int(minutes / 1440.0) - 1
+	for r: Resident in residents.values():
+		_release(r)
+		_drop_load(r)
+		r.order = ""
+		r.activity = ""
+		r.clock = minutes
+
+
 func _new_day(day: int) -> void:
 	assign_homes()
+	for r: Resident in residents.values():
+		if not r.test:
+			_eat(r, day)
 	var total := 0.0
 	var real := 0
 	for r: Resident in residents.values():

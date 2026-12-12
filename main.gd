@@ -281,16 +281,30 @@ func run_test_aid(kind: String) -> void:
 			population.clear_test()
 		"material":
 			_drop_test_material()
+		"season":
+			_skip_season()
 	crowd.clear()
 
 
-## genug für eine sägemühle und einen schuppen, ein paar schritte vor der figur.
+## material für die betriebe, ein paar schritte vor der figur.
 func _drop_test_material() -> void:
 	var turn := Basis(Vector3.UP, player.yaw)
-	var piles := [["stein", 12], ["stamm", 32], ["brett", 30], ["nagelpaket", 6]]
+	var piles := [["stein", 80], ["stamm", 60], ["brett", 140], ["nagelpaket", 12], ["saatgut", 4], ["roheisen", 4], ["kohle", 8]]
 	for i in piles.size():
-		var at := player.position + turn * Vector3((i - 1.5) * 2.2, 0.0, -5.0)
+		var at := player.position + turn * Vector3((i - 3) * 2.2, 0.0, -5.0)
 		state.drop(piles[i][0], piles[i][1], at.x, at.z)
+
+
+## zum prüfen: der erste morgen der nächsten jahreszeit. in der zwischenzeit
+## arbeitet und isst niemand, aber vorräte verderben.
+func _skip_season() -> void:
+	var length: int = catalog.days_per_season
+	var day := (clock.day_index() / length + 1) * length
+	clock.total_minutes = day * 1440.0 + 7.0 * 60.0
+	_last_minutes = clock.total_minutes
+	state.new_day(clock.day_index())
+	population.skip_to(clock.total_minutes)
+	sky.update(clock.hour_float(), clock.season())
 
 
 func _place_wagon() -> void:
@@ -413,6 +427,8 @@ func _on_special(what: Dictionary) -> void:
 			var building: Dictionary = catalog.buildings[state.sites[what.site].building]
 			if state.storage_of(what.site) != null:
 				panels.open_storage(state.storage_of(what.site), "PANEL_SHED", false, what.site)
+			elif not state.sites[what.site].field.is_empty():
+				panels.open_field(what.site)
 			elif not state.station(what.site).is_empty():
 				panels.open_station(what.site)
 			elif building.has("beds"):
@@ -434,7 +450,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if menu.is_open or panels.is_open or (get_tree().paused and not top_view.paused):
 		return
 	if event.is_action_pressed("inventory"):
-		panels.open_inventory()
+		# von oben ist die übersicht nützlicher als die eigenen taschen
+		if top_view.active:
+			panels.open_overview()
+		else:
+			panels.open_inventory()
 	elif event.is_action_pressed("build") and not driving:
 		panels.open_build()
 	elif event.is_action_pressed("quicksave"):

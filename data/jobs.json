@@ -2,8 +2,18 @@
 "jobs": [
 	{"id": "faellen", "tool": "axt", "minutes": 25, "outputs": {"stamm": 2}},
 	{"id": "saegen", "tool": "saege", "minutes": 90, "inputs": {"stamm": 1}, "outputs": {"brett": 6}},
-	{"id": "stein_sammeln", "tool": "spitzhacke", "minutes": 60, "outputs": {"stein": 1}}
+	{"id": "stein_sammeln", "tool": "spitzhacke", "minutes": 60, "outputs": {"stein": 1}},
+	{"id": "mahlen", "tool": "", "minutes": 90, "inputs": {"getreide": 1}, "outputs": {"mehl": 1}},
+	{"id": "backen", "tool": "", "minutes": 150, "inputs": {"mehl": 1}, "outputs": {"brot": 8}},
+	{"id": "brechen", "tool": "", "minutes": 60, "outputs": {"stein": 1}},
+	{"id": "naegel_schmieden", "tool": "", "minutes": 120, "inputs": {"roheisen": 1, "kohle": 1}, "outputs": {"nagelpaket": 10}},
+	{"id": "werkzeug_schmieden", "tool": "", "minutes": 150, "inputs": {"roheisen": 1, "kohle": 2}, "outputs": {"werkzeug": 1}},
+	{"id": "moebel_bauen", "tool": "", "minutes": 120, "inputs": {"brett": 6, "nagelpaket": 1}, "outputs": {"moebel": 1}},
+	{"id": "pfluegen", "tool": "schaufel", "minutes": 300, "outputs": {}},
+	{"id": "saeen", "tool": "", "minutes": 150, "inputs": {"saatgut": 1}, "outputs": {}},
+	{"id": "pflegen", "tool": "schaufel", "minutes": 300, "outputs": {}},
+	{"id": "ernten", "tool": "", "minutes": 450, "outputs": {}}
 ],
 "tools": ["axt", "hammer", "saege", "schaufel", "spitzhacke"],
-"start_wagon": {"verpflegung": 60, "nagelpaket": 10, "saatgut": 2, "plane": 1}
+"start_wagon": {"verpflegung": 60, "nagelpaket": 10, "saatgut": 4, "plane": 1, "roheisen": 6, "kohle": 12}
 }

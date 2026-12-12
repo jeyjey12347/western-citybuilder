@@ -14,6 +14,8 @@ static func mood(people: RefCounted, r: RefCounted, temperature: float) -> Strin
 	if temperature < 0.0:
 		return "Diese Kälte geht in die Knochen."
 	var parts: Dictionary = people.satisfaction_parts(r)
+	if parts.nahrung < 60.0:
+		return "Mir knurrt der Magen. Wir brauchen Vorräte für den Winter."
 	if parts.wohnen < 40.0:
 		return "Ich schlafe unter freiem Himmel. Ein Zelt wäre schon was."
 	if parts.einkommen < 60.0:
