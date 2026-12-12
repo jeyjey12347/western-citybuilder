@@ -10,7 +10,7 @@ alle zahlen sind **startwerte**. sie stehen später in datendateien und werden b
 
 diese punkte habe ich selbst festgelegt. sag, wenn etwas davon nicht passt.
 
-1. **zeit:** 1 echte sekunde = 1 spielminute. ein jahr hat 8 spieltage (4 jahreszeiten zu je 2 tagen). 1865 bis 1883 sind 144 spieltage, rund 58 stunden, mit durchgeschlafenen nächten eher 45.
+1. **zeit:** 1 echte sekunde = 1 spielminute. eine jahreszeit hat 15 spieltage, ein jahr also 60. 1865 bis ende 1905 sind 2 460 spieltage, rund 980 stunden, mit durchgeschlafenen nächten eher 740. **offen:** das ist weit mehr als die vorher genannten 40–60 stunden, und für die jahre nach 1883 gibt es noch keine eigenen ereignisse.
 2. **folge davon:** wege dauern in spielzeit lang. die stadt ist deshalb kompakt gebaut, und tagesabläufe sind in groben blöcken geplant.
 3. **zwei kassen:** dein geld und die stadtkasse sind getrennt.
 4. **andere dürfen betriebe besitzen:** ab „dorf“ eröffnen bewohner eigene läden. du musst nicht alles selbst verwalten.
@@ -59,16 +59,16 @@ du kommst im frühjahr 1865 mit einem planwagen in ein seitental des gallatin-ta
 |---|---|
 | 1 spielminute | 1 echte sekunde |
 | 1 spieltag | 24 echte minuten (einstellbar 12–60) |
-| 1 jahreszeit | 2 spieltage |
-| 1 jahr | 8 spieltage |
-| hauptspiel | frühjahr 1865 bis ende 1882, bahn 1883 |
+| 1 jahreszeit | 15 spieltage |
+| 1 jahr | 60 spieltage |
+| hauptspiel | frühjahr 1865 bis ende 1905, bahn 1883 |
 | danach | freies weiterspielen |
 
 - **schlafen** springt bis zur gewählten uhrzeit; die simulation rechnet die stunden durch.
 - **warten** beschleunigt bis 8×, nur ohne gefahr in der nähe.
 - **ansicht von oben** kann pausiert werden.
 - **takt:** die simulation rechnet in festen schritten von 1 spielminute, mit festem zufallsstartwert (wiederholbar und testbar).
-- **alter:** bewohner altern 1 jahr je 8 spieltage. wer 1866 geboren wird, ist 1882 erwachsen (ab 16).
+- **alter:** bewohner altern 1 jahr je 60 spieltage. wer 1866 geboren wird, ist 1882 erwachsen (ab 16).
 
 ---
 
@@ -105,8 +105,8 @@ werte gerundet nach den [klimamitteln von bozeman 1991–2020](https://www.clima
 **wetterzustände:** klar, bewölkt, regen, gewitter, schneefall, schneesturm, nebel, hitze, sturm. wechsel alle 3–8 spielstunden nach einer übergangstabelle je jahreszeit.
 
 ### 4.4 nachwachsen
-- gefällte bäume wachsen nach 3 jahren nach, wenn der stumpf bleibt oder du pflanzt.
-- ohne pflanzen wächst der wald am rand um 3 % je jahr.
+- gefällte bäume wachsen nach 2 jahreszeiten (30 tagen) nach, wenn der stumpf bleibt oder du pflanzt.
+- ohne pflanzen wächst der wald am rand um 3 % je jahreszeit.
 - kahlschlag an hängen erhöht hochwasser und vertreibt wild.
 
 ---
@@ -133,7 +133,7 @@ im schwierigkeitsgrad „entspannt“ laufen hunger, durst und müdigkeit halb s
 - ochsengespann ohne wagen: zieht 2 stämme
 
 ### 5.3 startausrüstung (frühjahr 1865)
-planwagen, 2 ochsen, 1 pferd, axt, hammer, säge, schaufel, spitzhacke, gewehr mit 20 schuss, verpflegung für 10 tage, 2 säcke saatgut, 10 nagelpakete, zeltplane, 120 $.
+planwagen, 2 ochsen, 1 pferd, axt, hammer, säge, schaufel, spitzhacke, gewehr mit 20 schuss, verpflegung für 30 tage, 2 säcke saatgut, 10 nagelpakete, zeltplane, 120 $.
 
 werkzeug hat haltbarkeit 100, je einsatz −0,2; reparatur in der schmiede.
 
@@ -226,10 +226,10 @@ material: st = stamm, br = brett, sn = stein, zg = ziegelpaket, ng = nagelpaket,
 alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (brücke: 30 st, 20 br).
 
 ### 7.4 verfall, reparatur, feuer
-- zustand 0–100. holz −0,5 je tag, stein und ziegel −0,2; sturm zusätzlich −0 bis −15.
+- zustand 0–100. holz −0,07 je tag, stein und ziegel −0,03; sturm zusätzlich −0 bis −2.
 - unter 50: zufriedenheit und ertrag sinken. unter 20: unbenutzbar. 0: ruine.
 - reparatur kostet 50 % des materials anteilig zum fehlenden zustand.
-- **brandrisiko je gebäude und tag:** 0,05 %; schmiede, bäckerei, saloon 0,2 %; dürre ×3.
+- **brandrisiko je gebäude und tag:** 0,007 %; schmiede, bäckerei, saloon 0,027 %; dürre ×3.
 - **ausbreitung je spielstunde:** 15 % auf gebäude im abstand bis 8 m, mit dem wind ×2; stein und ziegel ×0,3.
 - **löschen:** eimerkette vom brunnen oder bach. jeder helfer senkt die brandstärke. du kannst mitlöschen und personen retten.
 
@@ -291,7 +291,7 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 | ziegel brennen | ziegelei | 2 ton | 1 ziegelpaket | 40 |
 
 ### 8.3 landwirtschaft
-- ein feld (400 m²): aussaat im frühling, ernte im herbst, einmal je jahr.
+- ein feld (400 m², grössere felder rechnen mit der fläche): aussaat im frühling, ernte im herbst, einmal je jahr.
 - arbeit je jahr: pflügen 300 (mit ochsen), säen 150, pflegen 300, ernten 450 AM. so schaffst du das erste feld neben dem bauen selbst.
 - ertrag: 8 getreide oder 8 gemüse, saatgutbedarf 1.
 - dürre −50 %, hagel −30 %, fruchtwechsel +10 %, ohne wechsel −10 % je jahr (höchstens −30 %).
@@ -300,7 +300,7 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 ein erwachsener braucht 1 nahrungseinheit (NE) je tag, ein kind 0,5.
 brot 2 NE, frischfleisch 12, trockenfleisch 10, gemüse 8. getreide und mehl zählen erst gebacken. abwechslung (2 sorten) +5 zufriedenheit.
 
-kontrolle bei 500 bewohnern: 4 000 NE je jahr ≈ 31 getreidefelder ≈ 3 % der arbeitskraft für den feldbau, falls nur brot gegessen wird. mahlen und backen kommen dazu.
+kontrolle bei 500 bewohnern: 30 000 NE je jahr ≈ 234 feldeinheiten zu 400 m² (gut 9 hektar) ≈ 3 % der arbeitskraft für den feldbau, falls nur brot gegessen wird. mahlen und backen kommen dazu.
 
 **heizen:** jedes bewohnte haus braucht 0,5 stämme je wintertag. bei 125 häusern sind das etwa 2 holzfäller.
 
@@ -341,7 +341,7 @@ händler kommen ab „siedlung“ alle 4 tage ins tal. du kannst ab dem ersten t
 jedes gebäude gehört dir, einem bewohner oder der stadt. ab „dorf“ eröffnen bewohner betriebe, wenn nachfrage besteht und du ein grundstück vergibst (verkauf oder pacht). sie führen eine eigene kasse und können pleitegehen.
 
 ### 9.5 stadtkasse
-- einnahmen: grundsteuer (0–2 % des bauwerts je jahr), gewerbesteuer (0–15 % vom umsatz), kopfsteuer (0–1 $ je jahr), strafen, landverkauf.
+- einnahmen: grundsteuer (0–2 % des bauwerts je jahreszeit), gewerbesteuer (0–15 % vom umsatz), kopfsteuer (0–1 $ je jahreszeit), strafen, landverkauf.
 - ausgaben: sheriff, lehrer, pflege öffentlicher bauten, wege, bahnanleihe.
 - hohe steuern senken zuzug und meinung.
 
@@ -371,9 +371,9 @@ name, alter, herkunft, sprache, beruf, wohnung, arbeitsplatz, 2 eigenschaften (a
 | < 30, 8 tage lang | zieht weg |
 
 ### 10.3 zuzug
-`ankünfte je tag = begrenzen((mittlere zufriedenheit − 40) / 8, 0 … 8) × min(1, freie plätze / 5)`
+`ankünfte je tag = begrenzen((mittlere zufriedenheit − 40) / 60, 0 … 1,1) × min(1, freie plätze / 5)`
 
-nach rechnung sind das ende 1882 bei zufriedenheit 68 rund 430 einwohner, bei 75 rund 475. die 500 erreichst du kurz darauf.
+nach rechnung sind das ende 1882 bei zufriedenheit 68 rund 430 einwohner, bei 75 rund 475. die 500 erreichst du kurz darauf. bei 500 bewohnern endet der zuzug (leistungsziel).
 
 ### 10.4 tagesablauf
 vorlage je beruf in stundenblöcken, z. b. schmied: 6 aufstehen, 7–12 arbeit, 12–13 essen, 13–18 arbeit, 19–21 saloon oder familie, 22 schlaf. sonntag (jeder 7. tag) kirche, besorgungen, frei.
@@ -384,7 +384,7 @@ vorlage je beruf in stundenblöcken, z. b. schmied: 6 aufstehen, 7–12 arbeit, 
 wert −100 bis +100, höchstens 12 je person. entsteht durch nachbarschaft, gemeinsame arbeit, saloon, kirche. ab 60 freundschaft, ab 80 mit passenden bedingungen heirat; unter −50 streit, der eskalieren kann. kinder kommen bei paaren mit wohnung und zufriedenheit über 60.
 
 ### 10.6 meinung über dich
-−100 bis +100, mit den letzten 10 erinnerungen (wirkung klingt über 2 jahre ab).
+−100 bis +100, mit den letzten 10 erinnerungen (wirkung klingt über 1 jahreszeit ab).
 
 | ereignis | wert |
 |---|---|
@@ -431,7 +431,7 @@ bewohner begehen auch taten; der sheriff ermittelt, du kannst helfen, kopfgelder
 ### 12.2 banditen
 erst ab „siedlung“ und nicht im ersten jahr.
 ```
-chance je tag = min(0,25 ; 0,02 + lockwert/20 000) × (1 − schutz/100)
+chance je tag = min(0,033 ; 0,003 + lockwert/150 000) × (1 − schutz/100)
 lockwert = bargeld der stadt und bank + gelagerte wertwaren in $
 schutz   = sheriff 25, hilfssheriffs je 10, wache je 5, palisade 15 (höchstens 80)
 ```
@@ -466,9 +466,9 @@ nur bei beidseitiger herausforderung: blick halten, signal nach zufälligen 1,5�
 | wolf, bär, puma | meist scheu, gefährlich bei hunger | haut |
 | huhn, rind, schaf, schwein | zucht | eier, fleisch, wolle |
 
-jede wildart hat einen bestand je gebiet mit jährlicher vermehrung (wapiti 20 %). überjagung leert das gebiet. der bison geht unabhängig von dir zurück; [1883 gab es auf den plains weniger als 200](https://svcalt.mt.gov/education/textbook/Timeline/timelinetable.asp).
+jede wildart hat einen bestand je gebiet mit vermehrung je jahreszeit (wapiti 20 %). überjagung leert das gebiet. der bison geht unabhängig von dir zurück; [1883 gab es auf den plains weniger als 200](https://svcalt.mt.gov/education/textbook/Timeline/timelinetable.asp).
 
-vieh: 1 rind braucht 4 weideflächen im sommer und 2 heu je wintertag. kälber je kuh und jahr: 0,8.
+vieh: 1 rind braucht 4 weideflächen im sommer und 2 heu je wintertag. kälber je kuh und jahreszeit: 0,4.
 
 ---
 
@@ -611,7 +611,7 @@ assets/      modelle, töne (+ assets.md)
 - gleiche modelle werden gebündelt gezeichnet.
 
 ### 17.5 tests
-automatische tests je modul (ohne fenster, hier ausführbar). zusätzlich „schnelllauf“: 144 tage ohne grafik, um balancing-fehler zu finden. spielgefühl, grafik, ton und fps testest du mit einer kurzen anleitung je schritt.
+automatische tests je modul (ohne fenster, hier ausführbar). zusätzlich „schnelllauf“: 2 460 tage ohne grafik, um balancing-fehler zu finden. spielgefühl, grafik, ton und fps testest du mit einer kurzen anleitung je schritt.
 
 ---
 

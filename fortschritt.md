@@ -20,4 +20,6 @@
 - reale region gallatin-tal (montana), erfundenes seitental "larkspur-tal" (arbeitsname), start frühjahr 1865.
 - stadt/wirtschaft und leben in der stadt gleich wichtig; kampf schlank.
 - alles selbst machbar, delegieren wächst mit der stadt.
-- stadt kann scheitern, figur stirbt nicht endgültig. tag 24 min, durchlauf 40–60 h, einstellbar.
+- stadt kann scheitern, figur stirbt nicht endgültig. tag 24 min, einstellbar. jahreszeit 15 spieltage, hauptspiel 1865 bis ende 1905, bahn 1883 (wünsche des auftraggebers).
+- **offen:** damit dauert ein durchlauf rund 980 h statt 40–60 h. auftraggeber entscheidet, wie gelöst.
+- **offen:** ereignisse und inhalte für 1883–1905 fehlen noch.

@@ -66,7 +66,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | 5.2 | angebot und nachfrage, händler, fahrt nach bozeman | handel mit gewinn und verlust |
 | 5.3 | besitz: bewohner eröffnen betriebe | grundstück verpachten |
 | 5.4 | stadtkasse, steuern, bank | steuern verstellen |
-| 5.5 | balancing-schnelllauf über 144 tage | – (ich, mit bericht) |
+| 5.5 | balancing-schnelllauf über 2 460 tage | – (ich, mit bericht) |
 
 ## phase 6 – grosse welt, wetter, jahreszeiten, tiere
 | schritt | inhalt | du testest |
@@ -92,7 +92,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | 8.2 | diplomatie, handel und absprachen | verhandeln |
 | 8.3 | bozeman, virginia city, fort ellis als parteien | aufträge annehmen |
 | 8.4 | ereignissystem, wahlen, goldfund, fremde | spielen |
-| 8.5 | bahnverhandlung, bahnhof, ankunft 1883 | spielende erreichen |
+| 8.5 | bahnverhandlung, bahnhof, ankunft 1883 | die bahn erleben |
 
 ## phase 9 – feinschliff
 | schritt | inhalt | du testest |
