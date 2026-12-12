@@ -2,6 +2,7 @@ extends CanvasLayer
 ## fenster im spiel: inventar, baumenü, lager. das spiel steht, solange eines offen ist.
 
 signal build_chosen(building_id: String)
+signal closed
 signal drive_requested
 signal eat_requested(good: String)
 
@@ -82,6 +83,7 @@ func close() -> void:
 	_root.visible = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	closed.emit()
 
 
 ## drückt den knopf mit diesem namen (auch für tests).
@@ -157,6 +159,9 @@ func _fill_inventory() -> void:
 				_refresh.call_deferred())
 	if inventory.counts.is_empty():
 		_line(tr("PANEL_EMPTY"))
+	_line(tr("PANEL_NEEDS"))
+	for key: String in _state.needs.values:
+		_line("    %s  %d" % [tr("NEED_" + key), ceili(_state.needs.values[key])])
 	_line(tr("PANEL_TOOLS"))
 	for tool: String in _state.tools:
 		_line("    %s  %d %%" % [tr("TOOL_" + tool), ceili(_state.tools[tool])])

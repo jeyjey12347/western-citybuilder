@@ -14,6 +14,8 @@ var _progress := ProgressBar.new()
 var _carry_label := Label.new()
 var _message_label := Label.new()
 var _message_left := 0.0
+var _needs_label := Label.new()
+var crosshair := ColorRect.new()
 
 
 static func clock_text(clock: GameClock) -> String:
@@ -38,11 +40,10 @@ func _init() -> void:
 	_fast_label.text = "HUD_FAST_TIME"
 	_fast_label.visible = false
 
-	var dot := ColorRect.new()
-	dot.color = Color(1, 1, 1, 0.8)
-	dot.size = Vector2(4, 4)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(root, dot, Control.PRESET_CENTER, Vector2(-2, -2))
+	crosshair.color = Color(1, 1, 1, 0.8)
+	crosshair.size = Vector2(4, 4)
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(root, crosshair, Control.PRESET_CENTER, Vector2(-2, -2))
 
 	stamina_bar.show_percentage = false
 	stamina_bar.custom_minimum_size = Vector2(320, 14)
@@ -54,6 +55,8 @@ func _init() -> void:
 	_centered(root, _interact_label, 0.5, 60.0)
 	_centered(root, _message_label, 0.3, 0.0)
 	_centered(root, _carry_label, 1.0, -130.0)
+	_place(root, _needs_label, Control.PRESET_TOP_LEFT, Vector2(24, 92))
+	_needs_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.4))
 	_progress.show_percentage = false
 	_progress.custom_minimum_size = Vector2(240, 10)
 	_progress.visible = false
@@ -80,6 +83,10 @@ func show_progress(share: float) -> void:
 	_progress.max_value = 1.0
 	_progress.step = 0.001
 	_progress.value = maxf(share, 0.0)
+
+
+func show_needs(text: String) -> void:
+	_needs_label.text = text
 
 
 func show_carry(text: String) -> void:

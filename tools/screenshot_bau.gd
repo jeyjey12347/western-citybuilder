@@ -48,6 +48,19 @@ func _run() -> void:
 	await _shot("22_innen", 20)
 	_main.panels.open_build()
 	await _shot("23_baumenue")
+	_main.panels.close()
+	_main.player.position = p
+	_main.player.reset_physics_interpolation()
+	_main.top_view.open(p, 0.0)
+	_main.interaction.begin_placement("blockhuette")
+	_main.top_view.focus = p + Vector3(6.0, 0.0, -6.0)
+	await _shot("24_von_oben", 20)
+	_main.top_view.close()
+	for key: String in ["food", "water", "rest"]:
+		state.needs.values[key] = 12.0
+	await _shot("25_zustand")
+	_main.panels.open_inventory()
+	await _shot("26_inventar")
 	quit()
 
 

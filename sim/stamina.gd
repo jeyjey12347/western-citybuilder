@@ -3,6 +3,8 @@ extends RefCounted
 
 var value: float
 var maximum: float
+## höchstwert ohne hunger
+var full: float
 var exhausted := false
 
 var _gaits: Dictionary
@@ -12,6 +14,7 @@ var _recover_threshold: float
 func _init(config: Dictionary) -> void:
 	_gaits = config.gaits
 	maximum = config.stamina_max
+	full = maximum
 	value = maximum
 	_recover_threshold = config.recover_threshold
 

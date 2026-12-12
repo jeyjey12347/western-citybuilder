@@ -39,6 +39,8 @@ var _swing := 0.0
 
 
 func _ready() -> void:
+	# läuft auch in der pause, damit man von oben in ruhe planen kann
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_preview)
 	Shapes.box(_tool, Vector3(0.05, 0.55, 0.05), Vector3(0.0, 0.0, 0.0), Color(0.5, 0.34, 0.19))
 	Shapes.box(_tool, Vector3(0.22, 0.11, 0.06), Vector3(-0.06, 0.26, 0.0), Color(0.35, 0.36, 0.4))
@@ -47,7 +49,14 @@ func _ready() -> void:
 	add_child(_tool)
 
 
+## in der pause nur dann, wenn die pause zur ansicht von oben gehört.
+func _halted() -> bool:
+	return get_tree().paused and not (from_above != null and from_above.paused and from_above.is_free())
+
+
 func _physics_process(delta: float) -> void:
+	if _halted():
+		return
 	if not enabled:
 		player.working = false
 		target = {}
@@ -55,13 +64,14 @@ func _physics_process(delta: float) -> void:
 		return
 	player.carrying_heavy = state.inventory.has_heavy_load()
 	player.working = false
-	if not player.input_enabled:
-		target = {}
-		hud.show_hint("")
-		hud.show_progress(-1.0)
-		return
-	if placing != "":
+	var above: bool = from_above != null and from_above.active
+	if placing != "" and (player.input_enabled or above):
 		_update_placement()
+		return
+	if above or not player.input_enabled:
+		target = {}
+		hud.show_hint(tr("HINT_TOP").format({"key": state.bindings_label.call("top_view"), "build": state.bindings_label.call("build"), "pause": state.bindings_label.call("jump")}) if above else "")
+		hud.show_progress(-1.0)
 		return
 	target = _look_target()
 	if Input.is_action_just_pressed("interact") and not target.is_empty():
@@ -87,7 +97,8 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if placing == "" or not player.input_enabled or event.is_echo():
+	var above: bool = from_above != null and from_above.active
+	if placing == "" or not (player.input_enabled or above) or event.is_echo() or _halted():
 		return
 	if event.is_action_pressed("use"):
 		confirm_placement()
@@ -95,9 +106,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		cancel_placement()
 	elif event.is_action_pressed("rotate"):
 		placement_yaw += ROTATE_STEP
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+	elif not above and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 		placement_yaw += ROTATE_STEP
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+	elif not above and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		placement_yaw -= ROTATE_STEP
 	else:
 		return
@@ -129,6 +140,9 @@ func _look_target() -> Dictionary:
 		if p.y < -0.25 and absf(p.x - map.terrain.creek_x(p.z)) < 4.0:
 			return {"kind": "water"}
 	return {}
+
+
+var from_above: Node3D
 
 
 ## taste "benutzen".
@@ -290,13 +304,25 @@ func confirm_placement() -> void:
 	cancel_placement()
 
 
-func _update_placement() -> void:
+## von oben zeigt die maus auf den platz, sonst der blick.
+func _placement_target() -> Vector3:
+	if from_above != null and from_above.active:
+		var camera: Camera3D = from_above.camera
+		var mouse := camera.get_viewport().get_visible_rect().size / 2.0
+		if DisplayServer.get_name() != "headless":
+			mouse = camera.get_viewport().get_mouse_position()
+		var origin := camera.project_ray_origin(mouse)
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + camera.project_ray_normal(mouse) * 500.0, Shapes.WORLD, [player.get_rid()])
+		var from_top := get_world_3d().direct_space_state.intersect_ray(query)
+		return from_top.position if not from_top.is_empty() else from_above.focus
 	var hit := _ray(PLACE_DISTANCE, Shapes.WORLD)
-	var point: Vector3
 	if hit.is_empty():
-		point = player.position + Basis(Vector3.UP, player.yaw) * Vector3.FORWARD * 5.0
-	else:
-		point = hit.position
+		return player.position + Basis(Vector3.UP, player.yaw) * Vector3.FORWARD * 5.0
+	return hit.position
+
+
+func _update_placement() -> void:
+	var point := _placement_target()
 	placement_point = Vector2(point.x, point.z)
 	placement_problem = state.placement_problem(placing, point.x, point.z, placement_yaw)
 	# die eigene figur darf nicht im bauplatz stehen

@@ -20,6 +20,11 @@ const Interaction = preload("res://player/interaction.gd")
 const Panels = preload("res://ui/panels.gd")
 const Terrain = preload("res://world/terrain.gd")
 const SaveGame = preload("res://sim/save_game.gd")
+const Temperature = preload("res://sim/temperature.gd")
+const TopView = preload("res://player/top_view.gd")
+
+const WARM_DISTANCE := 5.0
+const WAKE_HOUR := 6.0
 
 const WAGON_SPEED := 1.0
 const WAGON_TURN := 0.55
@@ -35,6 +40,8 @@ var wagon: Wagon
 var interaction: Interaction
 var panels: Panels
 var driving := false
+var _last_minutes := 0.0
+var top_view: TopView
 var settings: Settings
 var clock: GameClock
 var errors: PackedStringArray = []
@@ -65,6 +72,7 @@ func _ready() -> void:
 	settings.load_from(settings_path)
 	settings.bindings.apply()
 	clock = GameClock.new(calendar.data)
+	_last_minutes = clock.total_minutes
 
 	# alles, was in der welt liegt, hängt hier (später für den mitwandernden nullpunkt)
 	world = Node3D.new()
@@ -111,6 +119,19 @@ func _ready() -> void:
 	menu.opened.connect(panels.close)
 	interaction.hud = hud
 	interaction.special = _on_special
+	panels.eat_requested.connect(eat)
+	top_view = TopView.new()
+	top_view.height_at = map.terrain.height_at
+	top_view.player = player
+	world.add_child(top_view)
+	# nach vorn, damit das bauen seine tasten zuerst bekommt
+	world.move_child(top_view, 0)
+	top_view.toggled.connect(_on_top_view)
+	top_view.blocked = func() -> bool: return menu.is_open or panels.is_open
+	top_view.pass_on = _unhandled_input
+	menu.closed.connect(top_view.restore)
+	panels.closed.connect(top_view.restore)
+	interaction.from_above = top_view
 
 	_apply_settings()
 	sky.update(clock.hour_float(), clock.season())
@@ -236,20 +257,39 @@ func load_slot(slot: String) -> String:
 	player.reset_physics_interpolation()
 	_place_wagon()
 	state_view.rebuild()
+	_last_minutes = clock.total_minutes
+	top_view.close()
 	return ""
 
 
 func _on_special(what: Dictionary) -> void:
 	match what.kind:
+		"water":
+			state.needs.drink()
+			hud.message(tr("MSG_DRANK"))
 		"wagon":
 			panels.open_storage(state.wagon_storage, "PANEL_WAGON", true)
 		"building":
+			var building: Dictionary = catalog.buildings[state.sites[what.site].building]
 			if state.storage_of(what.site) != null:
 				panels.open_storage(state.storage_of(what.site), "PANEL_SHED")
+			elif building.has("beds"):
+				sleep()
+			elif building.get("water", false):
+				state.needs.drink()
+				hud.message(tr("MSG_DRANK"))
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not errors.is_empty() or get_tree().paused or event.is_echo():
+	if not errors.is_empty() or event.is_echo():
+		return
+	if event.is_action_pressed("top_view") and not menu.is_open and not panels.is_open and not driving:
+		if top_view.active:
+			top_view.close()
+		else:
+			top_view.open(player.position, player.yaw)
+		return
+	if menu.is_open or panels.is_open or (get_tree().paused and not top_view.paused):
 		return
 	if event.is_action_pressed("inventory"):
 		panels.open_inventory()
@@ -272,6 +312,10 @@ func _process(delta: float) -> void:
 		return
 	var fast := Input.is_action_pressed("time_fast")
 	clock.advance(delta * (FAST_TIME_FACTOR if fast else 1.0))
+	_live(clock.total_minutes - _last_minutes, false)
+	_last_minutes = clock.total_minutes
+	if state.needs.values.health <= 0.0:
+		collapse()
 	if clock.day_index() != state.day:
 		state.new_day(clock.day_index())
 		save_to_slot(SaveGame.next_auto_slot(save_folder))
@@ -280,6 +324,7 @@ func _process(delta: float) -> void:
 	sky.update(clock.hour_float(), clock.season())
 	hud.show_clock(clock, fast)
 	hud.show_stamina(player.stamina.value, player.stamina.maximum, player.stamina.exhausted)
+	hud.show_needs(_needs_text())
 
 
 func _carry_text() -> String:
@@ -297,6 +342,93 @@ func _carry_text() -> String:
 	if not body.is_empty():
 		parts.append(tr("CARRY_BODY").format({"list": ", ".join(body), "kg": "%.0f" % inventory.weight(), "max": "%.0f" % inventory.capacity_kg}))
 	return "   ".join(parts)
+
+
+# --- leben ---
+
+func _live(minutes: float, asleep: bool) -> void:
+	if minutes <= 0.0 or minutes > 600.0:
+		return
+	var outside := Temperature.at(clock.hour_float(), clock.season())
+	state.needs.tick(minutes, {"asleep": asleep, "outside": outside, "warm": asleep or is_warm()})
+	player.stamina.maximum = player.stamina.full * state.needs.stamina_factor()
+	player.stamina.value = minf(player.stamina.value, player.stamina.maximum)
+	player.speed_factor = state.needs.speed_factor()
+
+
+## nah an einem feuer oder in einem gebäude mit betten.
+func is_warm() -> bool:
+	var here := Vector2(player.position.x, player.position.z)
+	for site: RefCounted in state.sites.values():
+		if not site.complete():
+			continue
+		var building: Dictionary = catalog.buildings[site.building]
+		if building.get("fire", false) and site.position.distance_to(here) <= WARM_DISTANCE:
+			return true
+		if building.has("beds") and site.position.distance_to(here) <= float(building.size[0]) / 2.0:
+			return true
+	return false
+
+
+func eat(good: String) -> void:
+	if not catalog.goods[good].has("food") or state.inventory.remove(good, 1) == 0:
+		return
+	state.needs.eat(float(catalog.goods[good].food))
+	hud.message(tr("MSG_ATE"))
+
+
+## bis zum morgen schlafen. die zeit läuft in stundenschritten, damit alles mitrechnet.
+func sleep() -> void:
+	if state.needs.values.rest > 70.0:
+		hud.message(tr("MSG_NOT_TIRED"))
+		return
+	# bis sechs uhr, aber nie kürzer als sechs stunden
+	var left := maxf(fposmod(WAKE_HOUR - clock.hour_float(), 24.0) * 60.0, 360.0)
+	while left > 0.0:
+		var step := minf(left, 60.0)
+		clock.total_minutes += step
+		_live(step, true)
+		left -= step
+	_last_minutes = clock.total_minutes
+	hud.message(tr("MSG_SLEPT"))
+
+
+## gesundheit auf null: du wachst am nächsten morgen beim wagen auf (design 5.5).
+func collapse() -> void:
+	stop_driving()
+	top_view.close()
+	interaction.cancel_placement()
+	state.money -= state.money / 10
+	state.inventory.counts.clear()
+	clock.total_minutes = (clock.day_index() + 1) * 1440.0 + WAKE_HOUR * 60.0
+	_last_minutes = clock.total_minutes
+	for key: String in ["health", "food", "water", "warmth"]:
+		state.needs.values[key] = 60.0
+	state.needs.values.rest = 100.0
+	var at := wagon.position + Basis(Vector3.UP, wagon.rotation.y) * Vector3(0.0, 0.0, 2.0)
+	player.position = Vector3(at.x, map.terrain.height_at(at.x, at.z) + 0.1, at.z)
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	hud.message(tr("MSG_COLLAPSED"), 6.0)
+
+
+## nur was niedrig ist, wird angezeigt.
+func _needs_text() -> String:
+	var low: Array[String] = []
+	for key: String in state.needs.values:
+		if state.needs.values[key] < 30.0:
+			low.append("%s %d" % [tr("NEED_" + key), ceili(state.needs.values[key])])
+	return "   ".join(low)
+
+
+func _on_top_view(active: bool) -> void:
+	menu.keep_mouse_free = active
+	hud.crosshair.visible = not active
+	player.input_enabled = not active
+	interaction.enabled = true
+	interaction.cancel_placement()
+	if not active:
+		player.camera.make_current()
 
 
 func _on_settings_changed() -> void:

@@ -116,5 +116,18 @@
 	"LOAD_MISSING": "kein speicherstand vorhanden",
 	"LOAD_BROKEN": "der speicherstand ist beschädigt",
 	"LOAD_VERSION": "der speicherstand stammt aus einer neueren version",
-	"HINT_DRIVING": "w/s fahren · a/d lenken · {key}: absteigen"
+	"HINT_DRIVING": "w/s fahren · a/d lenken · {key}: absteigen",
+	"ACTION_top_view": "ansicht von oben",
+	"NEED_health": "gesundheit",
+	"NEED_food": "sättigung",
+	"NEED_water": "wasser",
+	"NEED_rest": "ausgeruht",
+	"NEED_warmth": "wärme",
+	"PANEL_NEEDS": "zustand (100 = bestens)",
+	"MSG_ATE": "gegessen",
+	"MSG_DRANK": "getrunken",
+	"MSG_NOT_TIRED": "du bist noch nicht müde",
+	"MSG_SLEPT": "ausgeschlafen",
+	"MSG_COLLAPSED": "du bist zusammengebrochen und beim wagen aufgewacht",
+	"HINT_TOP": "wasd: schieben · rechte oder mittlere maustaste halten: drehen · mausrad: zoomen · {build}: bauen · {pause}: pause · {key}: zurück"
 }

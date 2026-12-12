@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal settings_changed
 signal opened
+signal closed
 signal save_requested(slot: String)
 signal load_requested(slot: String)
 
@@ -13,6 +14,8 @@ const GameClock = preload("res://sim/game_clock.gd")
 
 var is_open := false
 var page := "main"
+## in der ansicht von oben bleibt der mauszeiger sichtbar
+var keep_mouse_free := false
 var capturing := ""
 ## name der einstellung -> bedienelement
 var controls := {}
@@ -71,6 +74,7 @@ func close() -> void:
 	_root.visible = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	closed.emit()
 
 
 func back() -> void:
@@ -136,7 +140,7 @@ func _notification(what: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	# falls das fenster die maus beim start nicht fangen konnte
-	if not is_open and event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if not is_open and not keep_mouse_free and event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if capturing != "":
 		_capture(event)
