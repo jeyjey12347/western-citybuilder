@@ -11,7 +11,7 @@ alle zahlen sind **startwerte**. sie stehen später in datendateien und werden b
 diese punkte habe ich selbst festgelegt. sag, wenn etwas davon nicht passt.
 
 1. **zeit:** 1 echte sekunde = 1 spielminute. eine jahreszeit hat 15 spieltage, ein jahr also 60. 1865 bis ende 1905 sind 2 460 spieltage, rund 980 stunden, mit durchgeschlafenen nächten eher 740. **offen:** das ist weit mehr als die vorher genannten 40–60 stunden, und für die jahre nach 1883 gibt es noch keine eigenen ereignisse.
-2. **folge davon:** wege dauern in spielzeit lang. die stadt ist deshalb kompakt gebaut, und tagesabläufe sind in groben blöcken geplant. auf der 15 × 15 km grossen karte dauert eine durchquerung im trab etwa 36 echte minuten, also anderthalb spieltage.
+2. **folge davon:** wege dauern in spielzeit lang. die stadt ist deshalb kompakt gebaut, und tagesabläufe sind in groben blöcken geplant. auf der 15 × 15 km grossen karte dauert eine durchquerung zu pferd (trab mit pausen) etwa 68 echte minuten, also knapp 3 spieltage. auch 200 m in der stadt sind zu fuss gut 2 spielstunden.
 3. **zwei kassen:** dein geld und die stadtkasse sind getrennt.
 4. **andere dürfen betriebe besitzen:** ab „dorf“ eröffnen bewohner eigene läden. du musst nicht alles selbst verwalten.
 5. **dialoge** sind geschriebene textbausteine, die auf den spielstand reagieren. keine ki zur laufzeit, also begrenzte abwechslung.
@@ -77,11 +77,13 @@ du kommst im frühjahr 1865 mit einem planwagen in ein seitental des gallatin-ta
 ### 4.1 karte
 15 × 15 km, ein seitental. das gelände wird einmal mit einem werkzeug und festem startwert erzeugt (in jedem spiel gleich), wichtige orte werden von hand gestaltet. geladen wird in kacheln um die figur.
 
-| einmal quer (15 km) | echte zeit | spielzeit |
+| einmal quer (15 km), ohne schlafen | echte zeit | spielzeit |
 |---|---|---|
-| zu fuss (2 m/s) | 125 min | gut 5 tage |
-| pferd im trab (7 m/s) | 36 min | 1,5 tage |
-| wagen (angenommen 1,5 m/s) | 167 min | knapp 7 tage |
+| gehen | 179 min | gut 7 tage |
+| joggen, erholung im gehen | 93 min | knapp 4 tage |
+| pferd im trab, erholung im schritt | 68 min | knapp 3 tage |
+| pferd im galopp, erholung im schritt | 50 min | gut 2 tage |
+| planwagen (angenommen 1,0 m/s) | 250 min | gut 10 tage |
 
 | gebiet | lage | rohstoffe und besonderheiten |
 |---|---|---|
@@ -124,7 +126,7 @@ werte gerundet nach den [klimamitteln von bozeman 1991–2020](https://www.clima
 | zustand | veränderung | bei 0 |
 |---|---|---|
 | gesundheit | heilt 2/stunde, wenn satt und warm | bewusstlos (siehe 5.5) |
-| ausdauer | rennen −2/s, schwere arbeit −1/s, ruhe +5/s | nur gehen und langsam arbeiten |
+| ausdauer | siehe 5.7; schwere arbeit −1/s | nur gehen und langsam arbeiten |
 | hunger | −4/spielstunde | ausdauer halbiert, gesundheit −1/stunde |
 | durst | −6/spielstunde | gesundheit −3/stunde |
 | müdigkeit | −5/stunde wach, +12/stunde schlaf | tempo −30 % |
@@ -150,7 +152,25 @@ holz, bau, bergbau, landwirtschaft, jagd, reiten, handel, schiessen, reden. stuf
 bei gesundheit 0: du wachst beim arzt oder im wagen auf. kosten: 10 % deines bargelds, die getragene ware, 1 tag.
 
 ### 5.6 pferd
-tempo (schritt 2, trab 7, galopp 12 m/s), ausdauer (galopp 60 s), vertrauen 0–100 (wächst durch pflege; unter 30 scheut es bei schüssen). braucht 1 heu je tag im winter.
+tempo und ausdauer siehe 5.7, vertrauen 0–100 (wächst durch pflege; unter 30 scheut es bei schüssen). braucht 1 heu je tag im winter.
+
+### 5.7 tempo und ausdauer
+
+mensch und pferd haben je einen **ausdauerbalken** (0–100).
+
+| gangart | realer bereich | im spiel | ausdauer je echter sekunde | hält aus voll |
+|---|---|---|---|---|
+| mensch, gehen | ca. 1,4 m/s (5 km/h) | 1,4 m/s | +2 | unbegrenzt |
+| mensch, joggen | 2,5–3,5 m/s (9–13 km/h) | 3,0 m/s | −0,5 | 200 s ≈ 600 m |
+| mensch, sprinten (untrainiert) | 5–7 m/s (18–25 km/h) | 6,0 m/s | −5 | 20 s ≈ 120 m |
+| pferd, schritt | – | 1,7 m/s | +1 | unbegrenzt |
+| pferd, traben | 3–4,5 m/s (11–16 km/h) | 4,0 m/s | −0,15 | 11 min ≈ 2,7 km |
+| pferd, galoppieren | 7–13 m/s (25–47 km/h) | 10,0 m/s | −1,5 | 67 s ≈ 670 m |
+
+- im stehen erholt sich der mensch mit +5, das pferd mit +2 je sekunde.
+- bei 0 geht es nur noch im gehen oder schritt weiter, bis der balken wieder bei 25 ist.
+- schwere last, steigung, tiefschnee und hunger erhöhen den verbrauch. pflege und fähigkeit (reiten) senken ihn beim pferd.
+- ein stamm auf der schulter erlaubt nur gehen mit halbem tempo.
 
 ---
 
@@ -531,7 +551,7 @@ dass eine stadt leer ausgehen kann, hat ein vorbild: [gallatin city lag zu weit 
 ## 16. oberfläche und bedienung
 
 ### 16.1 ego-ansicht
-wenig anzeige: fadenkreuz, hinweis („e: holz aufheben“), zustände nur wenn niedrig, uhr und wetter, aktuelles ziel. tagebuch mit aufgaben, personen, karte.
+wenig anzeige: fadenkreuz, hinweis („e: holz aufheben“), ausdauerbalken (mensch, beim reiten auch pferd) sobald er nicht voll ist, übrige zustände nur wenn niedrig, uhr und wetter, aktuelles ziel. tagebuch mit aufgaben, personen, karte.
 
 ### 16.2 ansicht von oben
 freie kamera (schieben, drehen, zoomen), pausierbar. bauen, abreissen, aufträge, bereiche zuweisen, übersichten (waren, bewohner, kassen), farbkarten (zufriedenheit, brand, wasser). die figur bleibt, wo sie ist.
@@ -541,7 +561,8 @@ freie kamera (schieben, drehen, zoomen), pausierbar. bauen, abreissen, aufträge
 | aktion | taste |
 |---|---|
 | laufen | w a s d |
-| rennen / springen / ducken | umschalt / leertaste / strg |
+| joggen / sprinten (halten) | umschalt / q |
+| springen / ducken | leertaste / strg |
 | benutzen, reden | e |
 | werkzeug benutzen | linke maustaste |
 | inventar | i |

@@ -24,4 +24,5 @@
 - **offen:** damit dauert ein durchlauf rund 980 h statt 40–60 h. auftraggeber entscheidet, wie gelöst.
 - karte 15 × 15 km (wunsch des auftraggebers); braucht mitwandernden nullpunkt und erzeugtes gelände.
 - **offen:** ereignisse und inhalte für 1883–1905 fehlen noch.
+- tempo und ausdauer von mensch und pferd nach vorgabe des auftraggebers (design.md 5.7).
 - **offen:** reisezeiten auf der grossen karte (z. b. schnellreise).

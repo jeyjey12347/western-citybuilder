@@ -15,7 +15,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | schritt | inhalt | du testest |
 |---|---|---|
 | 1.1 | projektgerüst, godot-version festlegen, testwerkzeug, `assets.md`, anleitung für cachyos | projekt öffnen, f5 drücken |
-| 1.2 | ego-steuerung: gehen, rennen, springen, ducken, umsehen | gefühl der steuerung, mausempfindlichkeit |
+| 1.2 | ego-steuerung: gehen, joggen, sprinten, springen, ducken, umsehen, ausdauerbalken | gefühl der steuerung, mausempfindlichkeit |
 | 1.3 | testkarte 300 × 300 m mit gelände, bach, bäumen (platzhalter) | orientierung, grössenverhältnisse |
 | 1.4 | uhr, tag und nacht | lichtstimmung, tageslänge |
 | 1.5 | pausemenü, einstellungen, tasten frei belegen, leistungsanzeige (f3) | tasten ändern, neustart, fps |
@@ -72,7 +72,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | schritt | inhalt | du testest |
 |---|---|---|
 | 6.1 | tal 15 × 15 km mit canyon, wald, stollen; laden in kacheln, mitwandernder nullpunkt | erkunden, ruckler und zittern melden |
-| 6.2 | pferd und reiten | reitgefühl |
+| 6.2 | pferd und reiten: schritt, trab, galopp, ausdauerbalken des pferds | reitgefühl |
 | 6.3 | jahreszeiten und wetter mit wirkung | winter überstehen |
 | 6.4 | wild, jagd, bestände | jagen |
 | 6.5 | viehzucht, verfall, feuer, seuche, dürre | feuer löschen |
