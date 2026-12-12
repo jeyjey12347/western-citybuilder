@@ -245,3 +245,26 @@ func test_the_creek_can_be_used_from_the_bank() -> void:
 	await _frames(10)
 	eq(main.interaction.target.get("kind", ""), "water", "blick vom ufer aufs wasser")
 	_done(main)
+
+
+func test_dropping_from_the_inventory() -> void:
+	var main := await _setup()
+	main.state.inventory.add("verpflegung", 5)
+	main.state.inventory.add("nagelpaket", 2)
+	main.panels.open_inventory()
+	await _frames(2)
+	main.panels.press("drop:verpflegung")
+	await _frames(2)
+	eq(main.state.inventory.count("verpflegung"), 4, "eins abgelegt")
+	main.panels.press("dropall:nagelpaket")
+	await _frames(2)
+	eq(main.state.inventory.count("nagelpaket"), 0, "alle abgelegt")
+	var lying := {}
+	var spots: Array[Vector2] = []
+	for item: Dictionary in main.state.items.values():
+		lying[item.good] = item.count
+		spots.append(Vector2(item.x, item.z))
+	eq(lying, {"verpflegung": 1, "nagelpaket": 2}, "liegt am boden")
+	ok(spots.size() == 2 and spots[0].distance_to(spots[1]) >= 0.6, "zwei stapel liegen ineinander: %s" % [spots])
+	ok(main.panels.is_open, "das fenster bleibt offen")
+	_done(main)

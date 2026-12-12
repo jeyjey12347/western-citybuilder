@@ -64,8 +64,8 @@ func _process(delta: float) -> void:
 	var window := get_window()
 	var limit: String = str(Engine.max_fps) if Engine.max_fps > 0 else tr("SET_UNLIMITED")
 	_label.text = "\n".join([
-		"fps %d  ·  %.1f ms  ·  langsamste 1 %%: %.1f ms" % [roundi(1000.0 / mean), mean, worst_ms(_times)],
-		"fenster %d×%d  ·  3d %d %%  ·  grenze %s  ·  vsync %s" % [window.size.x, window.size.y, roundi(window.scaling_3d_scale * 100.0), limit, "an" if settings.vsync else "aus"],
-		"zeichenaufrufe %d  ·  dreiecke %d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)],
+		"FPS %d  ·  %.1f ms  ·  Langsamste 1 %%: %.1f ms" % [roundi(1000.0 / mean), mean, worst_ms(_times)],
+		"Fenster %d×%d  ·  3D %d %%  ·  Grenze %s  ·  VSync %s" % [window.size.x, window.size.y, roundi(window.scaling_3d_scale * 100.0), limit, "an" if settings.vsync else "aus"],
+		"Zeichenaufrufe %d  ·  Dreiecke %d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)],
 		RenderingServer.get_video_adapter_name(),
 	])

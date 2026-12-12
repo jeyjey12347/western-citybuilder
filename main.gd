@@ -120,6 +120,7 @@ func _ready() -> void:
 	interaction.hud = hud
 	interaction.special = _on_special
 	panels.eat_requested.connect(eat)
+	panels.drop_requested.connect(interaction.drop_good)
 	top_view = TopView.new()
 	top_view.height_at = map.terrain.height_at
 	top_view.player = player
@@ -448,7 +449,7 @@ func _apply_settings() -> void:
 
 func _show_errors() -> void:
 	var label := Label.new()
-	label.text = "das spiel kann nicht starten:\n" + "\n".join(errors)
+	label.text = "Das Spiel kann nicht starten:\n" + "\n".join(errors)
 	label.position = Vector2(40, 40)
 	add_child(label)
 	for line in errors:

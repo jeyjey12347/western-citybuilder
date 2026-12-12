@@ -36,7 +36,7 @@ func test_clock_line() -> void:
 	Texts.install("res://data/texte_de.json", "de")
 	var clock := GameClock.new(GameClock.load_default().data)
 	clock.advance(65.0)
-	eq(Hud.clock_text(clock), "frühling, tag 1 · 1865 · 08:05", "uhrzeile")
+	eq(Hud.clock_text(clock), "Frühling, Tag 1 · 1865 · 08:05", "uhrzeile")
 
 
 func test_stamina_bar_only_when_not_full() -> void:

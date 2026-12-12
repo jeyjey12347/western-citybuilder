@@ -156,8 +156,8 @@ func pick_up(item_id: int) -> int:
 	return taken
 
 
-func put_down(good: String, x: float, z: float) -> int:
-	var amount := inventory.remove(good, inventory.count(good))
+func put_down(good: String, x: float, z: float, limit: int = -1) -> int:
+	var amount := inventory.remove(good, inventory.count(good) if limit < 0 else limit)
 	if amount > 0:
 		drop(good, amount, x, z)
 		changed.emit("inventory", 0)

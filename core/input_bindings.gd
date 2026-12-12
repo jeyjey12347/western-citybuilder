@@ -25,15 +25,15 @@ const DEFAULTS := {
 }
 
 const GERMAN_NAMES := {
-	KEY_SHIFT: "umschalt",
-	KEY_SPACE: "leertaste",
-	KEY_CTRL: "strg",
-	KEY_ESCAPE: "esc",
-	KEY_ENTER: "eingabe",
-	KEY_UP: "pfeil oben",
-	KEY_DOWN: "pfeil unten",
-	KEY_LEFT: "pfeil links",
-	KEY_RIGHT: "pfeil rechts",
+	KEY_SHIFT: "Umschalt",
+	KEY_SPACE: "Leertaste",
+	KEY_CTRL: "Strg",
+	KEY_ESCAPE: "Esc",
+	KEY_ENTER: "Eingabe",
+	KEY_UP: "Pfeil oben",
+	KEY_DOWN: "Pfeil unten",
+	KEY_LEFT: "Pfeil links",
+	KEY_RIGHT: "Pfeil rechts",
 }
 
 var _codes: Dictionary = DEFAULTS.duplicate()
@@ -86,7 +86,7 @@ func label(action: String) -> String:
 	var parts: PackedStringArray = _codes[action].split(":")
 	var number := int(parts[1])
 	if parts[0] == "mouse":
-		return "maustaste %d" % number
+		return "Maustaste %d" % number
 	var key := number as Key
 	if GERMAN_NAMES.has(key):
 		return GERMAN_NAMES[key]
@@ -94,7 +94,7 @@ func label(action: String) -> String:
 		var local := DisplayServer.keyboard_get_label_from_physical(key)
 		if local != KEY_NONE:
 			key = local
-	return OS.get_keycode_string(key).to_lower()
+	return OS.get_keycode_string(key)
 
 
 static func code_from_event(event: InputEvent) -> String:

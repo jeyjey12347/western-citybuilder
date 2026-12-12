@@ -6,7 +6,7 @@ static func install(path: String, locale: String) -> PackedStringArray:
 	var errors: PackedStringArray = []
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(parsed) != TYPE_DICTIONARY:
-		errors.append("%s: texte nicht lesbar" % path)
+		errors.append("%s: Texte nicht lesbar" % path)
 		return errors
 	var translation := Translation.new()
 	translation.locale = locale

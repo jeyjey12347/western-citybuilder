@@ -4,7 +4,7 @@
 - design und roadmap freigegeben.
 - phase 1 ist gebaut und **abgenommen**. rückmeldung: gelände und einstellungen passen; bis 1400 fps ohne grenze (leere testkarte); gewünscht und umgesetzt: sprinten mit zweimal `umschalt` statt `q`, sichtbarer mond.
 - **phase 2 ist gebaut (2.1–2.8) und wartet auf rückmeldung.** testanleitung in der README.
-- 154 automatische tests laufen ohne fenster (`tools/test.sh`). dazu `tools/klicktest.gd`: spielt mit echten tasten und mausklicks in einer unsichtbaren anzeige (xvfb). bildschirmfotos mit software-grafik (`tools/screenshot.gd`, `tools/screenshot_bau.gd`).
+- 159 automatische tests laufen ohne fenster (`tools/test.sh`). dazu `tools/klicktest.gd`: spielt mit echten tasten und mausklicks in einer unsichtbaren anzeige (xvfb). bildschirmfotos mit software-grafik (`tools/screenshot.gd`, `tools/screenshot_bau.gd`).
 - erste spielprobe phase 2: in inventar, baumenü und wagenfenster verschwand beim klicken der mauszeiger. behoben; die alten tests hatten knöpfe direkt ausgelöst. merke: bedienung immer auch mit echten eingaben testen.
 
 ## noch nicht geprüft (braucht den zielrechner)
@@ -27,7 +27,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf 
 
 ## für eine neue sitzung
 - lies: diese datei, `design.md`, `roadmap.md`, `docs/superpowers/plans/`.
-- auftraggeber: hat godot noch nie benutzt, testet etwa 8 h/woche, will kleinschreibung.
+- auftraggeber: hat godot noch nie benutzt, testet etwa 8 h/woche, schreibt selbst klein und will antworten klein geschrieben; **texte im spiel aber in korrekter deutscher groß- und kleinschreibung mit ß** (geprüft von `tests/test_german_texts.gd`).
 - zielrechner: cachyos, ryzen 7 5800xt, rx 6750 xt, 32 gb ram. auflösungen 720p bis 4k. ziel 120 fps, grenze wählbar (60, 75, 100, 120, unbegrenzt).
 - regeln: kleine schritte; nach jeder phase startbar und spielbar; stopp und auf rückmeldung warten; nichts "fertig" nennen, was platzhalter ist; nicht selbst testbares mit testanleitung benennen; assets nur cc0, quelle und lizenz in `assets.md`.
 - godot **4.8-stable** festgelegt. tests: `tools/test.sh` (nimmt `GODOT=...` oder die datei aus `start.sh`).

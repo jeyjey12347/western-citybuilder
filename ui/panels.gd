@@ -4,6 +4,7 @@ extends CanvasLayer
 signal build_chosen(building_id: String)
 signal closed
 signal drive_requested
+signal drop_requested(good: String, limit: int)
 signal eat_requested(good: String)
 
 const WorldState = preload("res://sim/world_state.gd")
@@ -157,6 +158,11 @@ func _fill_inventory() -> void:
 			_button(row, "eat:" + good, "PANEL_EAT", func() -> void:
 				eat_requested.emit(good)
 				_refresh.call_deferred())
+		if inventory.count(good) > 1:
+			_drop_button(row, "drop:" + good, "PANEL_DROP_ONE", good, 1)
+			_drop_button(row, "dropall:" + good, "PANEL_DROP_ALL", good, -1)
+		else:
+			_drop_button(row, "drop:" + good, "PANEL_DROP", good, -1)
 	if inventory.counts.is_empty():
 		_line(tr("PANEL_EMPTY"))
 	_line(tr("PANEL_NEEDS"))
@@ -165,6 +171,13 @@ func _fill_inventory() -> void:
 	_line(tr("PANEL_TOOLS"))
 	for tool: String in _state.tools:
 		_line("    %s  %d %%" % [tr("TOOL_" + tool), ceili(_state.tools[tool])])
+
+
+func _drop_button(row: Node, key: String, text: String, good: String, limit: int) -> void:
+	_button(row, key, text, func() -> void:
+		drop_requested.emit(good, limit)
+		_refresh.call_deferred())
+	_buttons[key].custom_minimum_size.x = 160
 
 
 func _fill_build() -> void:

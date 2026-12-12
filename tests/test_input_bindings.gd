@@ -53,7 +53,7 @@ func test_code_from_event() -> void:
 
 func test_labels_are_german() -> void:
 	var b := Bindings.new()
-	eq([b.label("jog"), b.label("jump"), b.label("crouch"), b.label("pause")], ["umschalt", "leertaste", "strg", "esc"], "beschriftung")
+	eq([b.label("jog"), b.label("jump"), b.label("crouch"), b.label("pause")], ["Umschalt", "Leertaste", "Strg", "Esc"], "beschriftung")
 
 
 func test_pause_never_lands_on_a_mouse_button() -> void:

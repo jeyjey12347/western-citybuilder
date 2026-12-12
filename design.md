@@ -220,7 +220,7 @@ frei mit drehung; wände und zäune rasten aneinander ein. verboten bei hangneig
 - ein teil ist aus bis zu 3 m erreichbar, leitern brauchst du nicht.
 - solange das gebäude nicht fertig ist, kannst du teile ohne verlust wieder abnehmen.
 - nägel werden beim festmachen automatisch verbraucht.
-- die arbeitsminuten aus 7.3 verteilen sich auf die teile. bei der blockhütte sind das 24 stämme zu je 15 sekunden, beim saloon 108 teile, beim bahnhof 270.
+- die arbeitsminuten aus 7.3 verteilen sich auf die teile. bei der blockhütte sind das 24 stämme zu je 7,5 sekunden, beim saloon 108 teile, beim bahnhof 270.
 - bewohner bauen genauso, teil für teil und sichtbar. bis 4 personen arbeiten gleichzeitig an verschiedenen teilen.
 - jeder bauplan ist eine datendatei (teile, position, reihenfolge).
 
@@ -232,7 +232,7 @@ material: st = stamm, br = brett, sn = stein, zg = ziegelpaket, ng = nagelpaket,
 |---|---|---|---|---|---|
 | zelt | lager | plane | 30 | – | 2 schlafplätze, wenig wärme |
 | lagerfeuer | lager | 2 st | 10 | – | wärme, kochen |
-| blockhütte | lager | 24 st | 360 | – | 4 schlafplätze |
+| blockhütte | lager | 24 st | 180 | – | 4 schlafplätze |
 | brunnen | lager | 10 sn, 4 br | 300 | – | sauberes wasser, löschen |
 | vorratsschuppen | lager | 10 st, 10 br | 240 | 1 | lager 2 000 kg |
 | abort | siedlung | 6 br, 1 ng | 90 | – | hygiene; abstand zum brunnen 20 m |
@@ -316,7 +316,7 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 
 | auftrag | station | eingang | ausgang | AM |
 |---|---|---|---|---|
-| fällen | wald | baum | 2 stämme | 40 |
+| fällen | wald | baum | 2 stämme | 25 |
 | sägen | sägemühle (von hand: 90) | 1 stamm | 6 bretter | 30 |
 | stein brechen | steinbruch (lose sammeln: 60) | – | 1 stein | 30 |
 | nägel schmieden | schmiede | 1 roheisen, 1 kohle | 10 nagelpakete | 120 |

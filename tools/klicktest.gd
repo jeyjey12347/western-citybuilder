@@ -42,6 +42,12 @@ func _run() -> void:
 	await _click_button("eat:verpflegung")
 	_check(state.inventory.count("verpflegung") == food - 1, "im inventar essen")
 	_check(_cursor_free(), "nach 'essen' ist der zeiger noch da")
+	food = state.inventory.count("verpflegung")
+	await _click_button("drop:verpflegung")
+	_check(state.inventory.count("verpflegung") == food - 1, "im inventar mit klick ablegen")
+	await _click_button("dropall:verpflegung")
+	_check(state.inventory.count("verpflegung") == 0, "im inventar alles ablegen")
+	_check(_cursor_free(), "nach 'ablegen' ist der zeiger noch da")
 	await _action("inventory")
 
 	await _action("top_view")

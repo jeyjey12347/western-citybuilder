@@ -34,12 +34,12 @@ func test_start_equipment() -> void:
 	near(s.tools.axt, 100.0, 0.001, "axt")
 
 
-func test_felling_takes_forty_minutes_and_keeps_progress() -> void:
+func test_felling_takes_25_minutes_and_keeps_progress() -> void:
 	var s := _new()
-	ok(not s.fell(0, 25.0), "zu früh fertig")
+	ok(not s.fell(0, 15.0), "zu früh fertig")
 	eq(_logs(s), 0, "noch keine stämme")
-	near(s.work_share("tree:0", "faellen"), 0.625, 0.001, "anteil")
-	ok(s.fell(0, 15.0), "nicht fertig")
+	near(s.work_share("tree:0", "faellen"), 0.6, 0.001, "anteil")
+	ok(s.fell(0, 10.0), "nicht fertig")
 	eq(_logs(s), 2, "stämme")
 	ok(s.is_felled(0), "baum steht noch")
 	ok(not s.fell(0, 100.0), "gefällten baum nochmal gefällt")
@@ -112,8 +112,8 @@ func test_cabin_grows_log_by_log_bottom_up() -> void:
 	s.inventory.add("stamm", 1)
 	ok(not s.build(id, 4, 100.0), "zweite lage ohne erste")
 	eq(s.inventory.count("stamm"), 1, "stamm weg")
-	ok(not s.build(id, 0, 10.0), "nach 10 minuten schon fest")
-	ok(s.build(id, 0, 5.0), "nach 15 minuten nicht fest")
+	ok(not s.build(id, 0, 5.0), "nach 5 minuten schon fest")
+	ok(s.build(id, 0, 2.5), "nach 7,5 minuten nicht fest")
 	eq(s.inventory.count("stamm"), 0, "stamm verbraucht")
 	ok(not s.sites[id].complete(), "schon fertig")
 	for part in range(1, 24):
@@ -215,7 +215,7 @@ func test_state_survives_a_round_trip_through_json() -> void:
 	copy.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	eq(copy.to_dict(), s.to_dict(), "gleicher zustand")
 	ok(copy.is_felled(0), "baum")
-	near(copy.work_share("tree:1", "faellen"), 0.25, 0.001, "fortschritt")
+	near(copy.work_share("tree:1", "faellen"), 0.4, 0.001, "fortschritt")
 	ok(copy.sites[id].placed.has(0), "gebautes teil")
 	ok(copy.build(id, 1, 0.1) == false, "weiterbauen braucht material")
 

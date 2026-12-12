@@ -229,16 +229,35 @@ func act_use(what: Dictionary, minutes: float) -> float:
 
 
 ## was auf der schulter oder in den händen ist, vor die füsse legen.
+## taste "ablegen": zuerst die schulterlast, sonst den ersten stapel.
 func drop_load() -> void:
-	var ahead := Basis(Vector3.UP, player.yaw) * Vector3.FORWARD * 1.2
-	var at := player.position + ahead
 	for good: String in state.inventory.counts.keys():
 		if state.catalog.goods[good].get("shoulder", false):
-			state.put_down(good, at.x, at.z)
+			drop_good(good)
 			return
 	for good: String in state.inventory.counts.keys():
-		state.put_down(good, at.x, at.z)
+		drop_good(good)
 		return
+
+
+## legt `limit` stück (-1 = alles) vor die füsse, neben andere stapel und nicht hinein.
+func drop_good(good: String, limit: int = -1) -> void:
+	var turn := Basis(Vector3.UP, player.yaw)
+	var ahead := player.position + turn * Vector3.FORWARD * 1.2
+	var side := turn * Vector3.RIGHT
+	var at := ahead
+	for step: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4]:
+		at = ahead + side * step
+		if _spot_free(good, Vector2(at.x, at.z)):
+			break
+	state.put_down(good, at.x, at.z, limit)
+
+
+func _spot_free(good: String, spot: Vector2) -> bool:
+	for item: Dictionary in state.items.values():
+		if item.good != good and Vector2(item.x, item.z).distance_to(spot) < 0.7:
+			return false
+	return true
 
 
 func _hint(what: Dictionary) -> String:

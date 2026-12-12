@@ -14,7 +14,7 @@ func test_materials_match_the_design() -> void:
 	eq(c.materials("brunnen"), {"stein": 10, "brett": 4}, "brunnen")
 	eq(c.materials("vorratsschuppen"), {"stamm": 10, "brett": 10}, "schuppen")
 	eq(c.materials("lagerfeuer"), {"stamm": 2}, "feuer")
-	near(c.minutes_per_part("blockhuette"), 15.0, 0.001, "minuten je stamm")
+	near(c.minutes_per_part("blockhuette"), 7.5, 0.001, "minuten je stamm")
 
 
 func test_unknown_good_and_tool_are_named() -> void:

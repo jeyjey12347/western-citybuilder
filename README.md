@@ -35,7 +35,7 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | e | aufheben, ablegen, öffnen, trinken, schlafen |
 | linke maustaste halten | fällen, brechen, sägen, teil festmachen |
 | g | getragenes ablegen |
-| i | inventar, zustand, essen |
+| i | inventar, zustand, essen, ablegen |
 | b | baumenü |
 | r oder mausrad / rechte maustaste | bauplan drehen / abbrechen |
 | tab | ansicht von oben an und aus |
@@ -54,8 +54,8 @@ das ziel: vom leeren platz zur ersten hütte. bitte sag mir zu jedem punkt kurz,
 
 1. **wagen:** hingehen, `e`. nimm die plane und etwas verpflegung.
 2. **zelt:** `b`, "zelt" wählen, platz anschauen, linksklick. mit der plane in der hand den umriss ansehen und links halten.
-3. **bäume:** linke maustaste halten (ein baum dauert etwa 40 sekunden). stamm mit `e` aufheben, du kannst immer nur einen tragen. ist das zu zäh?
-4. **blockhütte:** 24 stämme, also 12 bäume. umriss ansehen, links halten (15 sekunden je stamm). macht das setzen spass?
+3. **bäume:** linke maustaste halten (ein baum dauert etwa 25 sekunden). stamm mit `e` aufheben, du kannst immer nur einen tragen. ist das zu zäh?
+4. **blockhütte:** 24 stämme, also 12 bäume. umriss ansehen, links halten (7,5 sekunden je stamm). macht das setzen spass?
 5. **bretter und steine:** liegenden stamm ansehen und links halten (sägen). am felsen links halten (brechen). damit gehen brunnen und vorratsschuppen.
 6. **wagen fahren:** `e` am wagen, "auf den kutschbock", `w`/`s` fahren, `a`/`d` lenken, `e` absteigen. vorher den stamm aus der hand legen.
 7. **ansicht von oben:** `tab`, schieben, drehen, zoomen, mit `leertaste` pausieren, mit `b` in ruhe etwas platzieren. passt der mauszeiger zum bauplatz?

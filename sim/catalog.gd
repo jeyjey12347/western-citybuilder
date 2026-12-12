@@ -29,26 +29,26 @@ static func load_default() -> RefCounted:
 func _init(goods_data: Dictionary, jobs_data: Dictionary, buildings_data: Dictionary) -> void:
 	tools = jobs_data.tools
 	for good: Dictionary in goods_data.goods:
-		if not _has_fields(good, ["id", "kg", "max"], "ware"):
+		if not _has_fields(good, ["id", "kg", "max"], "Ware"):
 			continue
 		good.max = int(good.max)
 		goods[good.id] = good
 	for job: Dictionary in jobs_data.jobs:
-		if not _has_fields(job, ["id", "tool", "minutes", "outputs"], "arbeit"):
+		if not _has_fields(job, ["id", "tool", "minutes", "outputs"], "Arbeit"):
 			continue
 		if job.tool != "" and not job.tool in tools:
-			errors.append("arbeit '%s': unbekanntes werkzeug '%s'" % [job.id, job.tool])
+			errors.append("Arbeit '%s': unbekanntes Werkzeug '%s'" % [job.id, job.tool])
 		for good: String in job.outputs.keys() + job.get("inputs", {}).keys():
-			_need_good(good, "arbeit '%s'" % job.id)
+			_need_good(good, "Arbeit '%s'" % job.id)
 		jobs[job.id] = job
 	for building: Dictionary in buildings_data.buildings:
-		if not _has_fields(building, ["id", "size", "minutes", "parts"], "gebäude"):
+		if not _has_fields(building, ["id", "size", "minutes", "parts"], "Gebäude"):
 			continue
 		if building.parts.is_empty():
-			errors.append("gebäude '%s': keine teile" % building.id)
+			errors.append("Gebäude '%s': keine Teile" % building.id)
 		for part: Dictionary in building.parts:
-			if _has_fields(part, ["good", "layer", "boxes"], "bauteil in '%s'" % building.id):
-				_need_good(part.good, "gebäude '%s'" % building.id)
+			if _has_fields(part, ["good", "layer", "boxes"], "Bauteil in '%s'" % building.id):
+				_need_good(part.good, "Gebäude '%s'" % building.id)
 		buildings[building.id] = building
 	for good: String in jobs_data.start_wagon:
 		_need_good(good, "startausrüstung")
@@ -70,11 +70,11 @@ func minutes_per_part(building_id: String) -> float:
 func _has_fields(entry: Dictionary, fields: Array, what: String) -> bool:
 	for field: String in fields:
 		if not entry.has(field):
-			errors.append("%s '%s': feld '%s' fehlt" % [what, entry.get("id", "?"), field])
+			errors.append("%s '%s': Feld '%s' fehlt" % [what, entry.get("id", "?"), field])
 			return false
 	return true
 
 
 func _need_good(good: String, where: String) -> void:
 	if not goods.has(good):
-		errors.append("%s: unbekannte ware '%s'" % [where, good])
+		errors.append("%s: unbekannte Ware '%s'" % [where, good])
