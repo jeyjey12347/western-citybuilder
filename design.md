@@ -598,14 +598,19 @@ automatisch bei jedem tageswechsel (3 rotierend) und 10 eigene plätze. jede dat
 schritte je untergrund, werkzeuge, tiere, wetter, stadtgeräusche nach einwohnerzahl, ruhige musik nach lage. regler getrennt. nur freie quellen (cc0), dokumentiert in `assets.md`.
 
 ### 16.7 einstellungen
-grafik (auflösung, schatten, sichtweite, fps-grenze), ton, steuerung, tageslänge, schwierigkeit (entspannt, normal, hart), sprache (deutsch; texte von anfang an in übersetzungsdateien).
+grafik (auflösung 720p bis 4k, fenster oder vollbild, interne renderauflösung, grösse der anzeigen, schatten, sichtweite, fps-grenze), ton, steuerung, tageslänge, schwierigkeit (entspannt, normal, hart), sprache (deutsch; texte von anfang an in übersetzungsdateien).
 
 ---
 
 ## 17. technik
 
 ### 17.1 rahmen
-godot 4, neueste stabile version beim start von phase 1, gdscript, forward+. zielrechner: cachyos, rx 6750 xt, 32 gb ram, 1080p als annahme.
+godot 4, neueste stabile version beim start von phase 1, gdscript, forward+. zielrechner: cachyos, rx 6750 xt, 32 gb ram.
+
+**auflösungen: 720p bis 4k** (1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160), fenster oder vollbild.
+- anzeigen und menüs wachsen mit der auflösung; die grösse ist zusätzlich von 75 bis 150 % einstellbar. schrift muss bei 720p lesbar bleiben.
+- die 3d-darstellung kann intern kleiner rechnen (50–100 %) und wird mit fsr hochskaliert.
+- ziel: 60 fps bis 1440p in voller auflösung; bei 4k notfalls mit hochskalierung. das ist noch nicht gemessen.
 
 ### 17.2 aufbau
 ```
