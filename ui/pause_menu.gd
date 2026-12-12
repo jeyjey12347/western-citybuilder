@@ -139,8 +139,9 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# falls das fenster die maus beim start nicht fangen konnte
-	if not is_open and not keep_mouse_free and event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	# falls das fenster die maus beim start nicht fangen konnte.
+	# nie, solange ein fenster offen ist (dann steht das spiel) oder der zeiger gebraucht wird.
+	if not is_open and not get_tree().paused and not keep_mouse_free and event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if capturing != "":
 		_capture(event)

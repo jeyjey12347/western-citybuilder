@@ -1,0 +1,259 @@
+extends SceneTree
+## klickt wie ein mensch mit der maus durch die fenster. braucht eine anzeige (z. b. xvfb),
+## weil der mauszeiger ohne fenster nicht gefangen werden kann.
+
+var _main: Node
+var _failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var path := "user://settings_klicktest.cfg"
+	var config := ConfigFile.new()
+	config.set_value("grafik", "fullscreen", false)
+	config.set_value("grafik", "resolution", Vector2i(1280, 720))
+	config.save(path)
+	_main = (load("res://main.tscn") as PackedScene).instantiate()
+	_main.settings_path = path
+	_main.save_folder = "user://saves_klicktest"
+	root.add_child(_main)
+	await _frames(20)
+	var state: RefCounted = _main.state
+
+	_main._on_special({"kind": "wagon"})
+	await _click_button("take:plane")
+	_check(state.inventory.count("plane") == 1, "plane nehmen")
+	_check(_cursor_free(), "nach 'nehmen' ist der zeiger noch da")
+	await _click_button("take:verpflegung")
+	_check(state.inventory.count("verpflegung") > 0, "zweiter klick: verpflegung nehmen")
+	await _click_back()
+	_check(not _main.panels.is_open, "'zurück' schliesst das fenster")
+
+	await _action("build")
+	await _click_button("build:zelt")
+	_check(_main.interaction.placing == "zelt" and not paused, "bauen wählen: fenster zu, bauplan in der hand")
+	await _action("cancel")
+
+	await _action("inventory")
+	var food: int = state.inventory.count("verpflegung")
+	await _click_button("eat:verpflegung")
+	_check(state.inventory.count("verpflegung") == food - 1, "im inventar essen")
+	_check(_cursor_free(), "nach 'essen' ist der zeiger noch da")
+	await _action("inventory")
+
+	await _action("top_view")
+	await _action("build")
+	await _click_button("build:lagerfeuer")
+	await _frames(10)
+	await _click(Vector2(root.size) * Vector2(0.3, 0.6))
+	_check(state.sites.size() == 1, "von oben mit der maus platziert")
+	_check(_cursor_free(), "von oben bleibt der zeiger sichtbar")
+	await _action("top_view")
+
+	await _walkthrough()
+
+	# ohne fenster fängt ein klick die maus wieder ein
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _click(Vector2(root.size) / 2.0)
+	_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "klick ins spiel fängt die maus")
+
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	print("klicktest: %d fehlgeschlagen" % _failed)
+	quit(1 if _failed > 0 else 0)
+
+
+func _cursor_free() -> bool:
+	return Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
+
+
+func _check(passed: bool, what: String) -> void:
+	if not passed:
+		_failed += 1
+		print("FEHLER klicktest: ", what)
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await process_frame
+
+
+func _click_button(key: String) -> void:
+	await _frames(3)
+	var button: Button = _main.panels._buttons.get(key)
+	if button == null:
+		_check(false, "knopf fehlt: " + key)
+		return
+	await _click(root.get_final_transform() * button.get_global_rect().get_center())
+
+
+func _click_back() -> void:
+	await _frames(3)
+	for node: Node in _main.panels.find_children("*", "Button", true, false):
+		if (node as Button).text == "MENU_BACK":
+			await _click(root.get_final_transform() * (node as Button).get_global_rect().get_center())
+
+
+func _click(at: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	Input.warp_mouse(at)
+	Input.parse_input_event(motion)
+	await _frames(2)
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		Input.parse_input_event(event)
+		await _frames(2)
+	await _frames(3)
+
+
+func _action(action: String) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(3)
+
+
+## der weg zur ersten hütte, nur mit tasten und maustaste. hingestellt und ausgerichtet wird direkt.
+func _walkthrough() -> void:
+	var state: RefCounted = _main.state
+	var player: Node3D = _main.player
+	state.inventory.counts.clear()
+	for id: int in state.sites.keys():
+		state.abandon(id)
+	var start := player.position
+
+	var tree := 0
+	for i in state.trees.size():
+		if state.trees[i].distance_to(Vector2(start.x, start.z)) < state.trees[tree].distance_to(Vector2(start.x, start.z)):
+			tree = i
+	var trunk := Vector3(state.trees[tree].x, 0.0, state.trees[tree].y)
+	trunk.y = _main.map.terrain.height_at(trunk.x, trunk.z)
+	await _stand(trunk + Vector3(2.0, 0.0, 0.0), trunk + Vector3(0.0, 1.2, 0.0))
+	await _key(KEY_T, true)
+	await _mouse(true)
+	await _until(func() -> bool: return state.is_felled(tree))
+	await _mouse(false)
+	await _key(KEY_T, false)
+	_check(state.is_felled(tree), "baum mit gehaltener maustaste fällen")
+
+	var log_id := -1
+	for id: int in state.items:
+		if state.items[id].good == "stamm":
+			log_id = id
+	_check(log_id >= 0, "stamm liegt da")
+	if log_id >= 0:
+		var at := Vector3(state.items[log_id].x, 0.0, state.items[log_id].z)
+		at.y = _main.map.terrain.height_at(at.x, at.z)
+		await _stand(at + Vector3(1.8, 0.0, 0.3), at + Vector3(0.0, 0.15, 0.0))
+		await _tap(KEY_E)
+		_check(state.inventory.count("stamm") == 1, "stamm mit e aufheben")
+		await _tap(KEY_G)
+		_check(state.inventory.count("stamm") == 0, "stamm mit g ablegen")
+
+	var wagon: Vector3 = _main.wagon.position
+	await _stand(wagon + Vector3(0.0, 0.0, 2.6), wagon + Vector3(0.0, 1.0, 0.0))
+	await _tap(KEY_E)
+	_check(_main.panels.is_open, "e am wagen öffnet ihn")
+	if state.wagon_storage.count("plane") > 0:
+		await _click_button("take:plane")
+	else:
+		state.inventory.add("plane", 1)
+	await _click_back()
+
+	await _stand(start, start + Vector3(0.0, 0.0, -5.0))
+	await _tap(KEY_B)
+	await _click_button("build:zelt")
+	for step in 16:
+		player.yaw = step * TAU / 16.0
+		player.pitch = -0.3
+		await _frames(6)
+		if _main.interaction.placement_problem == "":
+			break
+	await _mouse(true)
+	await _mouse(false)
+	_check(state.sites.size() == 1, "zelt mit linksklick abstecken")
+	if state.sites.size() != 1:
+		return
+	var site: RefCounted = state.sites.values()[0]
+	var centre := Vector3(site.position.x, 0.0, site.position.y)
+	centre.y = _main.map.terrain.height_at(centre.x, centre.z)
+	var side := Basis(Vector3.UP, site.yaw) * Vector3(2.6, 0.0, 0.0)
+	await _stand(centre + side, centre + Vector3(0.0, 0.7, 0.0))
+	await _key(KEY_T, true)
+	await _mouse(true)
+	await _until(func() -> bool: return site.complete())
+	await _mouse(false)
+	await _key(KEY_T, false)
+	_check(site.complete(), "plane am umriss festmachen")
+
+	state.needs.values.rest = 20.0
+	var day: int = _main.clock.day_index()
+	await _tap(KEY_E)
+	_check(_main.clock.day_index() > day or state.needs.values.rest > 90.0, "am zelt schlafen")
+
+	var z: float = start.z
+	var x: float = load("res://world/terrain.gd").creek_x(z)
+	var water := Vector3(x, -0.4, z)
+	var bank := Vector3(x - 5.0, _main.map.terrain.height_at(x - 5.0, z), z)
+	await _stand(bank + Vector3(2.5, 0.0, 0.0), water)
+	state.needs.values.water = 10.0
+	await _tap(KEY_E)
+	_check(state.needs.values.water > 99.0, "am bach trinken")
+
+
+func _stand(at: Vector3, look_at: Vector3) -> void:
+	var player: Node3D = _main.player
+	player.position = Vector3(at.x, _main.map.terrain.height_at(at.x, at.z) + 0.05, at.z)
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	var towards := (look_at - (player.position + Vector3(0.0, player.eye_height, 0.0))).normalized()
+	player.yaw = atan2(-towards.x, -towards.z)
+	player.pitch = asin(towards.y)
+	for i in 12:
+		await physics_frame
+	await _frames(2)
+
+
+func _key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	for i in 4:
+		await physics_frame
+	await _frames(2)
+
+
+func _tap(code: Key) -> void:
+	await _key(code, true)
+	await _key(code, false)
+
+
+func _mouse(pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	event.pressed = pressed
+	event.position = Vector2(root.size) / 2.0
+	Input.parse_input_event(event)
+	for i in 4:
+		await physics_frame
+	await _frames(2)
+
+
+func _until(done: Callable) -> void:
+	var limit := Time.get_ticks_msec() + 30000
+	while not done.call() and Time.get_ticks_msec() < limit:
+		await process_frame

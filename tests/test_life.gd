@@ -230,3 +230,18 @@ func test_work_runs_as_fast_as_the_clock() -> void:
 	await _frames(2)
 	near(main.interaction.minutes_per_second, 0.5, 0.001, "längerer tag, gleiche uhr und arbeit")
 	_done(main)
+
+
+func test_the_creek_can_be_used_from_the_bank() -> void:
+	var main := await _setup()
+	var z: float = main.player.position.z
+	var x: float = load("res://world/terrain.gd").creek_x(z)
+	var at := Vector3(x - 4.2, main.map.terrain.height_at(x - 4.2, z) + 0.05, z)
+	main.player.position = at
+	main.player.reset_physics_interpolation()
+	var towards: Vector3 = (Vector3(x - 1.5, -0.5, z) - (at + Vector3(0.0, main.player.eye_height, 0.0))).normalized()
+	main.player.yaw = atan2(-towards.x, -towards.z)
+	main.player.pitch = asin(towards.y)
+	await _frames(10)
+	eq(main.interaction.target.get("kind", ""), "water", "blick vom ufer aufs wasser")
+	_done(main)

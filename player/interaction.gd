@@ -8,8 +8,11 @@ const Hud = preload("res://ui/hud.gd")
 const StateView = preload("res://world/state_view.gd")
 const TestMap = preload("res://world/test_map.gd")
 const Placement = preload("res://sim/placement.gd")
+const Terrain = preload("res://world/terrain.gd")
 
 const REACH := 3.2
+## bis zum wasser darf es weiter sein, die augen sind weit über dem bach
+const WATER_REACH := 4.5
 const PLACE_DISTANCE := 7.0
 const ROTATE_STEP := deg_to_rad(15.0)
 
@@ -135,11 +138,18 @@ func _look_target() -> Dictionary:
 	var ghost := _ray(REACH, Shapes.GHOST)
 	if not ghost.is_empty():
 		return ghost.collider.get_meta("target")
-	if not hit.is_empty():
-		var p: Vector3 = hit.position
-		if p.y < -0.25 and absf(p.x - map.terrain.creek_x(p.z)) < 4.0:
-			return {"kind": "water"}
-	return {}
+	return {"kind": "water"} if _sees_water() else {}
+
+
+## das wasser hat keinen körper: trifft der blick in reichweite den wasserspiegel im bach?
+func _sees_water() -> bool:
+	var forward := Basis.from_euler(Vector3(player.pitch, player.yaw, 0.0)) * Vector3.FORWARD
+	if forward.y >= 0.0:
+		return false
+	var eye := player.global_position + Vector3(0.0, player.eye_height, 0.0)
+	var distance := (eye.y - Terrain.WATER_LEVEL) / -forward.y
+	var at := eye + forward * distance
+	return distance <= WATER_REACH and absf(at.x - Terrain.creek_x(at.z)) < 3.6
 
 
 var from_above: Node3D
