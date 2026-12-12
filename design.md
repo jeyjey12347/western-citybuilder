@@ -11,7 +11,7 @@ alle zahlen sind **startwerte**. sie stehen später in datendateien und werden b
 diese punkte habe ich selbst festgelegt. sag, wenn etwas davon nicht passt.
 
 1. **zeit:** 1 echte sekunde = 1 spielminute. eine jahreszeit hat 15 spieltage, ein jahr also 60. 1865 bis ende 1905 sind 2 460 spieltage, rund 980 stunden, mit durchgeschlafenen nächten eher 740. **offen:** das ist weit mehr als die vorher genannten 40–60 stunden, und für die jahre nach 1883 gibt es noch keine eigenen ereignisse.
-2. **folge davon:** wege dauern in spielzeit lang. die stadt ist deshalb kompakt gebaut, und tagesabläufe sind in groben blöcken geplant.
+2. **folge davon:** wege dauern in spielzeit lang. die stadt ist deshalb kompakt gebaut, und tagesabläufe sind in groben blöcken geplant. auf der 15 × 15 km grossen karte dauert eine durchquerung im trab etwa 36 echte minuten, also anderthalb spieltage.
 3. **zwei kassen:** dein geld und die stadtkasse sind getrennt.
 4. **andere dürfen betriebe besitzen:** ab „dorf“ eröffnen bewohner eigene läden. du musst nicht alles selbst verwalten.
 5. **dialoge** sind geschriebene textbausteine, die auf den spielstand reagieren. keine ki zur laufzeit, also begrenzte abwechslung.
@@ -75,7 +75,13 @@ du kommst im frühjahr 1865 mit einem planwagen in ein seitental des gallatin-ta
 ## 4. welt
 
 ### 4.1 karte
-3 × 3 km, handgebaut (nicht zufällig erzeugt), ein seitental.
+15 × 15 km, ein seitental. das gelände wird einmal mit einem werkzeug und festem startwert erzeugt (in jedem spiel gleich), wichtige orte werden von hand gestaltet. geladen wird in kacheln um die figur.
+
+| einmal quer (15 km) | echte zeit | spielzeit |
+|---|---|---|
+| zu fuss (2 m/s) | 125 min | gut 5 tage |
+| pferd im trab (7 m/s) | 36 min | 1,5 tage |
+| wagen (angenommen 1,5 m/s) | 167 min | knapp 7 tage |
 
 | gebiet | lage | rohstoffe und besonderheiten |
 |---|---|---|
@@ -580,6 +586,8 @@ assets/      modelle, töne (+ assets.md)
 - `sim/` kennt keine darstellung. sie meldet änderungen über signale.
 - datendateien werden beim start geprüft; fehler nennen datei und feld.
 - neue waren, gebäude, berufe, ereignisse gehen ohne codeänderung, solange sie vorhandene verhaltensarten nutzen.
+
+**grosse karte:** godot rechnet positionen standardmässig mit einfacher genauigkeit. laut [godot-doku](https://docs.godotengine.org/en/4.7/tutorials/physics/large_world_coordinates.html) ist das zu fuss bis 8 192 × 8 192 m um den nullpunkt unbedenklich. unsere karte ist grösser. deshalb wird der nullpunkt mit der figur mitverschoben. das ist von phase 1 an eingeplant; `sim/` speichert immer weltkoordinaten.
 
 ### 17.3 module und abhängigkeiten
 

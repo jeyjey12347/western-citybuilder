@@ -22,4 +22,6 @@
 - alles selbst machbar, delegieren wächst mit der stadt.
 - stadt kann scheitern, figur stirbt nicht endgültig. tag 24 min, einstellbar. jahreszeit 15 spieltage, hauptspiel 1865 bis ende 1905, bahn 1883 (wünsche des auftraggebers).
 - **offen:** damit dauert ein durchlauf rund 980 h statt 40–60 h. auftraggeber entscheidet, wie gelöst.
+- karte 15 × 15 km (wunsch des auftraggebers); braucht mitwandernden nullpunkt und erzeugtes gelände.
 - **offen:** ereignisse und inhalte für 1883–1905 fehlen noch.
+- **offen:** reisezeiten auf der grossen karte (z. b. schnellreise).
