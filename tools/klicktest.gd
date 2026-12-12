@@ -60,6 +60,7 @@ func _run() -> void:
 	await _action("top_view")
 
 	await _walkthrough()
+	await _village()
 
 	# ohne fenster fängt ein klick die maus wieder ein
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -216,6 +217,43 @@ func _walkthrough() -> void:
 	state.needs.values.water = 10.0
 	await _tap(KEY_E)
 	_check(state.needs.values.water > 99.0, "am bach trinken")
+
+
+## testhilfe im menü, dann jemanden ansehen, ansprechen und anheuern.
+func _village() -> void:
+	await _tap(KEY_ESCAPE)
+	await _click_menu("MENU_TESTAID")
+	await _click_menu("TEST_residents")
+	_check(_main.population.count() == 10, "bewohner über das menü herbeirufen")
+	_check(not paused, "nach der testhilfe läuft das spiel weiter")
+	_main.clock.total_minutes = floorf(_main.clock.total_minutes / 1440.0) * 1440.0 + 9.0 * 60.0
+	while _main.clock.day_index() % 7 == 6:
+		_main.clock.total_minutes += 1440.0
+	await _frames(3)
+	var start: Vector3 = _main.player.position
+	var ahead := Vector3(start.x, 0.0, start.z - 2.0)
+	var r: RefCounted = _main.population.add_resident(Vector2(ahead.x, ahead.z))
+	r.clock = _main.population.total_minutes + 100000.0
+	ahead.y = _main.map.terrain.height_at(ahead.x, ahead.z)
+	await _stand(start, ahead + Vector3(0.0, 1.2, 0.0))
+	await _tap(KEY_E)
+	_check(_main.panels.is_open and _cursor_free(), "mit e ansprechen")
+	await _click_button("hire:bauen")
+	_check(r.order == "bauen", "mit klick anheuern")
+	await _click_button("ask:town")
+	_check(_cursor_free(), "im gespräch bleibt der zeiger sichtbar")
+	await _click_back()
+	_check(not _main.panels.is_open, "gespräch schließen")
+
+
+func _click_menu(key: String) -> void:
+	await _frames(3)
+	for node: Node in _main.menu.find_children("*", "Button", true, false):
+		var button := node as Button
+		if button.text == key and button.is_visible_in_tree():
+			await _click(root.get_final_transform() * button.get_global_rect().get_center())
+			return
+	_check(false, "menüknopf fehlt: " + key)
 
 
 func _stand(at: Vector3, look_at: Vector3) -> void:

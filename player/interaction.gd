@@ -35,6 +35,7 @@ var view: StateView
 var map: TestMap
 ## fn(target) -> bool: öffnet lager, bett, wasser usw. (von main gesetzt)
 var special: Callable
+var crowd: Node3D
 
 var _preview := Node3D.new()
 var _tool := Node3D.new()
@@ -133,12 +134,27 @@ func _look_target() -> Dictionary:
 		if not ghost.is_empty() and state.inventory.count(state.part_good(ghost.collider.get_meta("target").site, ghost.collider.get_meta("target").part)) > 0:
 			return ghost.collider.get_meta("target")
 	var hit := _ray(REACH, Shapes.WORLD | Shapes.ITEM)
+	var person := _person(hit)
+	if not person.is_empty():
+		return person
 	if not hit.is_empty() and hit.collider.has_meta("target"):
 		return hit.collider.get_meta("target")
 	var ghost := _ray(REACH, Shapes.GHOST)
 	if not ghost.is_empty():
 		return ghost.collider.get_meta("target")
 	return {"kind": "water"} if _sees_water() else {}
+
+
+## ein bewohner vor dem, was der blick sonst träfe.
+func _person(hit: Dictionary) -> Dictionary:
+	if crowd == null:
+		return {}
+	var eye := player.global_position + Vector3(0.0, player.eye_height, 0.0)
+	var forward := Basis.from_euler(Vector3(player.pitch, player.yaw, 0.0)) * Vector3.FORWARD
+	var found: Dictionary = crowd.pick(eye, forward, REACH)
+	if found.is_empty() or (not hit.is_empty() and eye.distance_to(hit.position) < found.distance):
+		return {}
+	return {"kind": "person", "id": found.id}
 
 
 ## das wasser hat keinen körper: trifft der blick in reichweite den wasserspiegel im bach?
@@ -266,6 +282,10 @@ func _hint(what: Dictionary) -> String:
 	var use: String = state.bindings_label.call("use")
 	var interact: String = state.bindings_label.call("interact")
 	match what.kind:
+		"person":
+			if not crowd.people.residents.has(what.id):
+				return ""
+			return tr("HINT_PERSON").format({"key": interact, "name": crowd.people.residents[what.id].first})
 		"tree":
 			return tr("HINT_TREE").format({"use": use})
 		"rock":

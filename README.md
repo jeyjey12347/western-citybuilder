@@ -6,7 +6,7 @@ ein einzelspieler-citybuilder in ego-perspektive: um 1865 mit dem planwagen in e
 - [roadmap.md](roadmap.md): die schritte je phase
 - [fortschritt.md](fortschritt.md): stand und wie es weitergeht
 
-**stand:** phase 2. du kannst bäume fällen, steine brechen, sägen, tragen, fünf gebäude teil für teil bauen, mit dem planwagen fahren, speichern und von oben planen. hunger, durst, müdigkeit und kälte wirken. alle formen sind platzhalter. ton und bewohner gibt es noch nicht.
+**stand:** phase 3. du kannst sammeln und bauen (phase 2), und es gibt die ersten bewohner: sie ziehen zu, haben name und geschichte, folgen einem tagesablauf, lassen sich als tagelöhner anheuern und reden mit dir. alle formen sind platzhalter. ton gibt es noch nicht.
 
 ## starten auf cachyos
 
@@ -48,21 +48,22 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
-## test von phase 2
+## test von phase 3
 
-das ziel: vom leeren platz zur ersten hütte. bitte sag mir zu jedem punkt kurz, wie es sich anfühlt. das kann ich selbst nicht prüfen.
+erst den neuen stand holen: `git pull`, dann `./start.sh`.
 
-1. **wagen:** hingehen, `e`. nimm die plane und etwas verpflegung.
-2. **zelt:** `b`, "zelt" wählen, platz anschauen, linksklick. mit der plane in der hand den umriss ansehen und links halten.
-3. **bäume:** linke maustaste halten (ein baum dauert etwa 25 sekunden). stamm mit `e` aufheben, du kannst immer nur einen tragen. ist das zu zäh?
-4. **blockhütte:** 24 stämme, also 12 bäume. umriss ansehen, links halten (7,5 sekunden je stamm). macht das setzen spass?
-5. **bretter und steine:** liegenden stamm ansehen und links halten (sägen). am felsen links halten (brechen). damit gehen brunnen und vorratsschuppen.
-6. **wagen fahren:** `e` am wagen, "auf den kutschbock", `w`/`s` fahren, `a`/`d` lenken, `e` absteigen. vorher den stamm aus der hand legen.
-7. **ansicht von oben:** `tab`, schieben, drehen, zoomen, mit `leertaste` pausieren, mit `b` in ruhe etwas platzieren. passt der mauszeiger zum bauplatz?
-8. **versorgen:** am bach `e` (trinken), im inventar essen, abends am zelt oder an der hütte `e` (schlafen). ist der verbrauch zu schnell oder zu langsam?
-9. **speichern:** `f5`, spiel beenden, neu starten, `f9`. steht alles noch da? auch über das menü (`esc`) probieren.
+bitte sag mir zu jedem punkt kurz, wie es aussieht und sich anfühlt.
 
-mit `t` (halten) läuft die zeit und die arbeit 30-mal schneller, falls dir das sammeln zum testen zu lange dauert.
+1. **leute herholen:** `esc` → "testhilfe" → "10 Bewohner herbeirufen". bewegen sie sich glaubwürdig? laufen sie irgendwo hängen oder durch wände?
+2. **reden:** jemanden ansehen, `e`. frag "wie geht es dir?" und "was fehlt hier?".
+3. **anheuern:** erst eine blockhütte abstecken (`b`). dann vier leute "Bäume fällen", vier "Material holen", zwei "Bauen" geben. lohn: 1 $ am abend (du hast 120 $). angeheuert wird bis 17 uhr, jeden siebten tag gar nicht. mit `t` (halten) kannst du zusehen, wie die hütte wächst.
+4. **zuzug (ohne testhilfe, neues spiel):** ein zelt aufbauen und schlafen. am morgen um 8 uhr sollte jemand im tal ankommen. weitere kommen, wenn betten frei sind und es den leuten gut geht.
+5. **tagesablauf:** folge jemandem: 12 uhr essen am lager, 19–22 uhr am feuer, ab 22 uhr schlafen.
+6. **anliegen:** manchmal bittet jemand um verpflegung oder bretter. geben oder ablehnen ändert seine meinung über dich.
+7. **speichern:** `f5`, beenden, neu starten, `f9`. sind die leute noch da?
+8. **lasttest:** in den einstellungen die bildrate auf "unbegrenzt" und vsync aus. `f3` drücken. notiere die fps ohne bewohner, dann `esc` → "testhilfe" → "Lasttest mit 500 Bewohnern" und notiere sie wieder, auch in der ansicht von oben (`tab`). danach "Lasttest beenden". ziel: mindestens 120.
+
+einen spielstand zum spielen solltest du vor der testhilfe anlegen: herbeigerufene leute bleiben und werden mitgespeichert (die 500 aus dem lasttest nicht).
 
 ## entwickeln
 

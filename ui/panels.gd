@@ -9,10 +9,19 @@ signal eat_requested(good: String)
 
 const WorldState = preload("res://sim/world_state.gd")
 const Storage = preload("res://sim/storage.gd")
+const Talk = preload("res://sim/talk.gd")
+
+const ORDERS := ["faellen", "holen", "bauen"]
 
 var is_open := false
 
 var _state: WorldState
+## bewohner (von main gesetzt)
+var people: RefCounted
+## fn() -> außentemperatur
+var temperature: Callable
+var _person := 0
+var _answer := ""
 var _root := Control.new()
 var _title := Label.new()
 var _list := VBoxContainer.new()
@@ -77,6 +86,14 @@ func open_storage(storage: Storage, title_key: String, drivable: bool = false) -
 	_open("storage")
 
 
+func open_talk(id: int) -> void:
+	_person = id
+	var r: RefCounted = people.residents[id]
+	r.last_talk = int(people.total_minutes / 1440.0)
+	_answer = Talk.greeting(people, r)
+	_open("talk")
+
+
 func close() -> void:
 	if not is_open:
 		return
@@ -123,6 +140,8 @@ func _refresh() -> void:
 			_fill_build()
 		"storage":
 			_fill_storage()
+		"talk":
+			_fill_talk()
 
 
 func _line(text: String) -> HBoxContainer:
@@ -191,6 +210,62 @@ func _fill_build() -> void:
 		_button(row, "build:" + id, "PANEL_CHOOSE", func() -> void:
 			close()
 			build_chosen.emit(id))
+
+
+func _fill_talk() -> void:
+	var r: RefCounted = people.residents.get(_person)
+	if r == null:
+		close()
+		return
+	_title.text = r.full_name()
+	var traits: Array[String] = []
+	for id: String in r.traits:
+		traits.append(people.trait_data(id).name)
+	_text(tr("TALK_ABOUT").format({"age": r.age, "traits": ", ".join(traits)}))
+	_text(r.story)
+	_text(tr("TALK_STATE").format({"happy": roundi(people.satisfaction(r)), "opinion": "%+d" % r.opinion if r.opinion != 0 else "0"}))
+	_text("„%s“" % _answer)
+	var questions := _row_of_buttons()
+	_button(questions, "ask:mood", "TALK_HOW", func() -> void: _say(Talk.mood(people, r, temperature.call())))
+	_button(questions, "ask:town", "TALK_TOWN", func() -> void: _say(Talk.town(people)))
+	if r.order != "":
+		_text(tr("TALK_BUSY").format({"order": tr("ORDER_" + r.order)}))
+	else:
+		_text(tr("TALK_HIRE").format({"wage": people.WAGE}))
+		var orders := _row_of_buttons()
+		for order: String in ORDERS:
+			_button(orders, "hire:" + order, "ORDER_" + order, func() -> void:
+				var problem: String = people.hire(r.id, order)
+				_say(tr(problem) if problem != "" else tr("TALK_HIRED")))
+	if not r.request.is_empty():
+		_text(tr("TALK_REQUEST").format({"amount": r.request.amount, "good": tr("GOOD_" + r.request.good)}))
+		var reply := _row_of_buttons()
+		_button(reply, "request:yes", "TALK_GIVE", func() -> void:
+			var problem: String = people.fulfil(r.id)
+			_say(tr(problem) if problem != "" else tr("TALK_THANKS")))
+		_button(reply, "request:no", "TALK_REFUSE", func() -> void:
+			people.decline(r.id)
+			_say(tr("TALK_PITY")))
+
+
+func _say(text: String) -> void:
+	_answer = text
+	_refresh.call_deferred()
+
+
+func _text(text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 860
+	_list.add_child(label)
+
+
+func _row_of_buttons() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_list.add_child(row)
+	return row
 
 
 func _fill_storage() -> void:

@@ -22,6 +22,13 @@ const Terrain = preload("res://world/terrain.gd")
 const SaveGame = preload("res://sim/save_game.gd")
 const Temperature = preload("res://sim/temperature.gd")
 const TopView = preload("res://player/top_view.gd")
+const Population = preload("res://sim/population.gd")
+const Placement = preload("res://sim/placement.gd")
+const Nav = preload("res://sim/nav.gd")
+const Crowd = preload("res://world/crowd.gd")
+
+const SUMMONED := 10
+const LOAD_TEST := 500
 
 const WARM_DISTANCE := 5.0
 const WAKE_HOUR := 6.0
@@ -42,6 +49,11 @@ var panels: Panels
 var driving := false
 var _last_minutes := 0.0
 var top_view: TopView
+var population: Population
+var nav: Nav
+var crowd: Crowd
+var _blocked := {}
+var _sim_ms := 0.0
 var settings: Settings
 var clock: GameClock
 var errors: PackedStringArray = []
@@ -90,6 +102,7 @@ func _ready() -> void:
 	player.yaw = map.spawn_yaw()
 	world.add_child(player)
 	_build_state()
+	_build_village()
 
 	hud = Hud.new()
 	add_child(hud)
@@ -104,6 +117,11 @@ func _ready() -> void:
 	panels = Panels.new()
 	add_child(panels)
 	panels.setup(state)
+	panels.people = population
+	panels.temperature = func() -> float: return Temperature.at(clock.hour_float(), clock.season())
+	interaction.crowd = crowd
+	perf.extra = func() -> String: return tr("PERF_PEOPLE").format({"count": population.count(), "near": crowd.near_count, "mid": crowd.mid_count, "ms": "%.2f" % _sim_ms})
+	menu.test_requested.connect(run_test_aid)
 	panels.build_chosen.connect(interaction.begin_placement)
 	panels.drive_requested.connect(start_driving)
 	menu.save_folder = save_folder
@@ -161,6 +179,89 @@ func _build_state() -> void:
 	interaction.view = state_view
 	interaction.map = map
 	world.add_child(interaction)
+
+
+# --- bewohner ---
+
+func _build_village() -> void:
+	population = Population.new(state, Population.load_data())
+	population.total_minutes = clock.total_minutes
+	_rebuild_nav()
+	state.changed.connect(_on_world_changed)
+	crowd = Crowd.new()
+	crowd.people = population
+	crowd.height_at = map.terrain.height_at
+	world.add_child(crowd)
+	population.arrived.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_ARRIVED").format({"name": r.full_name()}), 5.0))
+	population.left.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_LEFT").format({"name": r.full_name()}), 5.0))
+	population.paid.connect(func(r: RefCounted, amount: int) -> void: hud.message(tr("MSG_PAID").format({"name": r.first, "money": amount})))
+	population.unpaid.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_UNPAID").format({"name": r.first}), 5.0))
+
+
+func _rebuild_nav() -> void:
+	nav = Nav.new(Placement.EDGE)
+	_blocked = {}
+	# wasser nur, wenn es sich nicht vermeiden lässt
+	for z in range(-int(Placement.EDGE), int(Placement.EDGE) + 1):
+		var x := roundi(Terrain.creek_x(z))
+		for offset in range(-3, 4):
+			nav.set_weight(Vector2(x + offset, z), 4.0)
+	for i in state.trees.size():
+		if not state.is_felled(i):
+			nav.set_circle(state.trees[i], 0.6, true)
+	for i in state.rocks.size():
+		if state.stones_left(i) > 0:
+			nav.set_circle(state.rocks[i], 0.8, true)
+	for id: int in state.sites:
+		_block_site(id)
+	population.find_path = nav.find
+
+
+func _on_world_changed(kind: String, id: int) -> void:
+	match kind:
+		"tree":
+			nav.set_circle(state.trees[id], 0.6, not state.is_felled(id))
+		"rock":
+			nav.set_circle(state.rocks[id], 0.8, state.stones_left(id) > 0)
+		"site":
+			_block_site(id)
+			population.assign_homes()
+
+
+## ein haus mit wänden steht im weg, sobald das erste teil sitzt.
+func _block_site(id: int) -> void:
+	var wanted: bool = state.sites.has(id) and not state.sites[id].placed.is_empty() and not catalog.buildings[state.sites[id].building].get("fire", false)
+	if wanted and not _blocked.has(id):
+		var site: RefCounted = state.sites[id]
+		var size: Array = catalog.buildings[site.building].size
+		_blocked[id] = [site.position, Vector2(size[0], size[1]), site.yaw]
+		nav.set_rect(site.position, _blocked[id][1], site.yaw, true)
+	elif not wanted and _blocked.has(id):
+		nav.set_rect(_blocked[id][0], _blocked[id][1], _blocked[id][2], false)
+		_blocked.erase(id)
+
+
+## bringt die bewohner auf den stand der spieluhr.
+func _sync_people() -> void:
+	var eye := player.position if not top_view.active else top_view.focus
+	population.observer = Vector2(eye.x, eye.z)
+	var start := Time.get_ticks_usec()
+	population.advance(maxf(clock.total_minutes - population.total_minutes, 0.0))
+	_sim_ms = lerpf(_sim_ms, (Time.get_ticks_usec() - start) / 1000.0, 0.05)
+
+
+func run_test_aid(kind: String) -> void:
+	match kind:
+		"residents":
+			for i in SUMMONED:
+				var angle := i * TAU / SUMMONED
+				population.add_resident(population.camp() + Vector2(cos(angle), sin(angle)) * 7.0)
+		"load":
+			population.clear_test()
+			population.spawn_test(LOAD_TEST)
+		"clear":
+			population.clear_test()
+	crowd.clear()
 
 
 func _place_wagon() -> void:
@@ -234,7 +335,7 @@ func save_to_slot(slot: String) -> String:
 		var beside := wagon.position + Basis(Vector3.UP, wagon.rotation.y) * Vector3(0.0, 0.0, 2.0)
 		at = Vector3(beside.x, map.terrain.height_at(beside.x, beside.z) + 0.1, beside.z)
 	var data := {
-		"state": state.to_dict(), "clock": clock.total_minutes,
+		"state": state.to_dict(), "clock": clock.total_minutes, "people": population.to_dict(),
 		"player": {"x": at.x, "y": at.y, "z": at.z, "yaw": player.yaw, "pitch": player.pitch, "stamina": player.stamina.value},
 	}
 	return "" if SaveGame.write(save_folder, slot, data) == OK else "SAVE_FAILED"
@@ -258,6 +359,12 @@ func load_slot(slot: String) -> String:
 	player.reset_physics_interpolation()
 	_place_wagon()
 	state_view.rebuild()
+	# spielstände aus phase 2 haben noch keine bewohner
+	population.total_minutes = clock.total_minutes
+	population.from_dict(data.get("people", {}))
+	population.total_minutes = clock.total_minutes
+	_rebuild_nav()
+	crowd.clear()
 	_last_minutes = clock.total_minutes
 	top_view.close()
 	return ""
@@ -268,6 +375,8 @@ func _on_special(what: Dictionary) -> void:
 		"water":
 			state.needs.drink()
 			hud.message(tr("MSG_DRANK"))
+		"person":
+			panels.open_talk(what.id)
 		"wagon":
 			panels.open_storage(state.wagon_storage, "PANEL_WAGON", true)
 		"building":
@@ -315,6 +424,7 @@ func _process(delta: float) -> void:
 	clock.advance(delta * (FAST_TIME_FACTOR if fast else 1.0))
 	_live(clock.total_minutes - _last_minutes, false)
 	_last_minutes = clock.total_minutes
+	_sync_people()
 	if state.needs.values.health <= 0.0:
 		collapse()
 	if clock.day_index() != state.day:
@@ -389,6 +499,7 @@ func sleep() -> void:
 		var step := minf(left, 60.0)
 		clock.total_minutes += step
 		_live(step, true)
+		_sync_people()
 		left -= step
 	_last_minutes = clock.total_minutes
 	hud.message(tr("MSG_SLEPT"))
@@ -403,6 +514,7 @@ func collapse() -> void:
 	state.inventory.counts.clear()
 	clock.total_minutes = (clock.day_index() + 1) * 1440.0 + WAKE_HOUR * 60.0
 	_last_minutes = clock.total_minutes
+	_sync_people()
 	for key: String in ["health", "food", "water", "warmth"]:
 		state.needs.values[key] = 60.0
 	state.needs.values.rest = 100.0

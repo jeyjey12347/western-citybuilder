@@ -2,15 +2,22 @@
 
 ## stand (12.12.2026)
 - design und roadmap freigegeben.
-- phase 1 ist gebaut und **abgenommen**. rückmeldung: gelände und einstellungen passen; bis 1400 fps ohne grenze (leere testkarte); gewünscht und umgesetzt: sprinten mit zweimal `umschalt` statt `q`, sichtbarer mond.
-- **phase 2 ist gebaut (2.1–2.8) und wartet auf rückmeldung.** testanleitung in der README.
-- 159 automatische tests laufen ohne fenster (`tools/test.sh`). dazu `tools/klicktest.gd`: spielt mit echten tasten und mausklicks in einer unsichtbaren anzeige (xvfb). bildschirmfotos mit software-grafik (`tools/screenshot.gd`, `tools/screenshot_bau.gd`).
-- erste spielprobe phase 2: in inventar, baumenü und wagenfenster verschwand beim klicken der mauszeiger. behoben; die alten tests hatten knöpfe direkt ausgelöst. merke: bedienung immer auch mit echten eingaben testen.
+- phase 1 ist **abgenommen**. phase 2 ist gebaut, rückmeldungen eingearbeitet; der auftraggeber sagte danach "lass uns weitermachen".
+- **phase 3 ist gebaut (3.1–3.6) und wartet auf rückmeldung.** testanleitung in der README, plan in `docs/superpowers/plans/2026-12-12-phase-3.md`.
+- 188 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+
+## phase 3 kurz
+- regeln: `sim/population.gd` (tagesablauf, arbeit, lohn, zufriedenheit, zuzug), `sim/nav.gd` (wegsuche, 1-m-raster), `sim/talk.gd` (gesprächszeilen), `data/people.json`.
+- darstellung: `world/crowd.gd`, figuren gebündelt: bis 60 m höchstens 60 mit beinbewegung, bis 200 m höchstens 120.
+- gemessen ohne zeichnen: 500 bewohner etwa 0,01 ms je bild; ein weg über 130 m im mittel 0,5 ms (höchstens 4 wege je bild).
+- abweichungen vom design: anheuern geht schon im lager; bewohner essen pauschal (kein verbrauch aus deinen vorräten bis phase 4); tagelöhner bringen eigenes werkzeug mit.
 
 ## noch nicht geprüft (braucht den zielrechner)
 spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf der rx 6750 xt, fsr, vollbild und auflösungswechsel unter wayland, deutsche tastatur.
 
 ## bekannte lücken
+- bewohner: keine arbeitsbewegung (sie stehen neben baum oder baustelle, bis das teil fertig ist), keine kollision (man geht durch sie durch, sie durcheinander), kein reiten, keine eigenen häuser, keine familien.
+- die 500 aus dem lasttest suchen keine wege (laufen gerade); die fps-messung enthält das also nicht.
 - alle formen sind platzhalter. kein ton, deshalb noch kein lautstärkeregler.
 - einstellungen "sichtweite" und "schwierigkeit" fehlen noch ("entspannt" ist in den regeln vorbereitet).
 - bauplatz: höchstens 0,6 m höhenunterschied statt 12°, solange es keine fundamente gibt.
@@ -22,8 +29,8 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf 
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu phase 2 einarbeiten.
-2. erst nach dem ok: phase 3 (erste bewohner) planen.
+1. rückmeldung zu phase 3 (vor allem fps im lasttest) einarbeiten.
+2. erst nach dem ok: eigener grafik-schritt (vorschlag, noch nicht entschieden) oder phase 4.
 
 ## für eine neue sitzung
 - lies: diese datei, `design.md`, `roadmap.md`, `docs/superpowers/plans/`.

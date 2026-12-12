@@ -4,6 +4,8 @@ extends CanvasLayer
 const SAMPLES := 600
 
 var settings: RefCounted
+## fn() -> zusätzliche zeile
+var extra: Callable
 
 var _label := Label.new()
 var _times := PackedFloat32Array()
@@ -68,4 +70,5 @@ func _process(delta: float) -> void:
 		"Fenster %d×%d  ·  3D %d %%  ·  Grenze %s  ·  VSync %s" % [window.size.x, window.size.y, roundi(window.scaling_3d_scale * 100.0), limit, "an" if settings.vsync else "aus"],
 		"Zeichenaufrufe %d  ·  Dreiecke %d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)],
 		RenderingServer.get_video_adapter_name(),
+		extra.call() if extra.is_valid() else "",
 	])

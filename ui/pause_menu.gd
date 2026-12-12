@@ -6,6 +6,7 @@ signal opened
 signal closed
 signal save_requested(slot: String)
 signal load_requested(slot: String)
+signal test_requested(kind: String)
 
 const Settings = preload("res://core/settings.gd")
 const Bindings = preload("res://core/input_bindings.gd")
@@ -16,6 +17,7 @@ var is_open := false
 var page := "main"
 ## in der ansicht von oben bleibt der mauszeiger sichtbar
 var keep_mouse_free := false
+var test_buttons := {}
 var capturing := ""
 ## name der einstellung -> bedienelement
 var controls := {}
@@ -229,7 +231,19 @@ func _build_main() -> void:
 	_button(box, "MENU_LOAD", show_page.bind("load"))
 	_button(box, "MENU_SETTINGS", show_page.bind("settings"))
 	_button(box, "MENU_KEYS", show_page.bind("keys"))
+	_button(box, "MENU_TESTAID", show_page.bind("testaid"))
 	_button(box, "MENU_QUIT", func() -> void: get_tree().quit())
+	_build_testaid()
+
+
+## hilfen zum ausprobieren, solange das spiel entsteht.
+func _build_testaid() -> void:
+	var box := _new_page("testaid", "MENU_TESTAID")
+	for kind: String in ["residents", "load", "clear"]:
+		test_buttons[kind] = _button(box, "TEST_" + kind, func() -> void:
+			test_requested.emit(kind)
+			close())
+	_button(box, "MENU_BACK", back)
 
 
 func _build_settings() -> void:
