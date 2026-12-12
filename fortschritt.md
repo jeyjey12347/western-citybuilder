@@ -3,21 +3,26 @@
 ## stand (12.12.2026)
 - design und roadmap freigegeben.
 - phase 1 ist gebaut und **abgenommen**. rückmeldung: gelände und einstellungen passen; bis 1400 fps ohne grenze (leere testkarte); gewünscht und umgesetzt: sprinten mit zweimal `umschalt` statt `q`, sichtbarer mond.
-- **phase 2 läuft.**
-- 80 automatische tests laufen ohne fenster (`tools/test.sh`). bildschirmfotos wurden mit software-grafik kontrolliert (`tools/screenshot.gd`).
+- **phase 2 ist gebaut (2.1–2.8) und wartet auf rückmeldung.** testanleitung in der README.
+- 153 automatische tests laufen ohne fenster (`tools/test.sh`; die ausgabe auch auf `SCRIPT ERROR` prüfen). bildschirmfotos mit software-grafik (`tools/screenshot.gd`, `tools/screenshot_bau.gd`).
 
 ## noch nicht geprüft (braucht den zielrechner)
-spielgefühl, maus, fps auf der rx 6750 xt, fsr, vollbild und auflösungswechsel unter wayland, deutsche tastatur.
+spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf der rx 6750 xt, fsr, vollbild und auflösungswechsel unter wayland, deutsche tastatur.
 
 ## bekannte lücken
 - alle formen sind platzhalter. kein ton, deshalb noch kein lautstärkeregler.
-- einstellungen "sichtweite" und "schwierigkeit" kommen, wenn es etwas zu steuern gibt.
-- kein speichern des spielstands (phase 2), nur einstellungen.
+- einstellungen "sichtweite" und "schwierigkeit" fehlen noch ("entspannt" ist in den regeln vorbereitet).
+- bauplatz: höchstens 0,6 m höhenunterschied statt 12°, solange es keine fundamente gibt.
+- schlafen geht bis 6 uhr (mindestens 6 stunden); die weckzeit ist noch nicht wählbar. kein "warten".
+- lagerfeuer wärmt nur, kochen fehlt. brunnen und bach wirken gleich.
+- ochsen ziehen nur den wagen, keine einzelnen stämme.
+- ansicht von oben: ansehen und platzieren; abreissen, aufträge und übersichten kommen später.
 - wasser ist nur optik, noch kein schwimmen oder nass werden.
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. phase 2 nach `docs/superpowers/plans/` umsetzen.
+1. rückmeldung zu phase 2 einarbeiten.
+2. erst nach dem ok: phase 3 (erste bewohner) planen.
 
 ## für eine neue sitzung
 - lies: diese datei, `design.md`, `roadmap.md`, `docs/superpowers/plans/`.

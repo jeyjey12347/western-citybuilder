@@ -220,3 +220,13 @@ func test_the_figure_is_visible_from_above() -> void:
 	main.top_view.close()
 	ok(not main.top_view.figure.visible and main.hud.crosshair.visible, "nicht zurückgesetzt")
 	_done(main)
+
+
+func test_work_runs_as_fast_as_the_clock() -> void:
+	var main := await _setup()
+	near(main.interaction.minutes_per_second, 1.0, 0.001, "1 echte sekunde = 1 spielminute")
+	main.settings.day_length = 48
+	main._apply_settings()
+	await _frames(2)
+	near(main.interaction.minutes_per_second, 0.5, 0.001, "längerer tag, gleiche uhr und arbeit")
+	_done(main)

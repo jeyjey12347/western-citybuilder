@@ -15,10 +15,10 @@ func tick(minutes: float, context: Dictionary) -> void:
 	_add("rest", (12.0 if context.asleep else -5.0 * rate) * hours)
 
 	var cold: float = -context.outside
-	if context.warm or context.outside >= 8.0:
+	if context.warm or context.outside >= 0.0:
 		_add("warmth", 40.0 * hours)
 	else:
-		# unter 8 °c kühlt man aus, unter null deutlich schneller
+		# unter null kühlt man aus, je kälter desto schneller
 		_add("warmth", -(4.0 + maxf(cold, 0.0) * 1.5) * hours)
 
 	var damage := 0.0

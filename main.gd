@@ -319,7 +319,7 @@ func _process(delta: float) -> void:
 	if clock.day_index() != state.day:
 		state.new_day(clock.day_index())
 		save_to_slot(SaveGame.next_auto_slot(save_folder))
-	interaction.minutes_per_second = 60.0 / settings.day_length * (FAST_TIME_FACTOR if fast else 1.0)
+	interaction.minutes_per_second = 24.0 / settings.day_length * (FAST_TIME_FACTOR if fast else 1.0)
 	hud.show_carry(_carry_text())
 	sky.update(clock.hour_float(), clock.season())
 	hud.show_clock(clock, fast)

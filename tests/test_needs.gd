@@ -84,3 +84,9 @@ func test_no_healing_from_zero() -> void:
 	n.values.health = 0.0
 	_hours(n, 1.0)
 	eq(n.values.health, 0.0, "wer zusammengebrochen ist, heilt nicht von selbst")
+
+
+func test_above_freezing_nobody_gets_cold() -> void:
+	var n := Needs.new()
+	_hours(n, 8.0, {"asleep": false, "outside": 3.0, "warm": false})
+	eq(n.values.warmth, 100.0, "design 5.1: wärme sinkt erst unter 0 °c")

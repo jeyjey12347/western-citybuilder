@@ -597,6 +597,9 @@ freie kamera (schieben, drehen, zoomen), pausierbar. bauen, abreissen, aufträge
 | tagebuch | j |
 | baumenü | b |
 | ansicht von oben | tab |
+| getragenes ablegen | g |
+| bauplan drehen / abbrechen | r oder mausrad / rechte maustaste |
+| von oben: pause / drehen / zoomen | leertaste / rechte oder mittlere maustaste halten / mausrad |
 | pferd rufen | h |
 | karte | m |
 | pause, menü | esc |

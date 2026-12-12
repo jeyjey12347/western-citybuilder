@@ -6,7 +6,7 @@ ein einzelspieler-citybuilder in ego-perspektive: um 1865 mit dem planwagen in e
 - [roadmap.md](roadmap.md): die schritte je phase
 - [fortschritt.md](fortschritt.md): stand und wie es weitergeht
 
-**stand:** phase 1. du kannst über eine testkarte laufen, ein tag vergeht, einstellungen und tasten sind änderbar. alle formen sind platzhalter. ton, ressourcen, bauen und bewohner gibt es noch nicht.
+**stand:** phase 2. du kannst bäume fällen, steine brechen, sägen, tragen, fünf gebäude teil für teil bauen, mit dem planwagen fahren, speichern und von oben planen. hunger, durst, müdigkeit und kälte wirken. alle formen sind platzhalter. ton und bewohner gibt es noch nicht.
 
 ## starten auf cachyos
 
@@ -32,6 +32,15 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | taste | wirkung |
 |---|---|
 | w a s d, maus | laufen, umsehen |
+| e | aufheben, ablegen, öffnen, trinken, schlafen |
+| linke maustaste halten | fällen, brechen, sägen, teil festmachen |
+| g | getragenes ablegen |
+| i | inventar, zustand, essen |
+| b | baumenü |
+| r oder mausrad / rechte maustaste | bauplan drehen / abbrechen |
+| tab | ansicht von oben an und aus |
+| von oben: leertaste, rechte oder mittlere maustaste, mausrad | pause, drehen, zoomen |
+| f5 / f9 | schnell speichern / laden |
 | umschalt halten | joggen |
 | umschalt zweimal drücken und halten | sprinten |
 | leertaste / strg | springen / ducken |
@@ -39,16 +48,21 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
-## test von phase 1
+## test von phase 2
 
-bitte ausprobieren und mir zu jedem punkt kurz sagen, wie es sich anfühlt. das kann ich selbst nicht prüfen.
+das ziel: vom leeren platz zur ersten hütte. bitte sag mir zu jedem punkt kurz, wie es sich anfühlt. das kann ich selbst nicht prüfen.
 
-1. **laufen:** gehen, joggen (`umschalt` halten), sprinten (zweimal `umschalt`). sind die tempos angenehm? reicht die ausdauer (sprint 20 sekunden, joggen gut 3 minuten)?
-2. **maus:** ist die empfindlichkeit gut? stört etwas beim umsehen oder springen?
-3. **gelände:** durch den bach laufen, die hänge hoch, um die bäume herum. bleibst du irgendwo hängen?
-4. **tag und nacht:** `t` halten und einen tag durchlaufen lassen. ist die nacht zu dunkel oder zu hell?
-5. **leistung:** `f3` drücken, herumlaufen und ein bildschirmfoto machen. ziel sind 120 fps.
-6. **einstellungen:** auflösung, vollbild, fps-grenze und eine taste ändern, spiel beenden, neu starten. ist alles noch da? sind die schriften lesbar?
+1. **wagen:** hingehen, `e`. nimm die plane und etwas verpflegung.
+2. **zelt:** `b`, "zelt" wählen, platz anschauen, linksklick. mit der plane in der hand den umriss ansehen und links halten.
+3. **bäume:** linke maustaste halten (ein baum dauert etwa 40 sekunden). stamm mit `e` aufheben, du kannst immer nur einen tragen. ist das zu zäh?
+4. **blockhütte:** 24 stämme, also 12 bäume. umriss ansehen, links halten (15 sekunden je stamm). macht das setzen spass?
+5. **bretter und steine:** liegenden stamm ansehen und links halten (sägen). am felsen links halten (brechen). damit gehen brunnen und vorratsschuppen.
+6. **wagen fahren:** `e` am wagen, "auf den kutschbock", `w`/`s` fahren, `a`/`d` lenken, `e` absteigen. vorher den stamm aus der hand legen.
+7. **ansicht von oben:** `tab`, schieben, drehen, zoomen, mit `leertaste` pausieren, mit `b` in ruhe etwas platzieren. passt der mauszeiger zum bauplatz?
+8. **versorgen:** am bach `e` (trinken), im inventar essen, abends am zelt oder an der hütte `e` (schlafen). ist der verbrauch zu schnell oder zu langsam?
+9. **speichern:** `f5`, spiel beenden, neu starten, `f9`. steht alles noch da? auch über das menü (`esc`) probieren.
+
+mit `t` (halten) läuft die zeit und die arbeit 30-mal schneller, falls dir das sammeln zum testen zu lange dauert.
 
 ## entwickeln
 
