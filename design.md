@@ -1,0 +1,629 @@
+# western-citybuilder – game-design-dokument
+
+stand: 12.12.2026 · status: **entwurf, wartet auf dein ok** · arbeitstitel des tals: *larkspur-tal*
+
+alle zahlen sind **startwerte**. sie stehen später in datendateien und werden beim testen angepasst.
+
+---
+
+## 0. das solltest du zuerst prüfen
+
+diese punkte habe ich selbst festgelegt. sag, wenn etwas davon nicht passt.
+
+1. **zeit:** 1 echte sekunde = 1 spielminute. ein jahr hat 8 spieltage (4 jahreszeiten zu je 2 tagen). 1865 bis 1883 sind 144 spieltage, rund 58 stunden, mit durchgeschlafenen nächten eher 45.
+2. **folge davon:** wege dauern in spielzeit lang. die stadt ist deshalb kompakt gebaut, und tagesabläufe sind in groben blöcken geplant.
+3. **zwei kassen:** dein geld und die stadtkasse sind getrennt.
+4. **andere dürfen betriebe besitzen:** ab „dorf“ eröffnen bewohner eigene läden. du musst nicht alles selbst verwalten.
+5. **dialoge** sind geschriebene textbausteine, die auf den spielstand reagieren. keine ki zur laufzeit, also begrenzte abwechslung.
+6. **bahnhof ist nicht sicher:** die bahn kommt 1883, hält aber nur, wenn deine stadt das bis 1880 vorbereitet hat.
+7. **die crow** sind eine eigenständige partei mit eigenem willen, kein gegner-typ und keine ressource.
+8. **kampf** bleibt schlank.
+
+---
+
+## 1. vision und leitlinien
+
+du kommst im frühjahr 1865 mit einem planwagen in ein seitental des gallatin-tals (montana) und baust daraus eine lebendige stadt. du erlebst alles aus der ego-perspektive und kannst zum planen nach oben umschalten.
+
+**die zwei wichtigsten säulen (gleichrangig):**
+- **stadt und wirtschaft:** waren entstehen sichtbar, werden getragen, gelagert, verkauft.
+- **leben in der stadt:** bewohner sind wiedererkennbare personen mit alltag, meinung und beziehungen.
+
+**grundregeln**
+- **alles selbst machbar:** jede arbeit, die ein bewohner tut, kannst du auch tun.
+- **delegieren wächst mit der stadt:** erst tagelöhner, dann betriebe, dann ein verwalter.
+- **nichts aus dem nichts:** baumaterial und waren werden wirklich bewegt.
+- **folgen sind sichtbar:** mangel, streit, verfall und wohlstand sieht man in der stadt.
+
+**nicht-ziele:** mehrspieler, offene welt ausserhalb des tals, taktische gefechte, vertonte dialoge, mobile oder konsole.
+
+**das spiel wäre gescheitert, wenn** die bewohner austauschbare figuren sind, man nur menüs bedient, oder viele systeme da sind, von denen keines tief ist.
+
+---
+
+## 2. technischer ansatz
+
+| ansatz | idee | vorteil | nachteil |
+|---|---|---|---|
+| a) jeder bewohner ist eine szene mit eigener logik | der übliche godot-weg | schnell gebaut | bricht bei einigen hundert bewohnern ein |
+| **b) simulationskern getrennt von der darstellung (gewählt)** | bewohner sind daten; figuren werden nur für nahe bewohner erzeugt | 500 bewohner machbar, ohne grafik testbar | mehr aufwand am anfang |
+| c) kern von anfang an in c++ (gdextension) | maximale leistung | sehr schnell | schwerer zu ändern, zusätzlicher bauschritt |
+
+**b** ist gewählt. c++ kommt nur für einzelne teile, wenn der lasttest in phase 3 das verlangt.
+
+---
+
+## 3. zeit und kalender
+
+| einheit | wert |
+|---|---|
+| 1 spielminute | 1 echte sekunde |
+| 1 spieltag | 24 echte minuten (einstellbar 12–60) |
+| 1 jahreszeit | 2 spieltage |
+| 1 jahr | 8 spieltage |
+| hauptspiel | frühjahr 1865 bis ende 1882, bahn 1883 |
+| danach | freies weiterspielen |
+
+- **schlafen** springt bis zur gewählten uhrzeit; die simulation rechnet die stunden durch.
+- **warten** beschleunigt bis 8×, nur ohne gefahr in der nähe.
+- **ansicht von oben** kann pausiert werden.
+- **takt:** die simulation rechnet in festen schritten von 1 spielminute, mit festem zufallsstartwert (wiederholbar und testbar).
+- **alter:** bewohner altern 1 jahr je 8 spieltage. wer 1866 geboren wird, ist 1882 erwachsen (ab 16).
+
+---
+
+## 4. welt
+
+### 4.1 karte
+3 × 3 km, handgebaut (nicht zufällig erzeugt), ein seitental.
+
+| gebiet | lage | rohstoffe und besonderheiten |
+|---|---|---|
+| talboden (prärie) | mitte | bauland, weide, ackerboden |
+| larkspur creek | von süd nach nord | wasser, lehm, pappeln, biber, hochwasser im frühjahr |
+| hangwald | west und ost | kiefer, douglasie, espe; wild |
+| canyon | südwest | stein, engpass für überfälle |
+| stollen | nordwest | kohle, etwas gold |
+| flusswiesen | süd | saisonales lager der crow |
+| talausgang | nord | weg nach bozeman, später bahntrasse |
+
+ausserhalb der karte: bozeman (1 reisetag), virginia city (3 tage), fort ellis (ab 1867), crow-agentur (ab 1869).
+
+### 4.2 tag und nacht
+sonnenstand nach jahreszeit (tageslicht sommer 5–21 uhr, winter 8–17 uhr). nachts braucht man licht; sichtweite und sicherheit sinken.
+
+### 4.3 jahreszeiten und klima
+werte gerundet nach den [klimamitteln von bozeman 1991–2020](https://www.climate-zone.com/climate/us/bozeman/). sie sind nur eine näherung für 1865–1883.
+
+| jahreszeit | tag/nacht °c | niederschlag (chance je tag) | wirkung |
+|---|---|---|---|
+| frühling | 8 bis 17 / −4 bis 4 | 45 % | aussaat, schlamm (wege −20 % tempo), hochwasser |
+| sommer | 22 bis 28 / 8 bis 11 | 38 % (vor allem juni) | wachstum, dürre- und brandgefahr ab juli |
+| herbst | 22 bis 6 / 6 bis −6 | 33 % | ernte, vorräte anlegen |
+| winter | 1 bis 3 / −9 bis −8 | 34 %, meist schnee | heizen, kein wachstum, tiefschnee |
+
+**wetterzustände:** klar, bewölkt, regen, gewitter, schneefall, schneesturm, nebel, hitze, sturm. wechsel alle 3–8 spielstunden nach einer übergangstabelle je jahreszeit.
+
+### 4.4 nachwachsen
+- gefällte bäume wachsen nach 3 jahren nach, wenn der stumpf bleibt oder du pflanzt.
+- ohne pflanzen wächst der wald am rand um 3 % je jahr.
+- kahlschlag an hängen erhöht hochwasser und vertreibt wild.
+
+---
+
+## 5. spielerfigur
+
+### 5.1 zustände (0–100)
+
+| zustand | veränderung | bei 0 |
+|---|---|---|
+| gesundheit | heilt 2/stunde, wenn satt und warm | bewusstlos (siehe 5.5) |
+| ausdauer | rennen −2/s, schwere arbeit −1/s, ruhe +5/s | nur gehen und langsam arbeiten |
+| hunger | −4/spielstunde | ausdauer halbiert, gesundheit −1/stunde |
+| durst | −6/spielstunde | gesundheit −3/stunde |
+| müdigkeit | −5/stunde wach, +12/stunde schlaf | tempo −30 % |
+| wärme | sinkt draussen unter 0 °c | gesundheit −5/stunde |
+
+im schwierigkeitsgrad „entspannt“ laufen hunger, durst und müdigkeit halb so schnell.
+
+### 5.2 inventar
+- am körper: 30 kg, schwere last (stamm) nur eine, auf der schulter, tempo −50 %
+- satteltaschen: 40 kg
+- planwagen: 1000 kg, braucht ochsen oder pferde
+- ochsengespann ohne wagen: zieht 2 stämme
+
+### 5.3 startausrüstung (frühjahr 1865)
+planwagen, 2 ochsen, 1 pferd, axt, hammer, säge, schaufel, spitzhacke, gewehr mit 20 schuss, verpflegung für 10 tage, 2 säcke saatgut, 10 nagelpakete, zeltplane, 120 $.
+
+werkzeug hat haltbarkeit 100, je einsatz −0,2; reparatur in der schmiede.
+
+### 5.4 fähigkeiten
+holz, bau, bergbau, landwirtschaft, jagd, reiten, handel, schiessen, reden. stufe 1–10. jede stufe +5 % tempo oder ertrag. erfahrung entsteht durch tun: stufe *n* braucht 100 × *n*^1,5 punkte, 1 punkt je arbeitsminute.
+
+### 5.5 niederlage der figur
+bei gesundheit 0: du wachst beim arzt oder im wagen auf. kosten: 10 % deines bargelds, die getragene ware, 1 tag.
+
+### 5.6 pferd
+tempo (schritt 2, trab 7, galopp 12 m/s), ausdauer (galopp 60 s), vertrauen 0–100 (wächst durch pflege; unter 30 scheut es bei schüssen). braucht 1 heu je tag im winter.
+
+---
+
+## 6. arbeit (das herzstück)
+
+jede tätigkeit ist ein **auftrag** aus einer datendatei:
+
+```
+id, ort/station, eingänge, ausgänge, werkzeug, arbeitsminuten (AM), fähigkeit
+```
+
+derselbe auftrag gilt für dich und für bewohner. dadurch ist „alles selbst machen“ keine sonderlösung.
+
+- **du:** hingehen, taste halten, sichtbare bewegung; der fortschritt bleibt, wenn du abbrichst.
+- **bewohner:** holen sich aufträge ihres betriebs nach priorität: versorgung > bau > produktion > transport.
+- **arbeitszeit bewohner:** 10 stunden = 600 AM, davon realistisch 60–70 % produktiv (wege, pausen).
+
+| stufe | delegation |
+|---|---|
+| lager | niemand, gefährten helfen nur beim tragen |
+| siedlung | tagelöhner für 1 tag anheuern |
+| dorf | betriebsleiter, auftragslisten („halte 40 bretter vorrätig“) |
+| boomtown | verwalter führt bauliste und einkauf nach deinen regeln |
+| stadt | bürgermeisteramt: steuern, gesetze, öffentliche bauten |
+
+---
+
+## 7. bauen
+
+### 7.1 platzieren
+frei mit drehung; wände und zäune rasten aneinander ein. verboten bei hangneigung über 12°, überschneidung, wasser, fremdem grundstück. vorschau zeigt grün oder rot mit grund.
+
+### 7.2 ablauf
+`abgesteckt → material wird angeliefert → fundament → gerüst → wände → dach → innenausbau → fertig`
+
+jeder schritt ist sichtbar. material muss an der baustelle liegen, bevor gearbeitet wird. bis 4 personen bauen gleichzeitig (ab der 2. je +80 %).
+
+### 7.3 gebäude
+
+material: st = stamm, br = brett, sn = stein, zg = ziegelpaket, ng = nagelpaket, gl = glasscheibe.
+
+| gebäude | ab stufe | material | AM | arbeitsplätze | wirkung |
+|---|---|---|---|---|---|
+| zelt | lager | plane | 30 | – | 2 schlafplätze, wenig wärme |
+| lagerfeuer | lager | 2 st | 10 | – | wärme, kochen |
+| blockhütte | lager | 24 st | 360 | – | 4 schlafplätze |
+| brunnen | lager | 10 sn, 4 br | 300 | – | sauberes wasser, löschen |
+| vorratsschuppen | lager | 10 st, 10 br | 240 | 1 | lager 2 000 kg |
+| abort | siedlung | 6 br, 1 ng | 90 | – | hygiene; abstand zum brunnen 20 m |
+| holzfällerhütte | siedlung | 16 st | 240 | 3 | holz |
+| sägemühle | siedlung | 20 st, 4 ng, 10 sn | 600 | 2 | bretter |
+| feld 20×20 m | siedlung | saatgut | siehe 8.3 | 1 | getreide oder gemüse |
+| koppel und stall | siedlung | 12 st, 20 br | 360 | 1 | pferde, vieh |
+| pension | siedlung | 20 st, 60 br, 4 ng, 4 gl | 900 | 2 | 12 schlafplätze |
+| general store | siedlung | 16 st, 50 br, 4 ng, 4 gl | 700 | 2 | verkauf, fernbestellung |
+| schmiede | siedlung | 20 sn, 20 br, 3 ng | 600 | 2 | werkzeug, nägel |
+| mühle | dorf | 20 st, 30 br, 20 sn | 900 | 2 | mehl |
+| bäckerei | dorf | 30 br, 30 zg | 600 | 2 | brot |
+| saloon | dorf | 20 st, 80 br, 6 ng, 8 gl | 1 200 | 3 | gesellschaft, gerüchte |
+| sheriffbüro mit zelle | dorf | 30 st, 20 sn, 4 ng | 900 | 2 | sicherheit, recht |
+| arztpraxis | dorf | 16 st, 40 br, 6 gl | 700 | 1 | heilung, seuchen |
+| schreinerei | dorf | 16 st, 40 br, 3 ng | 600 | 2 | möbel |
+| kirche | dorf | 20 st, 80 br, 8 gl | 1 500 | 1 | sinn, versammlungen |
+| schule | dorf | 16 st, 60 br, 8 gl | 1 200 | 1 | kinder, fähigkeiten |
+| ranch | dorf | 30 st, 60 br | 900 | 4 | rinder, schafe |
+| steinbruch | dorf | 10 st | 200 | 4 | stein |
+| brennerei | dorf | 20 br, 20 sn, 2 ng | 600 | 2 | whiskey |
+| gerberei | dorf | 16 st, 20 br | 500 | 2 | leder |
+| sattlerei | boomtown | 30 br, 2 ng, 4 gl | 500 | 2 | sättel |
+| schneiderei | boomtown | 30 br, 2 ng, 4 gl | 500 | 2 | stoff, kleidung |
+| ziegelei | boomtown | 20 sn, 20 br | 600 | 3 | ziegel |
+| mine | boomtown | 40 st, 6 ng | 1 500 | 6 | kohle, gold |
+| fuhrhof | boomtown | 20 st, 40 br | 700 | 6 | träger und wagen |
+| bank | boomtown | 100 zg, 30 br, 8 ng, 8 gl | 1 800 | 2 | einlagen, kredite |
+| telegrafenamt | boomtown | 40 br, 4 gl, gerät (50 $) | 600 | 1 | preise von aussen, fernhandel |
+| rathaus | boomtown | 80 zg, 60 br, 10 gl | 2 000 | 3 | steuern, wahlen |
+| bahnhof | boomtown | 150 zg, 120 br, 20 ng | 4 000 | 6 | bahnanschluss |
+
+alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (brücke: 30 st, 20 br).
+
+### 7.4 verfall, reparatur, feuer
+- zustand 0–100. holz −0,5 je tag, stein und ziegel −0,2; sturm zusätzlich −0 bis −15.
+- unter 50: zufriedenheit und ertrag sinken. unter 20: unbenutzbar. 0: ruine.
+- reparatur kostet 50 % des materials anteilig zum fehlenden zustand.
+- **brandrisiko je gebäude und tag:** 0,05 %; schmiede, bäckerei, saloon 0,2 %; dürre ×3.
+- **ausbreitung je spielstunde:** 15 % auf gebäude im abstand bis 8 m, mit dem wind ×2; stein und ziegel ×0,3.
+- **löschen:** eimerkette vom brunnen oder bach. jeder helfer senkt die brandstärke. du kannst mitlöschen und personen retten.
+
+---
+
+## 8. waren und produktion
+
+### 8.1 waren (grundpreis in $)
+
+| ware | kg | preis | verdirbt | quelle |
+|---|---|---|---|---|
+| stamm | 120 | 0,25 | – | wald |
+| brett | 8 | 0,08 | – | sägemühle |
+| stein | 25 | 0,15 | – | steinbruch |
+| ton | 20 | 0,08 | – | bachufer |
+| ziegelpaket | 20 | 0,30 | – | ziegelei |
+| nagelpaket | 1 | 0,25 | – | schmiede, import |
+| roheisen | 10 | 0,80 | – | nur import |
+| kohle | 10 | 0,15 | – | mine, import |
+| werkzeug | 3 | 3,00 | – | schmiede, import |
+| glasscheibe | 3 | 1,00 | – | nur import |
+| möbel | 25 | 1,50 | – | schreinerei |
+| getreide | 10 | 1,00 | 3 jahre | feld |
+| mehl | 10 | 1,50 | 1 jahr | mühle |
+| brot | 1 | 0,30 | 3 tage | bäckerei, lagerfeuer |
+| gemüse | 10 | 1,20 | 8 tage (keller 16) | feld |
+| frischfleisch | 10 | 1,80 | 2 tage (winter 6) | jagd, ranch |
+| trockenfleisch | 5 | 1,80 | 2 jahre | lagerfeuer, rauchhaus |
+| haut | 15 | 0,70 | 8 tage | jagd, ranch |
+| leder | 8 | 1,60 | – | gerberei |
+| sattel | 12 | 8,00 | – | sattlerei |
+| wolle | 5 | 0,80 | – | ranch |
+| stoff | 5 | 1,60 | – | schneiderei |
+| kleidung | 2 | 3,00 | – | schneiderei, import |
+| heu | 20 | 0,15 | 2 jahre | wiese |
+| whiskey | 1 | 0,25 | – | brennerei, import |
+| medizin | 1 | 1,00 | – | nur import |
+| kaffee, zucker | 1 | 0,50 | – | nur import |
+| gold (unze) | 0,03 | 20,00 | – | stollen, bach |
+
+### 8.2 rezepte
+
+| auftrag | station | eingang | ausgang | AM |
+|---|---|---|---|---|
+| fällen | wald | baum | 2 stämme | 40 |
+| sägen | sägemühle (von hand: 90) | 1 stamm | 6 bretter | 30 |
+| stein brechen | steinbruch (lose sammeln: 60) | – | 1 stein | 30 |
+| nägel schmieden | schmiede | 1 roheisen, 1 kohle | 10 nagelpakete | 120 |
+| fleisch trocknen | lagerfeuer, rauchhaus | 1 frischfleisch | 1 trockenfleisch | 30 |
+| möbel bauen | schreinerei | 6 bretter, 1 nagelpaket | 1 möbel | 120 |
+| mahlen | mühle (von hand: 90) | 1 getreide | 1 mehl | 30 |
+| backen | bäckerei (lagerfeuer: 150) | 1 mehl | 8 brote | 60 |
+| gerben | gerberei | 1 haut | 1 leder | 90 |
+| sattel nähen | sattlerei | 3 leder, 1 nagelpaket | 1 sattel | 300 |
+| weben | schneiderei | 1 wolle | 1 stoff | 90 |
+| nähen | schneiderei | 1 stoff | 1 kleidung | 120 |
+| brennen | brennerei | 1 getreide | 8 whiskey | 90 |
+| schmieden | schmiede | 1 roheisen, 2 kohle | 1 werkzeug | 150 |
+| ziegel brennen | ziegelei | 2 ton | 1 ziegelpaket | 40 |
+
+### 8.3 landwirtschaft
+- ein feld (400 m²): aussaat im frühling, ernte im herbst, einmal je jahr.
+- arbeit je jahr: pflügen 300 (mit ochsen), säen 150, pflegen 300, ernten 450 AM. so schaffst du das erste feld neben dem bauen selbst.
+- ertrag: 8 getreide oder 8 gemüse, saatgutbedarf 1.
+- dürre −50 %, hagel −30 %, fruchtwechsel +10 %, ohne wechsel −10 % je jahr (höchstens −30 %).
+
+### 8.4 nahrung
+ein erwachsener braucht 1 nahrungseinheit (NE) je tag, ein kind 0,5.
+brot 2 NE, frischfleisch 12, trockenfleisch 10, gemüse 8. getreide und mehl zählen erst gebacken. abwechslung (2 sorten) +5 zufriedenheit.
+
+kontrolle bei 500 bewohnern: 4 000 NE je jahr ≈ 31 getreidefelder ≈ 3 % der arbeitskraft für den feldbau, falls nur brot gegessen wird. mahlen und backen kommen dazu.
+
+**heizen:** jedes bewohnte haus braucht 0,5 stämme je wintertag. bei 125 häusern sind das etwa 2 holzfäller.
+
+### 8.5 lager und transport
+- jedes lager hat plätze in kg und eine warenliste.
+- transportaufträge entstehen automatisch: ausgang voll → ins lager; station leer → nachschub.
+- träger 30 kg, handkarren 150 kg, wagen 1 000 kg. wege machen 30 % schneller.
+- verderbliches ohne passendes lager verdirbt doppelt so schnell.
+
+---
+
+## 9. wirtschaft und handel
+
+### 9.1 preisbildung im tal
+```
+soll = verbrauch der letzten 5 tage (mindestens 10)
+ziel = grundpreis × begrenzen( wurzel(soll / max(bestand,1)), 0,5 … 2,5 )
+preis bewegt sich je tag 20 % in richtung ziel
+```
+
+### 9.2 handel mit aussen
+| | vor der bahn | mit bahn |
+|---|---|---|
+| du verkaufst zu | 80 % des grundpreises | 95 % |
+| du kaufst zu | 125 % | 105 % |
+| lieferzeit | 2 tage hin und zurück | am selben tag |
+
+**markttiefe:** jeder aussenmarkt nimmt nur begrenzt auf. nach *t* verkauften einheiten sinkt der preis um 25 % (bretter 100, stämme 40, möbel 8, sättel 3). er erholt sich 30 % je tag. so entsteht keine geldmaschine.
+
+händler kommen ab „siedlung“ alle 4 tage ins tal. du kannst ab dem ersten tag auch selbst mit dem wagen nach bozeman fahren und dort nägel, glas oder kohle holen.
+
+### 9.3 löhne und haushalte
+- tagelohn: ungelernt 1,00 $, gelernt 1,50 $. arbeitslosigkeit über 10 % senkt den marktlohn um 2 % je tag, offene stellen heben ihn.
+- typische ausgaben je erwachsenem und tag: essen 0,15, miete 0,10–0,20, heizen und haushalt 0,10, kleidung 0,10, saloon 0,15.
+- zahlst du nicht, sinkt die meinung stark; nach 2 tagen kündigen leute.
+
+### 9.4 besitz
+jedes gebäude gehört dir, einem bewohner oder der stadt. ab „dorf“ eröffnen bewohner betriebe, wenn nachfrage besteht und du ein grundstück vergibst (verkauf oder pacht). sie führen eine eigene kasse und können pleitegehen.
+
+### 9.5 stadtkasse
+- einnahmen: grundsteuer (0–2 % des bauwerts je jahr), gewerbesteuer (0–15 % vom umsatz), kopfsteuer (0–1 $ je jahr), strafen, landverkauf.
+- ausgaben: sheriff, lehrer, pflege öffentlicher bauten, wege, bahnanleihe.
+- hohe steuern senken zuzug und meinung.
+
+### 9.6 bank (ab boomtown)
+einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermögens. 2 jahre ohne zahlung: pfändung.
+
+### 9.7 wann scheitert die stadt
+kein bewohner mehr ausser dir, oder stadtkasse und dein geld sind leer und 4 tage in folge geht die hälfte der bewohner. du bekommst 2 tage vorher eine klare warnung.
+
+---
+
+## 10. bewohner
+
+### 10.1 person
+name, alter, herkunft, sprache, beruf, wohnung, arbeitsplatz, 2 eigenschaften (aus 16, z. b. fleissig, gesellig, sparsam, jähzornig, fromm, neugierig), fähigkeiten, geld, besitz, beziehungen, meinung über dich, lebensgeschichte (2–3 sätze).
+
+**herkunft:** ostküste, mittlerer westen, südstaaten, irland, deutsche länder, england, skandinavien, china, freie schwarze amerikaner, mexiko. herkunft bestimmt namen und hintergrund, **nie** fähigkeiten oder charakter.
+
+### 10.2 bedürfnisse und zufriedenheit
+`zufriedenheit = 0,25 nahrung + 0,20 wohnen + 0,15 sicherheit + 0,15 einkommen + 0,15 gesellschaft + 0,10 sinn` (jeweils 0–100)
+
+| wert | verhalten |
+|---|---|
+| ≥ 75 | +10 % arbeit, wirbt familie an |
+| 50–74 | normal |
+| 30–49 | beschwert sich, −10 % arbeit |
+| < 30, 8 tage lang | zieht weg |
+
+### 10.3 zuzug
+`ankünfte je tag = begrenzen((mittlere zufriedenheit − 40) / 8, 0 … 8) × min(1, freie plätze / 5)`
+
+nach rechnung sind das ende 1882 bei zufriedenheit 68 rund 430 einwohner, bei 75 rund 475. die 500 erreichst du kurz darauf.
+
+### 10.4 tagesablauf
+vorlage je beruf in stundenblöcken, z. b. schmied: 6 aufstehen, 7–12 arbeit, 12–13 essen, 13–18 arbeit, 19–21 saloon oder familie, 22 schlaf. sonntag (jeder 7. tag) kirche, besorgungen, frei.
+
+**unterbrechungen nach vorrang:** lebensgefahr > feuer und überfall > krankheit > dringendes bedürfnis > plan.
+
+### 10.5 beziehungen
+wert −100 bis +100, höchstens 12 je person. entsteht durch nachbarschaft, gemeinsame arbeit, saloon, kirche. ab 60 freundschaft, ab 80 mit passenden bedingungen heirat; unter −50 streit, der eskalieren kann. kinder kommen bei paaren mit wohnung und zufriedenheit über 60.
+
+### 10.6 meinung über dich
+−100 bis +100, mit den letzten 10 erinnerungen (wirkung klingt über 2 jahre ab).
+
+| ereignis | wert |
+|---|---|
+| lohn pünktlich | +1 je woche |
+| lohn nicht gezahlt | −15 |
+| beim löschen oder kämpfen geholfen | +20 |
+| bitte erfüllt / abgelehnt | +10 / −5 |
+| steuern erhöht | −2 je prozentpunkt |
+| beim stehlen gesehen | −30 |
+
+### 10.7 gespräche und anliegen
+themen: arbeit, befinden, stadt, gerüchte, handel, bitte. textbausteine reagieren auf eigenschaft, stimmung, meinung, wetter und letzte ereignisse. höchstens ein offenes anliegen je person, z. b. „mein dach ist undicht“ oder „ich suche meinen bruder“. mehrteilige geschichten liegen als datendateien vor.
+
+---
+
+## 11. stufen der stadt
+
+| stufe | einwohner | zum erreichen nötig | neu |
+|---|---|---|---|
+| lager | 1–10 | – | überleben, erste hütten |
+| siedlung | 11–40 | brunnen, 3 blockhütten | tagelöhner, händler |
+| dorf | 41–120 | general store, sägemühle | betriebe in fremder hand, bürgermeisterwahl |
+| boomtown | 121–300 | saloon, sheriff, arzt, 1 exportware | bank, mine, telegraf, verwalter, bau des bahnhofs |
+| stadt | 301+ | rathaus, bank, bahnhof | bahnhandel |
+
+sinkt die einwohnerzahl, bleiben freigeschaltete gebäude, aber zuzug und preise leiden.
+
+---
+
+## 12. recht und gefahr
+
+### 12.1 recht
+zwei werte für dich: **ansehen** (stadt) und **gesetz** (kopfgeld in $).
+
+| tat (nur wenn gesehen) | kopfgeld | folge |
+|---|---|---|
+| diebstahl | 5–50 | busse oder 1 tag zelle |
+| schlägerei | 5 | busse |
+| körperverletzung | 30 | 2 tage zelle |
+| totschlag ohne notwehr | 500 | gericht; verlust des amts, haft 8 tage |
+
+bewohner begehen auch taten; der sheriff ermittelt, du kannst helfen, kopfgelder ausschreiben oder selbst jagen.
+
+### 12.2 banditen
+erst ab „siedlung“ und nicht im ersten jahr.
+```
+chance je tag = min(0,25 ; 0,02 + lockwert/20 000) × (1 − schutz/100)
+lockwert = bargeld der stadt und bank + gelagerte wertwaren in $
+schutz   = sheriff 25, hilfssheriffs je 10, wache je 5, palisade 15 (höchstens 80)
+```
+gruppe: 3 (siedlung) bis 12 (stadt). ziele: kasse, lager, vieh, postkutsche. vorwarnung durch gerüchte möglich.
+
+### 12.3 kampf
+revolver 35 schaden (bis 30 m), gewehr 60 (bis 150 m). figur 100 gesundheit, bandit 80. deckung −70 %. nachladen dauert. banditen fliehen bei 50 % verlusten. schwer verletzte brauchen den arzt; bewohner können sterben.
+
+### 12.4 duell
+nur bei beidseitiger herausforderung: blick halten, signal nach zufälligen 1,5–4 s, ziehen und zielen. zu früh gezogen gilt als mord. du kannst ein duell ablehnen (ansehen −5 bis +5 je nach anlass).
+
+### 12.5 weitere gefahren
+| gefahr | auslöser | gegenmittel |
+|---|---|---|
+| seuche | abort näher als 20 m am brunnen, überbelegung | brunnen, arzt, trennung |
+| dürre | 10 % je sommer | vorräte, bewässerung |
+| präriefeuer | dürre und gewitter | brandschneise, löschtrupp |
+| schneesturm | 20 % je winter | brennholz, heu, vorräte |
+| hochwasser | frühling nach starkem regen | nicht am ufer bauen |
+| raubtiere | vieh ohne zaun, winter | zaun, hund, jagd |
+
+---
+
+## 13. natur
+
+| tier | verhalten | ertrag |
+|---|---|---|
+| wapiti | herden, winter im tal | 10 fleisch, 2 haut |
+| maultierhirsch | waldrand | 4 fleisch, 1 haut |
+| gabelbock | prärie, sehr schnell | 3 fleisch, 1 haut |
+| bison | selten, jedes jahr seltener | 20 fleisch, 3 haut |
+| wolf, bär, puma | meist scheu, gefährlich bei hunger | haut |
+| huhn, rind, schaf, schwein | zucht | eier, fleisch, wolle |
+
+jede wildart hat einen bestand je gebiet mit jährlicher vermehrung (wapiti 20 %). überjagung leert das gebiet. der bison geht unabhängig von dir zurück; [1883 gab es auf den plains weniger als 200](https://svcalt.mt.gov/education/textbook/Timeline/timelinetable.asp).
+
+vieh: 1 rind braucht 4 weideflächen im sommer und 2 heu je wintertag. kälber je kuh und jahr: 0,8.
+
+---
+
+## 14. nachbarn und diplomatie
+
+jede partei hat: beziehung −100 bis +100, eigene ziele, eigene bestände, gedächtnis für dein verhalten.
+
+### 14.1 apsáalooke (crow)
+das gallatin-tal war [vor allem crow-gebiet](https://www.Wikipedia.org/wiki/Bozeman). der [vertrag von 1868 verkleinerte das land der crow](https://opi.mt.gov/Portals/182/Page%20Files/Indian%20Education/Social%20Studies/K-12%20Resources/Crow%20Timeline.pdf) stark.
+
+- sie kommen nach ihrem eigenen kalender auf die flusswiesen (im spiel: frühsommer und herbst).
+- handel in beide richtungen, führung durch das land, nachrichten, gegenseitige hilfe.
+- reizpunkte durch **dein** handeln: wiesen einzäunen, wild überjagen, holz im lagergebiet schlagen, whiskeyhandel, wortbruch.
+- absprachen: wiesen freihalten, jagdgrenzen, faire tauschkurse. du kannst sie anbieten, sie können ablehnen.
+- folgen sind abgestuft: gespräch → handel ruht → sie meiden das tal → forderung nach ausgleich. **keine zufälligen überfälle.**
+- ändert sich die rechtslage (1868, 1882), ändert das den vertrag, nicht automatisch die beziehung.
+
+**sorgfaltsregeln:** vor phase 8 recherchiere ich mit quellen der crow selbst (u. a. little big horn college). keine erfundenen zeremonien, keine kunstsprache, keine realen personen mit erfundenen aussagen, figuren mit eigenen namen und interessen. wenn das spiel je veröffentlicht wird, sollte jemand aus der crow nation gegenlesen.
+
+piegan (blackfeet), shoshone und salish [reisten ebenfalls durch das tal](https://m.bozemanmagazine.com/articles/2020/02/01/29840_gallatin_history_timeline) und treten als durchreisende auf.
+
+### 14.2 andere
+| partei | rolle |
+|---|---|
+| bozeman | nachbarstadt: markt, konkurrenz um siedler und bahn |
+| virginia city | goldlager: hohe preise für essen, unsicherer weg |
+| fort ellis (ab 1867) | kauft mehl, heu, holz; schutz |
+| northern pacific (ab 1872) | verhandlung über trasse und bahnhof |
+| territorialregierung | steuern, wahlen, post |
+
+---
+
+## 15. ereignisse
+
+| jahr | ereignis | wirkung | grundlage |
+|---|---|---|---|
+| 1865 | ankunft | start | spiel |
+| 1866–68 | red cloud's war am bozeman trail | zuzug und handel von osten stocken | [zeitleiste montana](https://svcalt.mt.gov/education/textbook/Timeline/timelinetable.asp) |
+| 1867 | fort ellis entsteht | neuer grosskunde | [zeitleiste](https://Www.wikipedia.org/wiki/Timeline_of_pre-statehood_Montana_history) |
+| 1868 | vertrag von fort laramie | neue rechtslage mit den crow | siehe 14.1 |
+| 1869 | crow-agentur [fort parker](https://wikipedia.com/wiki/Fort_Parker) | händler und lieferaufträge | quelle |
+| 1872 | vermessung der bahn | landpreise steigen | historisch |
+| 1873 | börsenkrach, [bahnbau stoppt](https://Www.wikipedia.org/wiki/Northern_Pacific_Railway) | kredit teuer, preise fallen | historisch |
+| bis 1880 | bahnhofsfrage | pop ≥ 300, grundstück, anleihe 2 000 $ | spiel |
+| 1882 | [wegerecht durch das crow-reservat](https://mhs.mt.gov/education/Textbook/Chapter9/chapter9.pdf) | bautrupps, boom | historisch |
+| 1883 | [bahn erreicht bozeman](https://www.gallatinmt.gov/node/2653) | mit bahnhof: aufstieg; ohne: langsamer niedergang möglich | historisch |
+
+dass eine stadt leer ausgehen kann, hat ein vorbild: [gallatin city lag zu weit von der trasse](https://lewis-clark.org/legacies/montana-frontier/gallatin-city/).
+
+**zufallsereignisse** (datendateien mit bedingung, gewicht, auswahl und folgen): goldfund, wanderprediger, zirkus, viehtrieb, fremde mit eigener geschichte, erbschaft, unfall in der mine, wahl (alle 2 jahre ab „dorf“: du kannst verlieren und weiterspielen, dann ohne amtsrechte).
+
+---
+
+## 16. oberfläche und bedienung
+
+### 16.1 ego-ansicht
+wenig anzeige: fadenkreuz, hinweis („e: holz aufheben“), zustände nur wenn niedrig, uhr und wetter, aktuelles ziel. tagebuch mit aufgaben, personen, karte.
+
+### 16.2 ansicht von oben
+freie kamera (schieben, drehen, zoomen), pausierbar. bauen, abreissen, aufträge, bereiche zuweisen, übersichten (waren, bewohner, kassen), farbkarten (zufriedenheit, brand, wasser). die figur bleibt, wo sie ist.
+
+### 16.3 standardtasten (alle frei belegbar)
+
+| aktion | taste |
+|---|---|
+| laufen | w a s d |
+| rennen / springen / ducken | umschalt / leertaste / strg |
+| benutzen, reden | e |
+| werkzeug benutzen | linke maustaste |
+| inventar | i |
+| tagebuch | j |
+| baumenü | b |
+| ansicht von oben | tab |
+| pferd rufen | h |
+| karte | m |
+| pause, menü | esc |
+| schnellspeichern / laden | f5 / f9 |
+| leistungsanzeige | f3 |
+
+### 16.4 tutorial
+kurze ziele im ersten jahr: feuer → holz → hütte → brunnen → feld → erster gast. abschaltbar.
+
+### 16.5 speichern
+automatisch bei jedem tageswechsel (3 rotierend) und 10 eigene plätze. jede datei hat eine versionsnummer; alte stände werden umgewandelt.
+
+### 16.6 sound
+schritte je untergrund, werkzeuge, tiere, wetter, stadtgeräusche nach einwohnerzahl, ruhige musik nach lage. regler getrennt. nur freie quellen (cc0), dokumentiert in `assets.md`.
+
+### 16.7 einstellungen
+grafik (auflösung, schatten, sichtweite, fps-grenze), ton, steuerung, tageslänge, schwierigkeit (entspannt, normal, hart), sprache (deutsch; texte von anfang an in übersetzungsdateien).
+
+---
+
+## 17. technik
+
+### 17.1 rahmen
+godot 4, neueste stabile version beim start von phase 1, gdscript, forward+. zielrechner: cachyos, rx 6750 xt, 32 gb ram, 1080p als annahme.
+
+### 17.2 aufbau
+```
+data/        json: waren, rezepte, gebäude, berufe, ereignisse, dialoge
+sim/         reine logik ohne grafik (zeit, arbeit, lager, markt, bewohner …)
+world/       gelände, wetter, gebäude, figuren (darstellung)
+player/      steuerung, inventar, interaktion
+ui/          anzeigen, menüs, ansicht von oben
+tests/       automatische tests
+assets/      modelle, töne (+ assets.md)
+```
+- `sim/` kennt keine darstellung. sie meldet änderungen über signale.
+- datendateien werden beim start geprüft; fehler nennen datei und feld.
+- neue waren, gebäude, berufe, ereignisse gehen ohne codeänderung, solange sie vorhandene verhaltensarten nutzen.
+
+### 17.3 module und abhängigkeiten
+
+| modul | braucht |
+|---|---|
+| daten | – |
+| zeit, wetter | daten |
+| inventar, lager | daten |
+| aufträge (arbeit) | inventar, zeit |
+| bauen | aufträge, lager, gelände |
+| bewohner | zeit, aufträge, gebäude |
+| transport | lager, bewohner |
+| markt, geld | lager, bewohner |
+| natur, gefahren | zeit, wetter, gelände |
+| recht, kampf | bewohner |
+| nachbarn, ereignisse | markt, zeit, bewohner |
+| speichern | jedes modul liefert und liest seinen eigenen zustand |
+
+### 17.4 leistung (ziel 60 fps = 16,6 ms je bild)
+
+| stufe | abstand | höchstens | simulation |
+|---|---|---|---|
+| nah | bis 60 m | 60 figuren | volle animation, wegsuche |
+| mittel | 60–200 m | 120 figuren | einfache bewegung, 10 mal je sekunde |
+| fern | rest | unbegrenzt | keine figur, nur daten, gestaffelt berechnet |
+
+- budget simulation: höchstens 3 ms je bild im mittel.
+- **lasttest in phase 3:** 500 bewohner; ich messe die logik ohne grafik, du die fps auf deinem pc.
+- gleiche modelle werden gebündelt gezeichnet.
+
+### 17.5 tests
+automatische tests je modul (ohne fenster, hier ausführbar). zusätzlich „schnelllauf“: 144 tage ohne grafik, um balancing-fehler zu finden. spielgefühl, grafik, ton und fps testest du mit einer kurzen anleitung je schritt.
+
+---
+
+## 18. abhängigkeiten der spielsysteme
+
+| wenn … | dann … |
+|---|---|
+| nahrung knapp | preise steigen → zufriedenheit sinkt → wegzug → arbeitskräfte fehlen |
+| wald gerodet | holz teurer, weniger wild, mehr hochwasser, ärger mit den crow |
+| saloon ohne sheriff | mehr schlägereien |
+| whiskeyhandel | geld, aber beziehungen und sicherheit leiden |
+| hohe steuern | mehr stadtkasse, weniger zuzug |
+| reiche stadt, wenig schutz | mehr überfälle |
+| schule | bessere fähigkeiten nach einigen jahren |
+| bahnhof | billige importe → manche handwerker geraten unter druck, export wächst |

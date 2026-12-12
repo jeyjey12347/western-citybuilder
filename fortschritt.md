@@ -1,0 +1,23 @@
+# fortschritt
+
+## stand (12.12.2026)
+- `design.md` und `roadmap.md` sind als entwurf geschrieben.
+- **noch kein code.** phase 1 beginnt erst nach dem ok des auftraggebers zu design und roadmap.
+
+## nächste schritte
+1. rückmeldung zu `design.md` (vor allem abschnitt 0) und `roadmap.md` einarbeiten.
+2. nach dem ok: detailplan für phase 1, dann schritt 1.1.
+
+## für eine neue sitzung
+- lies: diese datei, `design.md`, `roadmap.md`.
+- auftraggeber: hat godot noch nie benutzt, testet etwa 8 h/woche, will kleinschreibung.
+- zielrechner: cachyos, rx 6750 xt, 32 gb ram.
+- regeln: kleine schritte; nach jeder phase startbar und spielbar; stopp und auf rückmeldung warten; nichts "fertig" nennen, was platzhalter ist; nicht selbst testbares mit testanleitung benennen; assets nur cc0, quelle und lizenz in `assets.md`.
+- arbeitsumgebung: godot 4.7.2 lief dort am 12.12.2026 ohne fenster (ohne grafikkarte). grafik, fps, ton und spielgefühl testet der auftraggeber.
+- godot-version: neueste stabile beim start von phase 1 (am 12.12. stand 4.8 kurz vor der veröffentlichung), danach festhalten.
+
+## entscheidungen
+- reale region gallatin-tal (montana), erfundenes seitental "larkspur-tal" (arbeitsname), start frühjahr 1865.
+- stadt/wirtschaft und leben in der stadt gleich wichtig; kampf schlank.
+- alles selbst machbar, delegieren wächst mit der stadt.
+- stadt kann scheitern, figur stirbt nicht endgültig. tag 24 min, durchlauf 40–60 h, einstellbar.
