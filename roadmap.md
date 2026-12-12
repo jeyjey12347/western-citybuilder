@@ -28,7 +28,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | 2.1 | datendateien für waren, rezepte, gebäude mit prüfung beim start | eine ware selbst ändern |
 | 2.2 | interaktion, werkzeuge, bäume fällen, steine sammeln | fühlt sich arbeit gut an? |
 | 2.3 | inventar, tragen, vorratsschuppen | gewicht und wege |
-| 2.4 | blockhütte: platzieren, material anliefern, bauabschnitte, begehbar | erste hütte bauen |
+| 2.4 | blockhütte: abstecken, material anliefern, stamm für stamm setzen, begehbar | erste hütte selbst bauen: macht das setzen spass? |
 | 2.5 | planwagen und ochsen, stämme transportieren | wagen fahren |
 | 2.6 | speichern und laden | speichern, beenden, laden |
 | 2.7 | ansicht von oben (ansehen und platzieren) | umschalten, pausieren |

@@ -204,9 +204,22 @@ derselbe auftrag gilt für dich und für bewohner. dadurch ist „alles selbst m
 frei mit drehung; wände und zäune rasten aneinander ein. verboten bei hangneigung über 12°, überschneidung, wasser, fremdem grundstück. vorschau zeigt grün oder rot mit grund.
 
 ### 7.2 ablauf
-`abgesteckt → material wird angeliefert → fundament → gerüst → wände → dach → innenausbau → fertig`
+`abgesteckt → material wird angeliefert → teil für teil setzen → fertig`
 
-jeder schritt ist sichtbar. material muss an der baustelle liegen, bevor gearbeitet wird. bis 4 personen bauen gleichzeitig (ab der 2. je +80 %).
+**gebäude entstehen stück für stück:** jeder stamm, jedes brett, jeder stein, jedes ziegelpaket und jede glasscheibe wird einzeln gesetzt.
+
+1. du steckst den platz ab. dort erscheint der bauplan als durchsichtige umrisse.
+2. material wird neben die baustelle geliefert und liegt dort als sichtbarer stapel.
+3. du nimmst ein teil vom stapel (1 stamm, 1 stein, 1 ziegelpaket, 1 glasscheibe oder bis zu 3 bretter).
+4. du gehst zum markierten platz, das teil rastet ein, und du hämmerst oder mauerst es fest.
+
+- die reihenfolge folgt der statik: erst fundament und untere lagen, dann wände, dann dach, dann innenausbau. alle gerade möglichen plätze leuchten, du wählst selbst.
+- ein teil ist aus bis zu 3 m erreichbar, leitern brauchst du nicht.
+- solange das gebäude nicht fertig ist, kannst du teile ohne verlust wieder abnehmen.
+- nägel werden beim festmachen automatisch verbraucht.
+- die arbeitsminuten aus 7.3 verteilen sich auf die teile. bei der blockhütte sind das 24 stämme zu je 15 sekunden, beim saloon 108 teile, beim bahnhof 270.
+- bewohner bauen genauso, teil für teil und sichtbar. bis 4 personen arbeiten gleichzeitig an verschiedenen teilen.
+- jeder bauplan ist eine datendatei (teile, position, reihenfolge).
 
 ### 7.3 gebäude
 
@@ -638,6 +651,7 @@ assets/      modelle, töne (+ assets.md)
 - budget simulation: höchstens 3 ms je bild im mittel.
 - **lasttest in phase 3:** 500 bewohner; ich messe die logik ohne grafik, du die fps auf deinem pc.
 - gleiche modelle werden gebündelt gezeichnet.
+- fertige gebäude werden aus ihren einzelteilen zu wenigen modellen zusammengefasst, sonst wären es zehntausende objekte.
 
 ### 17.5 tests
 automatische tests je modul (ohne fenster, hier ausführbar). zusätzlich „schnelllauf“: 2 460 tage ohne grafik, um balancing-fehler zu finden. spielgefühl, grafik, ton und fps testest du mit einer kurzen anleitung je schritt.
