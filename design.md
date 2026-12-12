@@ -1,6 +1,6 @@
 # western-citybuilder – game-design-dokument
 
-stand: 12.12.2026 · status: **entwurf, wartet auf dein ok** · arbeitstitel des tals: *larkspur-tal*
+stand: 12.12.2026 · status: **freigegeben am 12.12.2026**, wird mit dem spiel weitergepflegt · arbeitstitel des tals: *larkspur-tal*
 
 alle zahlen sind **startwerte**. sie stehen später in datendateien und werden beim testen angepasst.
 
@@ -10,7 +10,7 @@ alle zahlen sind **startwerte**. sie stehen später in datendateien und werden b
 
 diese punkte habe ich selbst festgelegt. sag, wenn etwas davon nicht passt.
 
-1. **zeit:** 1 echte sekunde = 1 spielminute. eine jahreszeit hat 15 spieltage, ein jahr also 60. 1865 bis ende 1905 sind 2 460 spieltage, rund 980 stunden, mit durchgeschlafenen nächten eher 740. **offen:** das ist weit mehr als die vorher genannten 40–60 stunden, und für die jahre nach 1883 gibt es noch keine eigenen ereignisse.
+1. **zeit:** 1 echte sekunde = 1 spielminute. eine jahreszeit hat 15 spieltage, ein jahr also 60. 1865 bis ende 1905 sind 2 460 spieltage, rund 980 stunden, mit durchgeschlafenen nächten eher 740. das ist ein sehr langes spiel. wer will, kann deshalb jahre überspringen (abschnitt 3).
 2. **folge davon:** wege dauern in spielzeit lang. die stadt ist deshalb kompakt gebaut, und tagesabläufe sind in groben blöcken geplant. auf der 15 × 15 km grossen karte dauert eine durchquerung zu pferd (trab mit pausen) etwa 68 echte minuten, also knapp 3 spieltage. auch 200 m in der stadt sind zu fuss gut 2 spielstunden.
 3. **zwei kassen:** dein geld und die stadtkasse sind getrennt.
 4. **andere dürfen betriebe besitzen:** ab „dorf“ eröffnen bewohner eigene läden. du musst nicht alles selbst verwalten.
@@ -67,6 +67,7 @@ du kommst im frühjahr 1865 mit einem planwagen in ein seitental des gallatin-ta
 - **schlafen** springt bis zur gewählten uhrzeit; die simulation rechnet die stunden durch.
 - **warten** beschleunigt bis 8×, nur ohne gefahr in der nähe.
 - **ansicht von oben** kann pausiert werden.
+- **jahre überspringen (wahlweise):** am jahresende kannst du 1 bis 3 jahre allein weiterrechnen lassen. deine stadt arbeitet nach den bestehenden aufträgen weiter, baut aber nichts neues. vorher siehst du eine warnung, wenn vorräte oder geld nicht reichen. bei feuer, überfall oder einem grossen ereignis hält die zeit an. wer alles selbst spielt und nur jedes dritte jahr, braucht rund 980 oder 340 stunden.
 - **takt:** die simulation rechnet in festen schritten von 1 spielminute, mit festem zufallsstartwert (wiederholbar und testbar).
 - **alter:** bewohner altern 1 jahr je 60 spieltage. wer 1866 geboren wird, ist 1882 erwachsen (ab 16).
 
@@ -84,6 +85,8 @@ du kommst im frühjahr 1865 mit einem planwagen in ein seitental des gallatin-ta
 | pferd im trab, erholung im schritt | 68 min | knapp 3 tage |
 | pferd im galopp, erholung im schritt | 50 min | gut 2 tage |
 | planwagen (angenommen 1,0 m/s) | 250 min | gut 10 tage |
+
+**schnellreise:** zu orten, die du schon besucht hast, kannst du über die karte reisen. die spielzeit läuft dabei wie im trab weiter, hunger und müdigkeit auch. nicht möglich bei gefahr, mit einem stamm auf der schulter oder im schneesturm.
 
 | gebiet | lage | rohstoffe und besonderheiten |
 |---|---|---|
@@ -555,6 +558,18 @@ piegan (blackfeet), shoshone und salish [reisten ebenfalls durch das tal](https:
 | 1882 | [wegerecht durch das crow-reservat](https://mhs.mt.gov/education/Textbook/Chapter9/chapter9.pdf) | bautrupps, boom | historisch |
 | 1883 | [bahn erreicht bozeman](https://www.gallatinmt.gov/node/2653) | mit bahnhof: aufstieg; ohne: langsamer niedergang möglich | historisch |
 
+**nach der bahn (1883–1905)**
+
+| jahr | ereignis | wirkung | grundlage |
+|---|---|---|---|
+| 1883–84 | hungerwinter bei den nationen im norden | nachrichten, bitten um hilfe, handel; respektvoll und ohne belohnungslogik | [zeitleiste](https://svcalt.mt.gov/education/textbook/Timeline/1880.asp) |
+| 1886–87 | harter winter | grosse viehverluste, heu und holz knapp | [zeitleiste](https://svcalt.mt.gov/education/textbook/Timeline/1880.asp) |
+| 1887 | zweite bahngesellschaft in montana, dawes-gesetz | preisdruck; landrecht der crow ändert sich | [zeitleiste](https://svcalt.mt.gov/education/textbook/Timeline/1880.asp) |
+| 1889 | montana wird bundesstaat | neue wahlen und steuern, geheime wahl | [zeitleiste](https://svcalt.mt.gov/education/textbook/Timeline/1880.asp) |
+| 1893 | börsenkrach | bank unter druck, arbeitslosigkeit | [zeitleiste](https://svcalt.mt.gov/education/textbook/Timeline/1890.asp) |
+| 1904 | die crow geben den nordstreifen ihres reservats ab | neue verhandlungen, neue nachbarn | [zeitleiste](https://svcalt.mt.gov/education/textbook/Timeline/timelinetable.asp) |
+| 1905 | forstbehörde entsteht | holzschlag braucht erlaubnis; spielende mit rückblick | [zeitleiste](https://svcalt.mt.gov/education/textbook/Timeline/timelinetable.asp) |
+
 dass eine stadt leer ausgehen kann, hat ein vorbild: [gallatin city lag zu weit von der trasse](https://lewis-clark.org/legacies/montana-frontier/gallatin-city/).
 
 **zufallsereignisse** (datendateien mit bedingung, gewicht, auswahl und folgen): goldfund, wanderprediger, zirkus, viehtrieb, fremde mit eigener geschichte, erbschaft, unfall in der mine, wahl (alle 2 jahre ab „dorf“: du kannst verlieren und weiterspielen, dann ohne amtsrechte).
@@ -605,7 +620,7 @@ grafik (auflösung 720p bis 4k, fenster oder vollbild, interne renderauflösung,
 ## 17. technik
 
 ### 17.1 rahmen
-godot 4, neueste stabile version beim start von phase 1, gdscript, forward+. zielrechner: cachyos, ryzen 7 5800xt (8 kerne), rx 6750 xt, 32 gb ram.
+godot **4.8** (seit phase 1 festgelegt), gdscript, forward+. zielrechner: cachyos, ryzen 7 5800xt (8 kerne), rx 6750 xt, 32 gb ram.
 
 **auflösungen: 720p bis 4k** (1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160), fenster oder vollbild.
 - anzeigen und menüs wachsen mit der auflösung; die grösse ist zusätzlich von 75 bis 150 % einstellbar. schrift muss bei 720p lesbar bleiben.

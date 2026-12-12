@@ -1,6 +1,6 @@
 # roadmap
 
-stand: 12.12.2026 · **wartet auf dein ok.** regeln und zahlen stehen in [design.md](design.md).
+stand: 12.12.2026 · **freigegeben am 12.12.2026.** aktuelle phase: 1. regeln und zahlen stehen in [design.md](design.md).
 
 ## so läuft jede phase
 1. ich baue in kleinen schritten, teste automatisch, was ohne grafik testbar ist, committe und aktualisiere `fortschritt.md`.
@@ -76,6 +76,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | 6.3 | jahreszeiten und wetter mit wirkung | winter überstehen |
 | 6.4 | wild, jagd, bestände | jagen |
 | 6.5 | viehzucht, verfall, feuer, seuche, dürre | feuer löschen |
+| 6.6 | karte und schnellreise | zu bekannten orten reisen |
 
 ## phase 7 – gesetz, banditen, kampf
 | schritt | inhalt | du testest |
@@ -93,6 +94,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | 8.3 | bozeman, virginia city, fort ellis als parteien | aufträge annehmen |
 | 8.4 | ereignissystem, wahlen, goldfund, fremde | spielen |
 | 8.5 | bahnverhandlung, bahnhof, ankunft 1883 | die bahn erleben |
+| 8.6 | ereignisse 1883–1905, jahre überspringen | ein jahr überspringen, ergebnis prüfen |
 
 ## phase 9 – feinschliff
 | schritt | inhalt | du testest |
