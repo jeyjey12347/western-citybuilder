@@ -99,5 +99,22 @@
 	"PANEL_CARRIED": "du trägst",
 	"PANEL_DRIVE": "auf den kutschbock",
 	"PANEL_WAGON": "planwagen",
-	"PANEL_SHED": "vorratsschuppen"
+	"PANEL_SHED": "vorratsschuppen",
+	"ACTION_quicksave": "schnell speichern",
+	"ACTION_quickload": "schnell laden",
+	"MENU_SAVE": "speichern",
+	"MENU_LOAD": "laden",
+	"SLOT_EMPTY": "leer",
+	"SLOT_QUICK": "schnellspeicher",
+	"SLOT_AUTO": "automatisch {n}",
+	"SLOT_MANUAL": "platz {n}",
+	"SLOT_INFO": "{season}, tag {day} · {year} · {time} · {money} $",
+	"MSG_SAVED": "gespeichert",
+	"MSG_LOADED": "geladen",
+	"MSG_NO_DRIVING_WITH_LOAD": "erst die schwere last ablegen",
+	"SAVE_FAILED": "speichern fehlgeschlagen",
+	"LOAD_MISSING": "kein speicherstand vorhanden",
+	"LOAD_BROKEN": "der speicherstand ist beschädigt",
+	"LOAD_VERSION": "der speicherstand stammt aus einer neueren version",
+	"HINT_DRIVING": "w/s fahren · a/d lenken · {key}: absteigen"
 }

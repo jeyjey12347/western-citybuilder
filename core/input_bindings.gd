@@ -16,6 +16,8 @@ const DEFAULTS := {
 	"rotate": "key:82",
 	"inventory": "key:73",
 	"build": "key:66",
+	"quicksave": "key:4194336",
+	"quickload": "key:4194340",
 	"perf_overlay": "key:4194334",
 	"time_fast": "key:84",
 	"pause": "key:4194305",

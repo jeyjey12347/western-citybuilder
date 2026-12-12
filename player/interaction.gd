@@ -15,6 +15,8 @@ const ROTATE_STEP := deg_to_rad(15.0)
 
 ## was gerade angesehen wird, z. b. {"kind": "tree", "id": 3}
 var target := {}
+## aus, während die figur auf dem wagen sitzt
+var enabled := true
 ## bauplan in der hand ("" = keiner)
 var placing := ""
 var placement_problem := ""
@@ -46,6 +48,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not enabled:
+		player.working = false
+		target = {}
+		hud.show_progress(-1.0)
+		return
 	player.carrying_heavy = state.inventory.has_heavy_load()
 	player.working = false
 	if not player.input_enabled:

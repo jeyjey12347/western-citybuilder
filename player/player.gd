@@ -26,6 +26,8 @@ var carrying_heavy := false
 var working := false
 ## bremst z. b. bei müdigkeit
 var speed_factor := 1.0
+## sitzt auf dem wagen: keine eigene bewegung, keine schwerkraft
+var seated := false
 var camera: Camera3D
 
 var _config: Dictionary
@@ -84,6 +86,10 @@ func _physics_process(delta: float) -> void:
 		position = spawn
 		velocity = Vector3.ZERO
 		reset_physics_interpolation()
+	if seated:
+		gait = stamina.tick(delta, "stehen", false)
+		eye_height = move_toward(eye_height, 1.4, 3.0 * delta)
+		return
 
 	var input := Vector2.ZERO
 	if input_enabled:

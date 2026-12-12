@@ -3,9 +3,13 @@ extends CanvasLayer
 
 signal settings_changed
 signal opened
+signal save_requested(slot: String)
+signal load_requested(slot: String)
 
 const Settings = preload("res://core/settings.gd")
 const Bindings = preload("res://core/input_bindings.gd")
+const SaveGame = preload("res://sim/save_game.gd")
+const GameClock = preload("res://sim/game_clock.gd")
 
 var is_open := false
 var page := "main"
@@ -14,12 +18,16 @@ var capturing := ""
 var controls := {}
 ## seite -> zurück-knopf
 var back_buttons := {}
+var save_folder := "user://saves"
+## platz -> knopf auf der offenen speichern- oder laden-seite
+var slot_buttons := {}
 
 var _settings: Settings
 var _root := Control.new()
 var _pages := {}
 var _key_buttons := {}
 var _lists: Array[ScrollContainer] = []
+var _slot_grids := {}
 var _refreshing := false
 
 
@@ -43,6 +51,8 @@ func setup(settings: Settings) -> void:
 	_build_main()
 	_build_settings()
 	_build_keys()
+	_build_slots("save", "MENU_SAVE")
+	_build_slots("load", "MENU_LOAD")
 	refresh()
 
 
@@ -115,6 +125,7 @@ func refresh() -> void:
 		_show_value(name)
 	for action: String in _key_buttons:
 		_key_buttons[action].text = _settings.bindings.label(action)
+	_refresh_slots()
 	_refreshing = false
 
 
@@ -209,6 +220,8 @@ func _row(grid: GridContainer, text: String, control: Control) -> void:
 func _build_main() -> void:
 	var box := _new_page("main", "MENU_PAUSE")
 	_button(box, "MENU_RESUME", close)
+	_button(box, "MENU_SAVE", show_page.bind("save"))
+	_button(box, "MENU_LOAD", show_page.bind("load"))
 	_button(box, "MENU_SETTINGS", show_page.bind("settings"))
 	_button(box, "MENU_KEYS", show_page.bind("keys"))
 	_button(box, "MENU_QUIT", func() -> void: get_tree().quit())
@@ -254,6 +267,54 @@ func _build_keys() -> void:
 		_row(grid, "ACTION_" + action, button)
 	_button(box, "MENU_DEFAULTS", reset_defaults)
 	back_buttons["keys"] = _button(box, "MENU_BACK", show_page.bind("main"))
+
+
+func _build_slots(name: String, title: String) -> void:
+	var box := _new_page(name, title)
+	_slot_grids[name] = _scroll_grid(box)
+	back_buttons[name] = _button(box, "MENU_BACK", show_page.bind("main"))
+
+
+func _refresh_slots() -> void:
+	if not _slot_grids.has(page):
+		return
+	var grid: GridContainer = _slot_grids[page]
+	# aufgeräumt wird erst später: ein knopf kann gerade selbst gedrückt worden sein
+	for child in grid.get_children():
+		grid.remove_child(child)
+		child.queue_free()
+	slot_buttons = {}
+	var slots: Array[String] = ["quick"]
+	for i in range(1, SaveGame.MANUAL_SLOTS + 1):
+		slots.append("slot%d" % i)
+	if page == "load":
+		for i in range(1, SaveGame.AUTO_SLOTS + 1):
+			slots.append("auto%d" % i)
+	for slot in slots:
+		var info := SaveGame.describe(save_folder, slot)
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(520, 40)
+		button.text = tr("SLOT_EMPTY") if info.is_empty() else _describe(info)
+		button.disabled = page == "load" and info.is_empty()
+		var request := save_requested if page == "save" else load_requested
+		button.pressed.connect(func() -> void: request.emit(slot))
+		slot_buttons[slot] = button
+		_row(grid, _slot_name(slot), button)
+
+
+func _slot_name(slot: String) -> String:
+	if slot == "quick":
+		return tr("SLOT_QUICK")
+	if slot.begins_with("auto"):
+		return tr("SLOT_AUTO").format({"n": slot.trim_prefix("auto")})
+	return tr("SLOT_MANUAL").format({"n": slot.trim_prefix("slot")})
+
+
+func _describe(info: Dictionary) -> String:
+	var calendar := GameClock.load_default()
+	var clock := GameClock.new(calendar.data)
+	clock.total_minutes = info.clock
+	return tr("SLOT_INFO").format({"season": tr("SEASON_" + clock.season_id()), "day": clock.day_of_season(), "year": clock.year(), "time": "%02d:%02d" % [clock.hour(), clock.minute()], "money": info.money})
 
 
 func _add_control(grid: GridContainer, name: String, text: String, control: Control) -> void:

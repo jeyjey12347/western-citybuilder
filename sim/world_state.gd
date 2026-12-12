@@ -8,6 +8,7 @@ const Inventory = preload("res://sim/inventory.gd")
 const Storage = preload("res://sim/storage.gd")
 const Site = preload("res://sim/site.gd")
 const Placement = preload("res://sim/placement.gd")
+const Needs = preload("res://sim/needs.gd")
 
 const STONES_PER_ROCK := 10
 const REGROW_DAYS := 30
@@ -17,6 +18,7 @@ const WAGON_KG := 1000.0
 var catalog: Catalog
 var inventory: Inventory
 var wagon_storage: Storage
+var needs := Needs.new()
 var wagon_position := Vector2.ZERO
 var wagon_yaw := 0.0
 var money := 120
@@ -359,7 +361,7 @@ func to_dict() -> Dictionary:
 		"money": money, "tools": tools.duplicate(), "day": day, "next_id": next_id,
 		"inventory": inventory.to_dict(), "wagon": wagon_storage.to_dict(),
 		"wagon_x": wagon_position.x, "wagon_z": wagon_position.y, "wagon_yaw": wagon_yaw,
-		"felled": _string_keys(felled), "rock_taken": _string_keys(rock_taken),
+		"needs": needs.to_dict(), "felled": _string_keys(felled), "rock_taken": _string_keys(rock_taken),
 		"items": _string_keys(items.duplicate(true)), "sites": site_list, "progress": progress.duplicate(),
 	}
 
@@ -374,6 +376,7 @@ func from_dict(data: Dictionary) -> void:
 	wagon_storage.from_dict(data.wagon)
 	wagon_position = Vector2(data.wagon_x, data.wagon_z)
 	wagon_yaw = float(data.wagon_yaw)
+	needs.from_dict(data.needs)
 	felled = {}
 	for key: String in data.felled:
 		felled[int(key)] = int(data.felled[key])
