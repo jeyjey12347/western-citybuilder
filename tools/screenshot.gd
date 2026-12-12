@@ -44,6 +44,11 @@ func _run() -> void:
 	await _shot("04_abend")
 	_at(23.0)
 	await _shot("05_nacht")
+	_main.player.yaw = atan2(-_main.sky.moon_direction.x, -_main.sky.moon_direction.z)
+	_main.player.pitch = asin(_main.sky.moon_direction.y) - 0.15
+	await _shot("05b_mond")
+	_main.player.yaw = -PI / 2.0
+	_main.player.pitch = 0.0
 	_at(13.0)
 	_main.perf.visible = true
 	_main.player.stamina.value = 40.0

@@ -7,7 +7,6 @@ const DEFAULTS := {
 	"move_left": "key:65",
 	"move_right": "key:68",
 	"jog": "key:4194325",
-	"sprint": "key:81",
 	"jump": "key:32",
 	"crouch": "key:4194326",
 	"perf_overlay": "key:4194334",

@@ -28,12 +28,12 @@ func test_saved_values_come_back() -> void:
 	s.fullscreen = false
 	s.ui_scale = 1.25
 	s.invert_y = true
-	s.bindings.rebind("sprint", "key:%d" % KEY_F)
+	s.bindings.rebind("jog", "key:%d" % KEY_F)
 	eq(s.save_to(PATH), OK, "speichern")
 	var t := Settings.new()
 	t.load_from(PATH)
 	eq([t.resolution, t.fps_limit, t.fullscreen, t.ui_scale, t.invert_y], [Vector2i(2560, 1440), 0, false, 1.25, true], "werte")
-	eq(t.bindings.get_code("sprint"), "key:%d" % KEY_F, "taste")
+	eq(t.bindings.get_code("jog"), "key:%d" % KEY_F, "taste")
 
 
 func test_missing_file_keeps_defaults() -> void:

@@ -8,6 +8,7 @@
 	},
 	"stamina_max": 100.0,
 	"recover_threshold": 25.0,
+	"double_tap_seconds": 0.35,
 	"jump_velocity": 4.2,
 	"eye_height": 1.7,
 	"crouch_eye_height": 1.0

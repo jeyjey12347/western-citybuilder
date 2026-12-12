@@ -4,7 +4,7 @@ const Player = preload("res://player/player.gd")
 const Movement = preload("res://sim/movement_config.gd")
 const Bindings = preload("res://core/input_bindings.gd")
 
-const ACTIONS := ["move_forward", "move_back", "move_left", "move_right", "jog", "sprint", "jump", "crouch"]
+const ACTIONS := ["move_forward", "move_back", "move_left", "move_right", "jog", "jump", "crouch"]
 
 
 func _setup() -> Array:
@@ -33,6 +33,24 @@ func _frames(count: int) -> void:
 		await tree.physics_frame
 
 
+func _double_tap_jog() -> void:
+	Input.action_press("jog")
+	await _frames(5)
+	Input.action_release("jog")
+	await _frames(5)
+	Input.action_press("jog")
+
+
+func test_holding_shift_once_jogs() -> void:
+	var s: Array = await _setup()
+	var player: Player = s[1]
+	Input.action_press("move_forward")
+	Input.action_press("jog")
+	await _frames(60)
+	eq(player.gait, "joggen", "gangart")
+	_done(s[0])
+
+
 func _done(root: Node3D) -> void:
 	for action: String in ACTIONS:
 		Input.action_release(action)
@@ -54,7 +72,7 @@ func test_sprint_is_faster_and_costs_stamina() -> void:
 	var s: Array = await _setup()
 	var player: Player = s[1]
 	Input.action_press("move_forward")
-	Input.action_press("sprint")
+	await _double_tap_jog()
 	await _frames(120)
 	near(player.get_real_velocity().length(), 6.0, 0.2, "tempo")
 	eq(player.gait, "sprinten", "gangart")
@@ -67,7 +85,7 @@ func test_exhausted_player_walks() -> void:
 	var player: Player = s[1]
 	player.stamina.value = 0.5
 	Input.action_press("move_forward")
-	Input.action_press("sprint")
+	await _double_tap_jog()
 	await _frames(60)
 	eq(player.gait, "gehen", "gangart")
 	near(player.get_real_velocity().length(), 1.4, 0.15, "tempo")

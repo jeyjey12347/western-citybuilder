@@ -7,16 +7,16 @@ func test_defaults_match_design() -> void:
 	var b := Bindings.new()
 	eq(b.get_code("move_forward"), "key:%d" % KEY_W, "vor")
 	eq(b.get_code("jog"), "key:%d" % KEY_SHIFT, "joggen")
-	eq(b.get_code("sprint"), "key:%d" % KEY_Q, "sprinten")
+	ok(not "sprint" in b.actions(), "sprinten hat keine eigene taste mehr")
 	eq(b.get_code("jump"), "key:%d" % KEY_SPACE, "springen")
 	eq(b.get_code("crouch"), "key:%d" % KEY_CTRL, "ducken")
 
 
 func test_rebinding_to_used_key_swaps() -> void:
 	var b := Bindings.new()
-	b.rebind("sprint", "key:%d" % KEY_W)
-	eq(b.get_code("sprint"), "key:%d" % KEY_W, "sprinten neu")
-	eq(b.get_code("move_forward"), "key:%d" % KEY_Q, "vor getauscht")
+	b.rebind("jog", "key:%d" % KEY_W)
+	eq(b.get_code("jog"), "key:%d" % KEY_W, "joggen neu")
+	eq(b.get_code("move_forward"), "key:%d" % KEY_SHIFT, "vor getauscht")
 
 
 func test_apply_fills_input_map() -> void:
@@ -31,9 +31,9 @@ func test_apply_fills_input_map() -> void:
 
 func test_import_ignores_garbage() -> void:
 	var b := Bindings.new()
-	b.import_codes({"jump": "unsinn", "gibt_es_nicht": "key:65", "sprint": "key:%d" % KEY_F, "jog": 7})
+	b.import_codes({"jump": "unsinn", "gibt_es_nicht": "key:65", "crouch": "key:%d" % KEY_F, "jog": 7})
 	eq(b.get_code("jump"), "key:%d" % KEY_SPACE, "unsinn ignoriert")
-	eq(b.get_code("sprint"), "key:%d" % KEY_F, "gültiges übernommen")
+	eq(b.get_code("crouch"), "key:%d" % KEY_F, "gültiges übernommen")
 	eq(b.get_code("jog"), "key:%d" % KEY_SHIFT, "falscher typ ignoriert")
 
 

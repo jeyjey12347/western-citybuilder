@@ -32,7 +32,8 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | taste | wirkung |
 |---|---|
 | w a s d, maus | laufen, umsehen |
-| umschalt / q (halten) | joggen / sprinten |
+| umschalt halten | joggen |
+| umschalt zweimal drücken und halten | sprinten |
 | leertaste / strg | springen / ducken |
 | esc | pause, einstellungen, tasten |
 | f3 | leistungsanzeige |
@@ -42,7 +43,7 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 
 bitte ausprobieren und mir zu jedem punkt kurz sagen, wie es sich anfühlt. das kann ich selbst nicht prüfen.
 
-1. **laufen:** gehen, joggen, sprinten. sind die tempos angenehm? reicht die ausdauer (sprint 20 sekunden, joggen gut 3 minuten)?
+1. **laufen:** gehen, joggen (`umschalt` halten), sprinten (zweimal `umschalt`). sind die tempos angenehm? reicht die ausdauer (sprint 20 sekunden, joggen gut 3 minuten)?
 2. **maus:** ist die empfindlichkeit gut? stört etwas beim umsehen oder springen?
 3. **gelände:** durch den bach laufen, die hänge hoch, um die bäume herum. bleibst du irgendwo hängen?
 4. **tag und nacht:** `t` halten und einen tag durchlaufen lassen. ist die nacht zu dunkel oder zu hell?

@@ -589,7 +589,7 @@ freie kamera (schieben, drehen, zoomen), pausierbar. bauen, abreissen, aufträge
 | aktion | taste |
 |---|---|
 | laufen | w a s d |
-| joggen / sprinten (halten) | umschalt / q |
+| joggen (halten) / sprinten (zweimal drücken, halten) | umschalt |
 | springen / ducken | leertaste / strg |
 | benutzen, reden | e |
 | werkzeug benutzen | linke maustaste |

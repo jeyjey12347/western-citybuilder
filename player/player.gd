@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## spielerfigur in ego-perspektive. der körper dreht sich nie, nur blick (yaw/pitch).
 
 const Stamina = preload("res://sim/stamina.gd")
+const ShiftGait = preload("res://sim/shift_gait.gd")
 
 const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.2
@@ -25,11 +26,13 @@ var _config: Dictionary
 var _capsule := CapsuleShape3D.new()
 var _collider := CollisionShape3D.new()
 var _crouching := false
+var _shift: ShiftGait
 
 
 func setup(config: Dictionary) -> void:
 	_config = config
 	stamina = Stamina.new(config)
+	_shift = ShiftGait.new(config.double_tap_seconds)
 	eye_height = config.eye_height
 	_capsule.radius = RADIUS
 	_set_height(STAND_HEIGHT)
@@ -81,13 +84,9 @@ func _physics_process(delta: float) -> void:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	_update_crouch(delta, input_enabled and Input.is_action_pressed("crouch"))
 
-	var wanted := "gehen"
+	var wanted := _shift.tick(delta, input_enabled and Input.is_action_pressed("jog"))
 	if _crouching:
 		wanted = "ducken"
-	elif input_enabled and Input.is_action_pressed("sprint"):
-		wanted = "sprinten"
-	elif input_enabled and Input.is_action_pressed("jog"):
-		wanted = "joggen"
 	gait = stamina.tick(delta, wanted, input.length() > 0.1)
 
 	var target := Basis(Vector3.UP, yaw) * Vector3(input.x, 0.0, input.y) * float(_config.gaits[gait].speed)

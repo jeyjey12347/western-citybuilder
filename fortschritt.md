@@ -2,8 +2,9 @@
 
 ## stand (12.12.2026)
 - design und roadmap freigegeben.
-- **phase 1 ist gebaut (1.1–1.5) und wartet auf die spielprobe des auftraggebers** (anleitung in `README.md`).
-- 70 automatische tests laufen ohne fenster (`tools/test.sh`). bildschirmfotos wurden mit software-grafik kontrolliert (`tools/screenshot.gd`).
+- phase 1 ist gebaut und **abgenommen**. rückmeldung: gelände und einstellungen passen; bis 1400 fps ohne grenze (leere testkarte); gewünscht und umgesetzt: sprinten mit zweimal `umschalt` statt `q`, sichtbarer mond.
+- **phase 2 läuft.**
+- 80 automatische tests laufen ohne fenster (`tools/test.sh`). bildschirmfotos wurden mit software-grafik kontrolliert (`tools/screenshot.gd`).
 
 ## noch nicht geprüft (braucht den zielrechner)
 spielgefühl, maus, fps auf der rx 6750 xt, fsr, vollbild und auflösungswechsel unter wayland, deutsche tastatur.
@@ -16,8 +17,7 @@ spielgefühl, maus, fps auf der rx 6750 xt, fsr, vollbild und auflösungswechsel
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu phase 1 einarbeiten.
-2. erst danach: detailplan und phase 2 (ressourcen, inventar, erste hütte stamm für stamm, speichern).
+1. phase 2 nach `docs/superpowers/plans/` umsetzen.
 
 ## für eine neue sitzung
 - lies: diese datei, `design.md`, `roadmap.md`, `docs/superpowers/plans/`.

@@ -8,6 +8,7 @@ const SCHEMA := {
 	"stamina_max": TYPE_FLOAT,
 	"recover_threshold": TYPE_FLOAT,
 	"jump_velocity": TYPE_FLOAT,
+	"double_tap_seconds": TYPE_FLOAT,
 	"eye_height": TYPE_FLOAT,
 	"crouch_eye_height": TYPE_FLOAT,
 }
