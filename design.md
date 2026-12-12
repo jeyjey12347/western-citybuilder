@@ -598,7 +598,7 @@ automatisch bei jedem tageswechsel (3 rotierend) und 10 eigene plätze. jede dat
 schritte je untergrund, werkzeuge, tiere, wetter, stadtgeräusche nach einwohnerzahl, ruhige musik nach lage. regler getrennt. nur freie quellen (cc0), dokumentiert in `assets.md`.
 
 ### 16.7 einstellungen
-grafik (auflösung 720p bis 4k, fenster oder vollbild, interne renderauflösung, grösse der anzeigen, schatten, sichtweite, fps-grenze), ton, steuerung, tageslänge, schwierigkeit (entspannt, normal, hart), sprache (deutsch; texte von anfang an in übersetzungsdateien).
+grafik (auflösung 720p bis 4k, fenster oder vollbild, interne renderauflösung, grösse der anzeigen, schatten, sichtweite, fps-grenze 60, 75, 100, 120 oder unbegrenzt), ton, steuerung, tageslänge, schwierigkeit (entspannt, normal, hart), sprache (deutsch; texte von anfang an in übersetzungsdateien).
 
 ---
 
@@ -610,7 +610,7 @@ godot 4, neueste stabile version beim start von phase 1, gdscript, forward+. zie
 **auflösungen: 720p bis 4k** (1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160), fenster oder vollbild.
 - anzeigen und menüs wachsen mit der auflösung; die grösse ist zusätzlich von 75 bis 150 % einstellbar. schrift muss bei 720p lesbar bleiben.
 - die 3d-darstellung kann intern kleiner rechnen (50–100 %) und wird mit fsr hochskaliert.
-- ziel: 60 fps bis 1440p in voller auflösung; bei 4k notfalls mit hochskalierung. das ist noch nicht gemessen.
+- ziel: 120 fps bis 1440p; bei 4k nur mit hochskalierung, und auch dann ist 120 unsicher. das ist noch nicht gemessen.
 
 ### 17.2 aufbau
 ```
@@ -645,7 +645,7 @@ assets/      modelle, töne (+ assets.md)
 | nachbarn, ereignisse | markt, zeit, bewohner |
 | speichern | jedes modul liefert und liest seinen eigenen zustand |
 
-### 17.4 leistung (ziel 60 fps = 16,6 ms je bild)
+### 17.4 leistung (ziel 120 fps = 8,3 ms je bild)
 
 | stufe | abstand | höchstens | simulation |
 |---|---|---|---|
@@ -653,8 +653,11 @@ assets/      modelle, töne (+ assets.md)
 | mittel | 60–200 m | 120 figuren | einfache bewegung, 10 mal je sekunde |
 | fern | rest | unbegrenzt | keine figur, nur daten, gestaffelt berechnet |
 
-- budget simulation: höchstens 3 ms je bild im mittel.
-- **lasttest in phase 3:** 500 bewohner; ich messe die logik ohne grafik, du die fps auf deinem pc.
+- **fps-grenze wählbar:** 60, 75, 100, 120 oder unbegrenzt.
+- budget simulation: höchstens 1,5 ms je bild im mittel, wenn möglich in einem eigenen thread.
+- bewegungen werden zwischen den rechenschritten geglättet, damit 120 fps auch flüssig aussehen.
+- reicht die leistung nicht, senken die grafikstufen zuerst schatten, sichtweite und die zahl der voll animierten figuren.
+- **lasttest in phase 3:** 500 bewohner; ich messe die logik ohne grafik, du die fps auf deinem pc (ziel 120).
 - gleiche modelle werden gebündelt gezeichnet.
 - fertige gebäude werden aus ihren einzelteilen zu wenigen modellen zusammengefasst, sonst wären es zehntausende objekte.
 

@@ -18,9 +18,9 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | 1.2 | ego-steuerung: gehen, joggen, sprinten, springen, ducken, umsehen, ausdauerbalken | gefühl der steuerung, mausempfindlichkeit |
 | 1.3 | testkarte 300 × 300 m mit gelände, bach, bäumen (platzhalter) | orientierung, grössenverhältnisse |
 | 1.4 | uhr, tag und nacht | lichtstimmung, tageslänge |
-| 1.5 | pausemenü, einstellungen mit auflösungen 720p bis 4k, tasten frei belegen, leistungsanzeige (f3) | tasten und auflösung ändern, neustart, lesbarkeit und fps |
+| 1.5 | pausemenü, einstellungen mit auflösungen 720p bis 4k, fps-grenze (60, 75, 100, 120, unbegrenzt), tasten frei belegen, leistungsanzeige (f3) | tasten, auflösung und fps-grenze ändern, neustart, lesbarkeit |
 
-**abnahme:** du läufst durch die testkarte, ein tag vergeht, stabil 60 fps.
+**abnahme:** du läufst durch die testkarte, ein tag vergeht, stabil 120 fps.
 
 ## phase 2 – sammeln und bauen
 | schritt | inhalt | du testest |
