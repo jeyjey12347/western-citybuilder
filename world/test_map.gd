@@ -2,13 +2,22 @@ extends Node3D
 ## testkarte für phase 1. alle formen sind platzhalter.
 
 const Terrain = preload("res://world/terrain.gd")
+const Shapes = preload("res://world/shapes.gd")
 
 const TREE_TARGET := 600
+const ROCK_TARGET := 70
 const SPAWN_X := -6.0
 const SPAWN_Z := 10.0
 
 var terrain := Terrain.new()
 var tree_positions: Array[Vector3] = []
+var rock_positions: Array[Vector3] = []
+
+var _tree_scales: Array[float] = []
+var _tree_meshes: Array[MultiMesh] = []
+var _tree_bodies: Array[StaticBody3D] = []
+var _stumps: Array[MeshInstance3D] = []
+var _rock_nodes: Array[StaticBody3D] = []
 
 
 func spawn_point() -> Vector3:
@@ -26,7 +35,7 @@ func build() -> void:
 	_build_reeds()
 	_build_walls()
 	_build_trees()
-	_build_wagon(Vector2(SPAWN_X + 3.0, SPAWN_Z + 6.0))
+	_build_rocks()
 	_build_post(Vector2(SPAWN_X + 4.0, SPAWN_Z - 3.0))
 
 
@@ -146,7 +155,6 @@ func _build_trees() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = Terrain.SEED
 	var spawn := Vector2(SPAWN_X, SPAWN_Z)
-	var scales: Array[float] = []
 	var attempts := 0
 	while tree_positions.size() < TREE_TARGET and attempts < TREE_TARGET * 20:
 		attempts += 1
@@ -158,7 +166,7 @@ func _build_trees() -> void:
 		if absf(x) < 65.0 and random.randf() < 0.75:
 			continue
 		tree_positions.append(Vector3(x, terrain.height_at(x, z) - 0.1, z))
-		scales.append(random.randf_range(0.75, 1.35))
+		_tree_scales.append(random.randf_range(0.75, 1.35))
 
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.18
@@ -166,67 +174,98 @@ func _build_trees() -> void:
 	trunk.height = 3.0
 	trunk.radial_segments = 6
 	trunk.rings = 1
-	trunk.material = _flat(Color(0.35, 0.24, 0.15))
+	trunk.material = Shapes.flat(Color(0.35, 0.24, 0.15))
 	var crown := CylinderMesh.new()
 	crown.top_radius = 0.0
 	crown.bottom_radius = 1.7
 	crown.height = 5.0
 	crown.radial_segments = 7
 	crown.rings = 1
-	crown.material = _flat(Color(0.17, 0.32, 0.2))
-	_add_multimesh(trunk, scales, 1.5)
-	_add_multimesh(crown, scales, 4.8)
+	crown.material = Shapes.flat(Color(0.17, 0.32, 0.2))
+	_tree_meshes = [_add_multimesh(trunk, 1.5), _add_multimesh(crown, 4.8)]
 
 	var trunk_shape := CylinderShape3D.new()
 	trunk_shape.radius = 0.3
 	trunk_shape.height = 4.0
-	var body := StaticBody3D.new()
-	add_child(body)
-	for p in tree_positions:
+	for i in tree_positions.size():
+		var body := Shapes.body(self, Shapes.WORLD, {"kind": "tree", "id": i})
+		body.position = tree_positions[i]
 		var collider := CollisionShape3D.new()
 		collider.shape = trunk_shape
-		collider.position = p + Vector3(0.0, 2.0, 0.0)
+		collider.position.y = 2.0
 		body.add_child(collider)
+		_tree_bodies.append(body)
+		var stump := Shapes.cylinder(self, 0.3, 0.45, tree_positions[i] + Vector3(0.0, 0.2, 0.0), Color(0.45, 0.32, 0.2))
+		stump.visible = false
+		_stumps.append(stump)
 
 
-func _add_multimesh(mesh: Mesh, scales: Array[float], lift: float) -> void:
+func _add_multimesh(mesh: Mesh, lift: float) -> MultiMesh:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = mesh
 	multimesh.instance_count = tree_positions.size()
-	for i in tree_positions.size():
-		var size := scales[i]
-		var basis := Basis().scaled(Vector3(size, size, size))
-		multimesh.set_instance_transform(i, Transform3D(basis, tree_positions[i] + Vector3(0.0, lift * size, 0.0)))
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multimesh
-	# bewegt sich nie
 	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	instance.set_meta("lift", lift)
+	multimesh.set_meta("lift", lift)
 	add_child(instance)
+	for i in tree_positions.size():
+		multimesh.set_instance_transform(i, _tree_transform(i, lift))
+	return multimesh
 
 
-func _build_wagon(at: Vector2) -> void:
-	var base := Vector3(at.x, terrain.height_at(at.x, at.y), at.y)
-	_add_box(Vector3(3.4, 0.6, 1.6), base + Vector3(0.0, 0.95, 0.0), Color(0.45, 0.3, 0.17))
-	var cover := CylinderMesh.new()
-	cover.top_radius = 0.85
-	cover.bottom_radius = 0.85
-	cover.height = 2.8
-	cover.radial_segments = 12
-	var cover_node := _add_mesh(cover, _flat(Color(0.88, 0.85, 0.75)), base + Vector3(0.0, 1.55, 0.0))
-	cover_node.rotation.z = PI / 2.0
-	for x: float in [-1.2, 1.2]:
-		for z: float in [-0.9, 0.9]:
-			var wheel := CylinderMesh.new()
-			wheel.top_radius = 0.6
-			wheel.bottom_radius = 0.6
-			wheel.height = 0.12
-			wheel.radial_segments = 12
-			var node := _add_mesh(wheel, _flat(Color(0.25, 0.17, 0.1)), base + Vector3(x, 0.6, z))
-			node.rotation.x = PI / 2.0
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(3.6, 2.4, 2.0)
-	_add_body(shape, base + Vector3(0.0, 1.2, 0.0))
+func _tree_transform(i: int, lift: float) -> Transform3D:
+	var size := _tree_scales[i]
+	return Transform3D(Basis().scaled(Vector3(size, size, size)), tree_positions[i] + Vector3(0.0, lift * size, 0.0))
+
+
+func tree_visible(id: int) -> bool:
+	return not _stumps[id].visible
+
+
+func set_tree_visible(id: int, standing: bool) -> void:
+	_stumps[id].visible = not standing
+	for multimesh in _tree_meshes:
+		var lift: float = multimesh.get_meta("lift")
+		var hidden := Transform3D(Basis().scaled(Vector3.ZERO), tree_positions[id])
+		multimesh.set_instance_transform(id, _tree_transform(id, lift) if standing else hidden)
+	_tree_bodies[id].collision_layer = Shapes.WORLD if standing else 0
+
+
+func _build_rocks() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = Terrain.SEED + 2
+	var spawn := Vector2(SPAWN_X, SPAWN_Z)
+	var attempts := 0
+	while rock_positions.size() < ROCK_TARGET and attempts < ROCK_TARGET * 30:
+		attempts += 1
+		var x := random.randf_range(-130.0, 130.0)
+		var z := random.randf_range(-140.0, 140.0)
+		# die ersten paar liegen nah am start, damit man sie findet
+		if rock_positions.size() < 6:
+			x = SPAWN_X - random.randf_range(8.0, 30.0)
+			z = SPAWN_Z + random.randf_range(-30.0, 30.0)
+		var at := Vector2(x, z)
+		if absf(x - Terrain.creek_x(z)) < 6.0 or at.distance_to(spawn) < 10.0:
+			continue
+		if tree_positions.any(func(p: Vector3) -> bool: return Vector2(p.x, p.z).distance_to(at) < 3.0):
+			continue
+		rock_positions.append(Vector3(x, terrain.height_at(x, z), z))
+	for i in rock_positions.size():
+		var body := Shapes.body(self, Shapes.WORLD, {"kind": "rock", "id": i})
+		body.position = rock_positions[i]
+		body.rotation.y = random.randf_range(0.0, TAU)
+		Shapes.box(body, Vector3(1.3, 0.8, 1.0), Vector3(0.0, 0.3, 0.0), Color(0.5, 0.49, 0.47), 8.0)
+		Shapes.box(body, Vector3(0.7, 0.6, 0.8), Vector3(0.6, 0.2, 0.25), Color(0.56, 0.55, 0.52), -12.0)
+		Shapes.collider(body, Vector3(1.6, 0.9, 1.1), Vector3(0.15, 0.35, 0.05))
+		_rock_nodes.append(body)
+
+
+func set_rock_visible(id: int, there: bool) -> void:
+	_rock_nodes[id].visible = there
+	_rock_nodes[id].collision_layer = Shapes.WORLD if there else 0
 
 
 ## messpfosten: fünf abschnitte zu je 0,5 m.

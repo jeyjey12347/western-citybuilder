@@ -33,6 +33,8 @@ var progress := {}
 var next_id := 1
 var height_at: Callable
 var water_at: Callable
+## fn(aktion) -> tastenname, für hinweise im spiel
+var bindings_label: Callable
 
 
 func _init(game_catalog: RefCounted) -> void:

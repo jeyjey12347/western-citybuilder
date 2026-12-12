@@ -39,6 +39,11 @@ func _day_index() -> int:
 	return _whole_minutes() / 1440
 
 
+## tage seit dem start, der erste tag ist 0.
+func day_index() -> int:
+	return _day_index()
+
+
 func hour() -> int:
 	return (_whole_minutes() % 1440) / 60
 

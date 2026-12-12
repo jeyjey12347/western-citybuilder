@@ -20,6 +20,12 @@ var spawn := Vector3.ZERO
 var input_enabled := true
 var mouse_sensitivity := 1.0
 var invert_y := false
+## schwere last auf der schulter: nur gehen, halbes tempo
+var carrying_heavy := false
+## wird von der interaktion gesetzt, solange gearbeitet wird
+var working := false
+## bremst z. b. bei müdigkeit
+var speed_factor := 1.0
 var camera: Camera3D
 
 var _config: Dictionary
@@ -87,9 +93,15 @@ func _physics_process(delta: float) -> void:
 	var wanted := _shift.tick(delta, input_enabled and Input.is_action_pressed("jog"))
 	if _crouching:
 		wanted = "ducken"
-	gait = stamina.tick(delta, wanted, input.length() > 0.1)
+	if carrying_heavy:
+		wanted = "gehen"
+	if working and input.length() <= 0.1:
+		gait = stamina.tick(delta, "arbeiten", true)
+	else:
+		gait = stamina.tick(delta, wanted, input.length() > 0.1)
 
-	var target := Basis(Vector3.UP, yaw) * Vector3(input.x, 0.0, input.y) * float(_config.gaits[gait].speed)
+	var speed := float(_config.gaits[gait].speed) * speed_factor * (0.5 if carrying_heavy else 1.0)
+	var target := Basis(Vector3.UP, yaw) * Vector3(input.x, 0.0, input.y) * speed
 	var acceleration := GROUND_ACCELERATION if is_on_floor() else AIR_ACCELERATION
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, acceleration * delta)
 	velocity.x = horizontal.x
@@ -97,7 +109,7 @@ func _physics_process(delta: float) -> void:
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	elif input_enabled and not _crouching and Input.is_action_just_pressed("jump"):
+	elif input_enabled and not _crouching and not carrying_heavy and Input.is_action_just_pressed("jump"):
 		velocity.y = _config.jump_velocity
 
 	move_and_slide()

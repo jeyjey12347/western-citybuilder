@@ -2,6 +2,7 @@ extends CanvasLayer
 ## pause mit einstellungen und tastenbelegung. läuft weiter, während das spiel steht.
 
 signal settings_changed
+signal opened
 
 const Settings = preload("res://core/settings.gd")
 const Bindings = preload("res://core/input_bindings.gd")
@@ -46,6 +47,7 @@ func setup(settings: Settings) -> void:
 
 
 func open() -> void:
+	opened.emit()
 	is_open = true
 	_root.visible = true
 	get_tree().paused = true
