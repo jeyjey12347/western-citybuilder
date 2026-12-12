@@ -257,6 +257,7 @@ func _build_settings() -> void:
 	_add_control(grid, "resolution", "SET_RESOLUTION", resolution)
 	_add_check(grid, "fullscreen", "SET_FULLSCREEN")
 	_add_slider(grid, "render_scale", "SET_RENDER_SCALE", 0.05)
+	_add_slider(grid, "view_distance", "SET_VIEW_DISTANCE", 0.25)
 
 	var fps := OptionButton.new()
 	for limit in Settings.FPS_LIMITS:
@@ -392,7 +393,7 @@ func _show_value(name: String) -> void:
 
 
 func _format_value(name: String, value: float) -> String:
-	if name == "render_scale" or name == "ui_scale":
+	if name == "render_scale" or name == "ui_scale" or name == "view_distance":
 		return "%d %%" % roundi(value * 100.0)
 	if name == "mouse_sensitivity":
 		return "%.2f" % value

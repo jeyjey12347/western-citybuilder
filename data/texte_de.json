@@ -16,6 +16,7 @@
 	"SET_RESOLUTION": "Auflösung",
 	"SET_FULLSCREEN": "Vollbild",
 	"SET_RENDER_SCALE": "Interne Renderauflösung",
+	"SET_VIEW_DISTANCE": "Sichtweite",
 	"SET_FPS_LIMIT": "FPS-Grenze",
 	"SET_UNLIMITED": "Unbegrenzt",
 	"SET_VSYNC": "VSync",

@@ -22,6 +22,8 @@ const COATS := [Color(0.55, 0.24, 0.18), Color(0.22, 0.34, 0.5), Color(0.34, 0.4
 
 var people: Population
 var height_at: Callable
+## sichtweite aus den einstellungen
+var range_factor := 1.0
 var near_count := 0
 var mid_count := 0
 ## wie viele gerade sichtbar etwas tragen
@@ -98,7 +100,7 @@ func _sort(eye: Vector2) -> void:
 	var mid := []
 	for r: RefCounted in people.residents.values():
 		var gap: float = eye.distance_squared_to(r.position)
-		if gap > MID_RANGE * MID_RANGE or indoors(r):
+		if gap > pow(MID_RANGE * range_factor, 2.0) or indoors(r):
 			continue
 		(near if gap <= NEAR_RANGE * NEAR_RANGE else mid).append([gap, r])
 	var closest := func(a: Array, b: Array) -> bool: return a[0] < b[0]

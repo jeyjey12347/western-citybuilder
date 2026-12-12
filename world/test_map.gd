@@ -178,22 +178,12 @@ func _build_reeds() -> void:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := Terrain.creek_x(z) + side * random.randf_range(3.2, 4.8)
 		places.append(_plant(random, x, z, 1.2, 2.3))
-	plants.scatter(Models.mesh("grass_2"), places, 160.0, false, _tint(), [Color(0.45, 0.52, 0.2), Color(0.55, 0.55, 0.25), Color(0.36, 0.45, 0.18)])
+	plants.scatter(Models.mesh("grass_2"), places, 160.0, false, [Color(0.45, 0.52, 0.2), Color(0.55, 0.55, 0.25), Color(0.36, 0.45, 0.18)])
 
 
 func _plant(random: RandomNumberGenerator, x: float, z: float, smallest: float, largest: float) -> Transform3D:
 	var size := random.randf_range(smallest, largest)
 	return Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(size, size, size)), Vector3(x, terrain.height_at(x, z), z))
-
-
-## ein material, das die farbe je pflanze übernimmt.
-func _tint() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = 1.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
 
 
 ## gras in büscheln, blumen auf den wiesen, büsche am bach und im wald.
@@ -211,7 +201,7 @@ func _build_cover() -> void:
 		total += 1
 	var shades := [Color(0.4, 0.5, 0.2), Color(0.55, 0.55, 0.26), Color(0.66, 0.6, 0.32), Color(0.34, 0.46, 0.19)]
 	for kind in 2:
-		plants.scatter(Models.mesh(["grass_1", "grass_2"][kind]), grass[kind], 75.0, false, _tint(), shades)
+		plants.scatter(Models.mesh(["grass_1", "grass_2"][kind]), grass[kind], 75.0, false, shades)
 
 	var flowers := [[], [], []]
 	for patch in 110:
@@ -242,6 +232,10 @@ func _build_cover() -> void:
 		placed += 1
 	for kind in 3:
 		plants.scatter(Models.mesh("bush_%d" % (kind + 1)), bushes[kind], 220.0, true)
+
+
+func set_view_distance(factor: float) -> void:
+	plants.set_reach(factor)
 
 
 func clear_plants(owner_id: int, centre: Vector2, size: Vector2, yaw: float) -> void:

@@ -575,6 +575,10 @@ func _apply_settings() -> void:
 	player.invert_y = settings.invert_y
 	player.camera.fov = settings.fov
 	sky.sun.shadow_enabled = settings.shadows
+	# weitere schatten verteilen dieselbe schärfe auf mehr fläche, deshalb gedeckelt
+	sky.sun.directional_shadow_max_distance = 120.0 * clampf(settings.view_distance, 0.6, 2.5)
+	map.set_view_distance(settings.view_distance)
+	crowd.range_factor = settings.view_distance
 	hud.set_hint(settings.bindings.label("pause"), settings.bindings.label("perf_overlay"))
 
 

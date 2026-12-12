@@ -4,7 +4,10 @@
 - design und roadmap freigegeben.
 - phase 1 ist **abgenommen**. phase 2 ist gebaut, rückmeldungen eingearbeitet; der auftraggeber sagte danach "lass uns weitermachen".
 - phase 3 ist **abgenommen** ("passt alles habe alles getestet", fps-zahlen aus dem lasttest nicht genannt). plan: `docs/superpowers/plans/2026-12-12-phase-3.md`.
-- **grafik-schritt G1 (landschaft) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
+- grafik-schritt G1 (landschaft) ist **abgenommen** ("es ist gut so erstmal"). G2/G3 (wagen, häuser, lagerfeuer, figuren) sind auf später verschoben.
+- einstellung "Sichtweite" (50–400 %) gegen aufpoppen ergänzt.
+- **als nächstes: phase 4.**
+- plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
 - 194 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 3 kurz
@@ -20,7 +23,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf 
 - bewohner: keine arbeitsbewegung (sie stehen neben baum oder baustelle, bis das teil fertig ist), keine kollision (man geht durch sie durch, sie durcheinander), kein reiten, keine eigenen häuser, keine familien.
 - die 500 aus dem lasttest suchen keine wege (laufen gerade); die fps-messung enthält das also nicht.
 - figuren, wagen und gebäude sind platzhalter. kein ton, deshalb noch kein lautstärkeregler.
-- einstellungen "sichtweite" und "schwierigkeit" fehlen noch ("entspannt" ist in den regeln vorbereitet).
+- die einstellung "schwierigkeit" fehlt noch ("entspannt" ist in den regeln vorbereitet).
 - bauplatz: höchstens 0,6 m höhenunterschied statt 12°, solange es keine fundamente gibt.
 - schlafen geht bis 6 uhr (mindestens 6 stunden); die weckzeit ist noch nicht wählbar. kein "warten".
 - lagerfeuer wärmt nur, kochen fehlt. brunnen und bach wirken gleich.
@@ -30,8 +33,8 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf 
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zur landschaft (stil, fps) einarbeiten.
-2. erst nach dem ok: G2 figuren, planwagen, ochsen.
+1. phase 4 (produktion, lager, transport) planen und bauen, dann stopp.
+2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren).
 
 ## für eine neue sitzung
 - lies: diese datei, `design.md`, `roadmap.md`, `docs/superpowers/plans/`.

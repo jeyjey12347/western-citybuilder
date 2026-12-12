@@ -9,6 +9,7 @@ const FPS_LIMITS: Array[int] = [60, 75, 100, 120, 0]
 ## name -> [abschnitt, kleinster wert, grösster wert]
 const RANGES := {
 	"render_scale": ["grafik", 0.5, 1.0],
+	"view_distance": ["grafik", 0.5, 4.0],
 	"ui_scale": ["grafik", 0.75, 1.5],
 	"fov": ["grafik", 60.0, 100.0],
 	"mouse_sensitivity": ["steuerung", 0.2, 3.0],
@@ -24,6 +25,8 @@ const FLAGS := {
 var resolution := Vector2i(1920, 1080)
 var fullscreen := true
 var render_scale := 1.0
+## faktor auf die sichtweite von pflanzen, figuren und schatten
+var view_distance := 1.5
 var fps_limit := 120
 var vsync := false
 var shadows := true

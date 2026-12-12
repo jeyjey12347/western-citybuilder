@@ -54,7 +54,8 @@ erst den neuen stand holen: `git pull`, dann `./start.sh`.
 
 1. **umsehen:** vom start zum bach und in den wald laufen, abends und nachts noch einmal. gefällt dir der stil (bäume, felsen, gras, wasser, berge)? was stört?
 2. **bildrate:** `f3` drücken, grenze auf "unbegrenzt", vsync aus. wie viele fps hast du im tal, im wald und von oben (`tab`)? ziel: mindestens 120.
-3. **fällen und bauen:** verschwindet der richtige baum und bleibt ein stumpf? wächst in zelt und hütte kein gras?
+3. **sichtweite:** `esc` → einstellungen → "Sichtweite" (50 bis 400 %, standard 150 %). sie gilt für gras, blumen, büsche, schilf, figuren und schatten. pflanzen wachsen am rand weich heran. siehst du trotzdem noch etwas aufspringen? wie viele fps kostet 400 %?
+4. **fällen und bauen:** verschwindet der richtige baum und bleibt ein stumpf? wächst in zelt und hütte kein gras?
 
 noch platzhalter: figuren, planwagen, ochsen und gebäude. die kommen als nächste schritte.
 
