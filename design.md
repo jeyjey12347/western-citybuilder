@@ -605,7 +605,7 @@ grafik (auflösung 720p bis 4k, fenster oder vollbild, interne renderauflösung,
 ## 17. technik
 
 ### 17.1 rahmen
-godot 4, neueste stabile version beim start von phase 1, gdscript, forward+. zielrechner: cachyos, rx 6750 xt, 32 gb ram.
+godot 4, neueste stabile version beim start von phase 1, gdscript, forward+. zielrechner: cachyos, ryzen 7 5800xt (8 kerne), rx 6750 xt, 32 gb ram.
 
 **auflösungen: 720p bis 4k** (1280 × 720, 1920 × 1080, 2560 × 1440, 3840 × 2160), fenster oder vollbild.
 - anzeigen und menüs wachsen mit der auflösung; die grösse ist zusätzlich von 75 bis 150 % einstellbar. schrift muss bei 720p lesbar bleiben.
