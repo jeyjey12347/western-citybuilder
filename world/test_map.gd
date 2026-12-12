@@ -4,7 +4,7 @@ extends Node3D
 const Terrain = preload("res://world/terrain.gd")
 
 const TREE_TARGET := 600
-const SPAWN_X := -20.0
+const SPAWN_X := -6.0
 const SPAWN_Z := 10.0
 
 var terrain := Terrain.new()
@@ -23,10 +23,11 @@ func spawn_yaw() -> float:
 func build() -> void:
 	_build_ground()
 	_build_water()
+	_build_reeds()
 	_build_walls()
 	_build_trees()
-	_build_wagon(Vector2(SPAWN_X + 2.0, SPAWN_Z + 5.0))
-	_build_post(Vector2(SPAWN_X + 5.0, SPAWN_Z - 3.0))
+	_build_wagon(Vector2(SPAWN_X + 3.0, SPAWN_Z + 6.0))
+	_build_post(Vector2(SPAWN_X + 4.0, SPAWN_Z - 3.0))
 
 
 func _build_ground() -> void:
@@ -104,6 +105,34 @@ func _build_water() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.roughness = 0.15
 	_add_mesh(_array_mesh(vertices, normals, colors, indices), material, Vector3.ZERO)
+
+
+## schilf am ufer, damit man den bach schon von weitem sieht.
+func _build_reeds() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = Terrain.SEED + 1
+	var blade := CylinderMesh.new()
+	blade.top_radius = 0.0
+	blade.bottom_radius = 0.09
+	blade.height = 0.9
+	blade.radial_segments = 4
+	blade.rings = 1
+	blade.material = _flat(Color(0.36, 0.45, 0.17))
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = blade
+	multimesh.instance_count = 2400
+	for i in multimesh.instance_count:
+		var z := random.randf_range(-148.0, 148.0)
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := Terrain.creek_x(z) + side * random.randf_range(3.3, 5.2)
+		var size := random.randf_range(0.6, 1.3)
+		var at := Vector3(x, terrain.height_at(x, z) + 0.4 * size, z)
+		multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(size, size, size)), at))
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multimesh
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(instance)
 
 
 func _build_walls() -> void:

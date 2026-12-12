@@ -35,11 +35,22 @@ var day_length := 24
 var bindings := Bindings.new()
 
 
-func reset() -> void:
+## beim allerersten start: die grösste angebotene auflösung, die zum bildschirm passt (höchstens 1440p).
+static func first_run_resolution(screen: Vector2i) -> Vector2i:
+	if screen.x <= 0 or screen.y <= 0:
+		return Vector2i(1920, 1080)
+	var best := RESOLUTIONS[0]
+	for size in RESOLUTIONS:
+		if size.x <= screen.x and size.y <= screen.y and size.y <= 1440:
+			best = size
+	return best
+
+
+## setzt grafik, steuerung und spiel zurück; die tasten bleiben.
+func reset_values() -> void:
 	var fresh: RefCounted = get_script().new()
 	for name: String in ["resolution", "fps_limit"] + RANGES.keys() + FLAGS.keys():
 		set(name, fresh.get(name))
-	bindings.reset()
 
 
 func load_from(path: String = PATH) -> void:

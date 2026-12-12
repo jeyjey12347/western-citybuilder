@@ -15,6 +15,18 @@ const DEFAULTS := {
 	"pause": "key:4194305",
 }
 
+const GERMAN_NAMES := {
+	KEY_SHIFT: "umschalt",
+	KEY_SPACE: "leertaste",
+	KEY_CTRL: "strg",
+	KEY_ESCAPE: "esc",
+	KEY_ENTER: "eingabe",
+	KEY_UP: "pfeil oben",
+	KEY_DOWN: "pfeil unten",
+	KEY_LEFT: "pfeil links",
+	KEY_RIGHT: "pfeil rechts",
+}
+
 var _codes: Dictionary = DEFAULTS.duplicate()
 
 
@@ -29,10 +41,14 @@ func get_code(action: String) -> String:
 func rebind(action: String, code: String) -> void:
 	if not _codes.has(action) or _event_from_code(code) == null:
 		return
-	for other: String in _codes:
-		if other != action and _codes[other] == code:
-			_codes[other] = _codes[action]
-	_codes[action] = code
+	var wanted := _codes.duplicate()
+	for other: String in wanted:
+		if other != action and wanted[other] == code:
+			wanted[other] = _codes[action]
+	wanted[action] = code
+	# eine maustaste auf "pause" würde das menü unbedienbar machen
+	if not wanted.pause.begins_with("mouse:"):
+		_codes = wanted
 
 
 func reset() -> void:
@@ -63,6 +79,8 @@ func label(action: String) -> String:
 	if parts[0] == "mouse":
 		return "maustaste %d" % number
 	var key := number as Key
+	if GERMAN_NAMES.has(key):
+		return GERMAN_NAMES[key]
 	if DisplayServer.get_name() != "headless":
 		var local := DisplayServer.keyboard_get_label_from_physical(key)
 		if local != KEY_NONE:

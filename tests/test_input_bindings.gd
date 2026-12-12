@@ -49,3 +49,18 @@ func test_code_from_event() -> void:
 	key.pressed = true
 	eq(Bindings.code_from_event(key), "key:%d" % KEY_F, "taste")
 	eq(Bindings.code_from_event(InputEventMouseMotion.new()), "", "mausbewegung zählt nicht")
+
+
+func test_labels_are_german() -> void:
+	var b := Bindings.new()
+	eq([b.label("jog"), b.label("jump"), b.label("crouch"), b.label("pause")], ["umschalt", "leertaste", "strg", "esc"], "beschriftung")
+
+
+func test_pause_never_lands_on_a_mouse_button() -> void:
+	var b := Bindings.new()
+	b.rebind("pause", "mouse:%d" % MOUSE_BUTTON_LEFT)
+	eq(b.get_code("pause"), "key:%d" % KEY_ESCAPE, "direkt")
+	b.rebind("jump", "mouse:%d" % MOUSE_BUTTON_RIGHT)
+	b.rebind("pause", "key:%d" % KEY_P)
+	b.rebind("jump", "key:%d" % KEY_P)
+	eq([b.get_code("pause"), b.get_code("jump")], ["key:%d" % KEY_P, "mouse:%d" % MOUSE_BUTTON_RIGHT], "über tausch")

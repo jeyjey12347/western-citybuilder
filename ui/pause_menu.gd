@@ -11,11 +11,14 @@ var page := "main"
 var capturing := ""
 ## name der einstellung -> bedienelement
 var controls := {}
+## seite -> zurück-knopf
+var back_buttons := {}
 
 var _settings: Settings
 var _root := Control.new()
 var _pages := {}
 var _key_buttons := {}
+var _lists: Array[ScrollContainer] = []
 var _refreshing := false
 
 
@@ -33,7 +36,7 @@ func setup(settings: Settings) -> void:
 	_root.visible = false
 	add_child(_root)
 	var shade := ColorRect.new()
-	shade.color = Color(0.05, 0.04, 0.03, 0.78)
+	shade.color = Color(0.05, 0.04, 0.03, 0.9)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(shade)
 	_build_main()
@@ -68,9 +71,17 @@ func back() -> void:
 func show_page(name: String) -> void:
 	page = name
 	capturing = ""
+	_fit_lists()
 	for key: String in _pages:
 		_pages[key].visible = key == name
 	refresh()
+
+
+## die listen füllen die bildhöhe, ohne die knöpfe darunter zu verdrängen.
+func _fit_lists() -> void:
+	var height := clampf(get_viewport().get_visible_rect().size.y - 240.0, 200.0, 680.0)
+	for list in _lists:
+		list.custom_minimum_size.y = height
 
 
 func start_capture(action: String) -> void:
@@ -79,9 +90,14 @@ func start_capture(action: String) -> void:
 	_key_buttons[action].text = "KEY_PRESS"
 
 
+## setzt nur das zurück, was auf der offenen seite steht.
 func reset_defaults() -> void:
-	_settings.reset()
-	_settings.bindings.apply()
+	if page == "keys":
+		_settings.bindings.reset()
+		_settings.bindings.apply()
+	else:
+		_settings.reset_values()
+		_settings.resolution = Settings.first_run_resolution(DisplayServer.screen_get_size())
 	refresh()
 	settings_changed.emit()
 
@@ -106,6 +122,9 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# falls das fenster die maus beim start nicht fangen konnte
+	if not is_open and event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if capturing != "":
 		_capture(event)
 		return
@@ -120,7 +139,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _capture(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion or event.is_echo():
 		return
 	var code := Bindings.code_from_event(event)
 	if code == "":
@@ -156,6 +175,7 @@ func _new_page(name: String, title: String) -> VBoxContainer:
 func _scroll_grid(box: VBoxContainer) -> GridContainer:
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(880, 520)
+	_lists.append(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	var grid := GridContainer.new()
@@ -218,7 +238,7 @@ func _build_settings() -> void:
 	_add_check(grid, "invert_y", "SET_INVERT_Y")
 
 	_button(box, "MENU_DEFAULTS", reset_defaults)
-	_button(box, "MENU_BACK", show_page.bind("main"))
+	back_buttons["settings"] = _button(box, "MENU_BACK", show_page.bind("main"))
 
 
 func _build_keys() -> void:
@@ -231,7 +251,7 @@ func _build_keys() -> void:
 		_key_buttons[action] = button
 		_row(grid, "ACTION_" + action, button)
 	_button(box, "MENU_DEFAULTS", reset_defaults)
-	_button(box, "MENU_BACK", show_page.bind("main"))
+	back_buttons["keys"] = _button(box, "MENU_BACK", show_page.bind("main"))
 
 
 func _add_control(grid: GridContainer, name: String, text: String, control: Control) -> void:

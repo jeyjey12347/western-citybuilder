@@ -86,3 +86,11 @@ func test_unknown_screen_size_does_not_divide_by_zero() -> void:
 	var r := Display.compute(Vector2i(1920, 1080), true, Vector2i.ZERO, 1.0)
 	eq(r.window, Vector2i(1920, 1080), "fenster")
 	near(r.scale_3d, 1.0, 0.001, "3d")
+
+
+func test_first_run_takes_the_screen_resolution_up_to_1440p() -> void:
+	eq(Settings.first_run_resolution(Vector2i(2560, 1440)), Vector2i(2560, 1440), "1440p")
+	eq(Settings.first_run_resolution(Vector2i(1366, 768)), Vector2i(1280, 720), "kleiner laptop")
+	eq(Settings.first_run_resolution(Vector2i(3440, 1440)), Vector2i(2560, 1440), "breitbild")
+	eq(Settings.first_run_resolution(Vector2i(3840, 2160)), Vector2i(2560, 1440), "4k")
+	eq(Settings.first_run_resolution(Vector2i.ZERO), Vector2i(1920, 1080), "unbekannt")

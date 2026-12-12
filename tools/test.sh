@@ -2,7 +2,7 @@
 # alle tests ohne fenster. aufruf: tools/test.sh   (godot-pfad per GODOT=... änderbar)
 set -u
 cd "$(dirname "$0")/.."
-GODOT="${GODOT:-godot}"
+GODOT="${GODOT:-$(./start.sh --nur-pfad)}"
 "$GODOT" --headless --path . --import >/dev/null 2>&1
 out="$(timeout 300 "$GODOT" --headless --path . -s res://tests/run_tests.gd 2>&1)"
 code=$?

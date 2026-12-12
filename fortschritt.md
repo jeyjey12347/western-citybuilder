@@ -1,29 +1,38 @@
 # fortschritt
 
 ## stand (12.12.2026)
-- `design.md` und `roadmap.md` sind als entwurf geschrieben.
-- **noch kein code.** phase 1 beginnt erst nach dem ok des auftraggebers zu design und roadmap.
+- design und roadmap freigegeben.
+- **phase 1 ist gebaut (1.1–1.5) und wartet auf die spielprobe des auftraggebers** (anleitung in `README.md`).
+- 70 automatische tests laufen ohne fenster (`tools/test.sh`). bildschirmfotos wurden mit software-grafik kontrolliert (`tools/screenshot.gd`).
+
+## noch nicht geprüft (braucht den zielrechner)
+spielgefühl, maus, fps auf der rx 6750 xt, fsr, vollbild und auflösungswechsel unter wayland, deutsche tastatur.
+
+## bekannte lücken
+- alle formen sind platzhalter. kein ton, deshalb noch kein lautstärkeregler.
+- einstellungen "sichtweite" und "schwierigkeit" kommen, wenn es etwas zu steuern gibt.
+- kein speichern des spielstands (phase 2), nur einstellungen.
+- wasser ist nur optik, noch kein schwimmen oder nass werden.
+- mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu `design.md` (vor allem abschnitt 0) und `roadmap.md` einarbeiten.
-2. nach dem ok: detailplan für phase 1, dann schritt 1.1.
+1. rückmeldung zu phase 1 einarbeiten.
+2. erst danach: detailplan und phase 2 (ressourcen, inventar, erste hütte stamm für stamm, speichern).
 
 ## für eine neue sitzung
-- lies: diese datei, `design.md`, `roadmap.md`.
+- lies: diese datei, `design.md`, `roadmap.md`, `docs/superpowers/plans/`.
 - auftraggeber: hat godot noch nie benutzt, testet etwa 8 h/woche, will kleinschreibung.
 - zielrechner: cachyos, ryzen 7 5800xt, rx 6750 xt, 32 gb ram. auflösungen 720p bis 4k. ziel 120 fps, grenze wählbar (60, 75, 100, 120, unbegrenzt).
 - regeln: kleine schritte; nach jeder phase startbar und spielbar; stopp und auf rückmeldung warten; nichts "fertig" nennen, was platzhalter ist; nicht selbst testbares mit testanleitung benennen; assets nur cc0, quelle und lizenz in `assets.md`.
-- arbeitsumgebung: godot 4.7.2 lief dort am 12.12.2026 ohne fenster (ohne grafikkarte). grafik, fps, ton und spielgefühl testet der auftraggeber.
-- godot-version: neueste stabile beim start von phase 1 (am 12.12. stand 4.8 kurz vor der veröffentlichung), danach festhalten.
+- godot **4.8-stable** festgelegt. tests: `tools/test.sh` (nimmt `GODOT=...` oder die datei aus `start.sh`).
+- aufbau: regeln in `sim/` und `core/`, darstellung in `world/`, `player/`, `ui/`; skripte per `preload`, keine autoloads.
 
 ## entscheidungen
 - reale region gallatin-tal (montana), erfundenes seitental "larkspur-tal" (arbeitsname), start frühjahr 1865.
 - stadt/wirtschaft und leben in der stadt gleich wichtig; kampf schlank.
 - alles selbst machbar, delegieren wächst mit der stadt.
-- stadt kann scheitern, figur stirbt nicht endgültig. tag 24 min, einstellbar. jahreszeit 15 spieltage, hauptspiel 1865 bis ende 1905, bahn 1883 (wünsche des auftraggebers).
-- **offen:** damit dauert ein durchlauf rund 980 h statt 40–60 h. auftraggeber entscheidet, wie gelöst.
-- karte 15 × 15 km (wunsch des auftraggebers); braucht mitwandernden nullpunkt und erzeugtes gelände.
-- **offen:** ereignisse und inhalte für 1883–1905 fehlen noch.
-- tempo und ausdauer von mensch und pferd nach vorgabe des auftraggebers (design.md 5.7).
-- gebäude werden teil für teil gebaut (bauplan mit umrissen), nicht per knopfdruck.
-- **offen:** reisezeiten auf der grossen karte (z. b. schnellreise).
+- stadt kann scheitern, figur stirbt nicht endgültig. tag 24 min, einstellbar. jahreszeit 15 spieltage, hauptspiel 1865 bis ende 1905, bahn 1883.
+- jahre überspringen ist wahlweise; ereignisse 1883–1905 stehen in design.md 15; schnellreise zu bekannten orten.
+- karte 15 × 15 km; braucht mitwandernden nullpunkt und erzeugtes gelände.
+- tempo und ausdauer nach vorgabe (design.md 5.7).
+- gebäude werden teil für teil nach bauplan gebaut.

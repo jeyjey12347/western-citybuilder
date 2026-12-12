@@ -129,3 +129,37 @@ func test_worst_frames_are_averaged() -> void:
 	times.append(30.0)
 	near(PerfOverlay.worst_ms(times), 25.0, 0.001, "schlechteste 1 %")
 	near(PerfOverlay.worst_ms(PackedFloat32Array()), 0.0, 0.001, "leer")
+
+
+func test_menu_buttons_stay_on_screen_at_every_ui_size() -> void:
+	var main := await _setup()
+	for scale: float in [0.75, 1.0, 1.5]:
+		main.settings.ui_scale = scale
+		main._apply_settings()
+		# ohne fenster ist das bild 64×64, deshalb eine echte grösse setzen
+		main.get_window().size = Vector2i(1280, 720)
+		_press(main, KEY_ESCAPE)
+		for page: String in ["settings", "keys"]:
+			main.menu.show_page(page)
+			await _frames(3)
+			var screen: Rect2 = main.menu.get_viewport().get_visible_rect()
+			var back: Button = main.menu.back_buttons[page]
+			ok(screen.encloses(back.get_global_rect()), "%s bei %d %%: zurück liegt bei %s, bild %s" % [page, scale * 100, str(back.get_global_rect()), str(screen.size)])
+		main.menu.close()
+	main.get_window().content_scale_factor = 1.0
+	_done(main)
+
+
+func test_defaults_button_only_resets_its_own_page() -> void:
+	var main := await _setup()
+	_press(main, KEY_ESCAPE)
+	main.settings.fps_limit = 60
+	main.settings.bindings.rebind("jump", "key:%d" % KEY_F)
+	main.menu.show_page("keys")
+	main.menu.reset_defaults()
+	eq([main.settings.fps_limit, main.settings.bindings.get_code("jump")], [60, "key:%d" % KEY_SPACE], "tastenseite")
+	main.settings.bindings.rebind("jump", "key:%d" % KEY_F)
+	main.menu.show_page("settings")
+	main.menu.reset_defaults()
+	eq([main.settings.fps_limit, main.settings.bindings.get_code("jump")], [120, "key:%d" % KEY_F], "einstellungsseite")
+	_done(main)

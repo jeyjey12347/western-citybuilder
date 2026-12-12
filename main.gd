@@ -39,6 +39,8 @@ func _ready() -> void:
 		return
 
 	settings = Settings.new()
+	if not FileAccess.file_exists(settings_path):
+		settings.resolution = Settings.first_run_resolution(DisplayServer.screen_get_size())
 	settings.load_from(settings_path)
 	settings.bindings.apply()
 	clock = GameClock.new(calendar.data)

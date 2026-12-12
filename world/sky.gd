@@ -49,11 +49,11 @@ func update(hour: float, season: Dictionary) -> void:
 	sun.light_color = Color(1.0, 0.96, 0.9).lerp(Color(1.0, 0.6, 0.35), low)
 	sun.light_energy = 1.2 * day
 	sun.visible = day > 0.0
-	moon.light_energy = 0.12 * (1.0 - day)
+	moon.light_energy = 0.22 * (1.0 - day)
 	moon.visible = day < 1.0
 
-	environment.ambient_light_color = Color(0.28, 0.35, 0.55).lerp(Color(0.75, 0.78, 0.82), day)
-	environment.ambient_light_energy = lerpf(0.25, 0.6, day)
+	environment.ambient_light_color = Color(0.35, 0.43, 0.68).lerp(Color(0.75, 0.78, 0.82), day)
+	environment.ambient_light_energy = lerpf(0.45, 0.6, day)
 	var top := Color(0.015, 0.02, 0.06).lerp(Color(0.3, 0.52, 0.85), day)
 	var horizon := Color(0.04, 0.05, 0.1).lerp(Color(0.72, 0.8, 0.9), day)
 	horizon = horizon.lerp(Color(0.95, 0.55, 0.3), low * day * (1.0 - day * 0.5))
