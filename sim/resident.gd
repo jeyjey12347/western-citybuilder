@@ -1,0 +1,65 @@
+extends RefCounted
+## eine person. nur daten; das verhalten steht in population.gd.
+
+const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock"]
+
+var id := 0
+var first := ""
+var last := ""
+var female := false
+var age := 30
+var origin := ""
+var traits: Array = []
+var story := ""
+var home := -1
+var opinion := 0
+## auftrag für heute: "", "faellen", "holen" oder "bauen"
+var order := ""
+var activity := ""
+## woran gerade gearbeitet wird, z. b. "tree:3"
+var job_key := ""
+var carrying := ""
+var carried := 0
+var low_days := 0
+var paid_week := 0
+var last_worked := -10
+var last_talk := -10
+var request := {}
+## spielminute, bis zu der diese person berechnet ist
+var clock := 0.0
+var position := Vector2.ZERO
+var previous := Vector2.ZERO
+var path: PackedVector2Array = []
+var path_goal := Vector2.INF
+## bewohner aus dem lasttest werden nicht gespeichert
+var test := false
+
+
+func full_name() -> String:
+	return "%s %s" % [first, last]
+
+
+func to_dict() -> Dictionary:
+	var result := {"x": position.x, "z": position.y}
+	for key: String in SAVED:
+		var value: Variant = get(key)
+		result[key] = value.duplicate() if value is Array or value is Dictionary else value
+	return result
+
+
+func from_dict(data: Dictionary) -> void:
+	for key: String in SAVED:
+		if not data.has(key):
+			continue
+		var value: Variant = data[key]
+		match typeof(get(key)):
+			TYPE_INT:
+				set(key, int(value))
+			TYPE_FLOAT:
+				set(key, float(value))
+			_:
+				set(key, value)
+	if request.has("amount"):
+		request.amount = int(request.amount)
+	position = Vector2(data.x, data.z)
+	previous = position

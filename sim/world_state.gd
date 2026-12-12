@@ -72,11 +72,13 @@ func _advance(key: String, minutes: float, needed: float) -> bool:
 	return true
 
 
-func _job(key: String, job_id: String, minutes: float) -> bool:
+## `wear` ist falsch, wenn jemand sein eigenes werkzeug mitbringt.
+func _job(key: String, job_id: String, minutes: float, wear: bool = true) -> bool:
 	var job: Dictionary = catalog.jobs[job_id]
-	if not tool_ok(job.tool) or not _advance(key, minutes, float(job.minutes)):
+	if (wear and not tool_ok(job.tool)) or not _advance(key, minutes, float(job.minutes)):
 		return false
-	_wear(job.tool)
+	if wear:
+		_wear(job.tool)
 	return true
 
 
@@ -86,10 +88,10 @@ func is_felled(tree_id: int) -> bool:
 	return felled.has(tree_id)
 
 
-func fell(tree_id: int, minutes: float) -> bool:
+func fell(tree_id: int, minutes: float, wear: bool = true) -> bool:
 	if tree_id < 0 or tree_id >= trees.size() or is_felled(tree_id):
 		return false
-	if not _job("tree:%d" % tree_id, "faellen", minutes):
+	if not _job("tree:%d" % tree_id, "faellen", minutes, wear):
 		return false
 	felled[tree_id] = day
 	var at: Vector2 = trees[tree_id]
@@ -164,6 +166,16 @@ func put_down(good: String, x: float, z: float, limit: int = -1) -> int:
 	return amount
 
 
+## jemand anderes nimmt liegende waren an sich.
+func take_item(item_id: int, amount: int) -> int:
+	if not items.has(item_id):
+		return 0
+	var taken := mini(amount, items[item_id].count)
+	if taken > 0:
+		_take_item(item_id, taken)
+	return taken
+
+
 func _take_item(item_id: int, amount: int) -> void:
 	items[item_id].count -= amount
 	if items[item_id].count <= 0:
@@ -230,12 +242,35 @@ func build(site_id: int, part: int, minutes: float) -> bool:
 		return false
 	inventory.remove(good, 1)
 	_wear("hammer")
+	_set_part(site, part)
+	changed.emit("inventory", 0)
+	return true
+
+
+## bewohner bauen mit dem material vom stapel und eigenem werkzeug.
+func build_from_pile(site_id: int, part: int, minutes: float) -> bool:
+	if not sites.has(site_id):
+		return false
+	var site: Site = sites[site_id]
+	if not part in site.available():
+		return false
+	var good: String = site.parts[part].good
+	if site.pile.get(good, 0) < 1:
+		return false
+	if not _advance("part:%d:%d" % [site_id, part], minutes, catalog.minutes_per_part(site.building)):
+		return false
+	site.pile[good] -= 1
+	if site.pile[good] == 0:
+		site.pile.erase(good)
+	_set_part(site, part)
+	return true
+
+
+func _set_part(site: Site, part: int) -> void:
 	site.placed[part] = true
 	if site.complete():
 		_finish(site)
-	changed.emit("site", site_id)
-	changed.emit("inventory", 0)
-	return true
+	changed.emit("site", site.id)
 
 
 func _finish(site: Site) -> void:
@@ -281,6 +316,11 @@ func deliver(site_id: int) -> int:
 		changed.emit("site", site_id)
 		changed.emit("inventory", 0)
 	return moved
+
+
+func add_to_pile(site_id: int, good: String, amount: int) -> void:
+	sites[site_id].pile[good] = sites[site_id].pile.get(good, 0) + amount
+	changed.emit("site", site_id)
 
 
 func take_from_pile(site_id: int, good: String) -> int:

@@ -1,0 +1,609 @@
+extends RefCounted
+## alle bewohner: tagesablauf, wege, aufträge, lohn, zuzug und zufriedenheit.
+## gerechnet wird in schritten von 1 spielminute, je bild nur ein teil der leute.
+
+signal arrived(resident: RefCounted)
+signal left(resident: RefCounted)
+signal paid(resident: RefCounted, amount: int)
+signal unpaid(resident: RefCounted)
+
+const Resident = preload("res://sim/resident.gd")
+const WorldState = preload("res://sim/world_state.gd")
+const Placement = preload("res://sim/placement.gd")
+const DataLoader = preload("res://core/data_loader.gd")
+
+const PATH := "res://data/people.json"
+const SCHEMA := {"origins": TYPE_ARRAY, "traits": TYPE_ARRAY, "pasts": TYPE_ARRAY, "hopes": TYPE_ARRAY}
+const WALK := 1.4
+const HEAVY_WALK := 0.7
+const WAGE := 1
+const WORK_END := 18.0
+const ARRIVAL_HOUR := 8.0
+const LEAVE_BELOW := 30.0
+const LEAVE_DAYS := 8
+const MAX_BUILDERS := 4
+const PATHS_PER_CALL := 4
+## so weit weg braucht niemand einen richtigen weg
+const PATH_RANGE := 200.0
+
+var state: WorldState
+var data: Dictionary
+var residents := {}
+var total_minutes := 0.0
+var next_id := 1
+var rng := RandomNumberGenerator.new()
+## fn(von, nach) -> wegpunkte; ohne funktion geht es geradeaus
+var find_path: Callable
+## von wo aus zugeschaut wird (für die detailstufen)
+var observer := Vector2.ZERO
+
+var _queue: Array = []
+var _cursor := 0
+var _arrival_day := 0
+var _arrival_pool := 0.0
+var _reserved := {}
+var _paths_left := PATHS_PER_CALL
+
+
+static func load_data() -> Dictionary:
+	var result := DataLoader.load_dict(PATH, SCHEMA)
+	return result.data
+
+
+func _init(world_state: WorldState, people_data: Dictionary, seed_value: int = 1865) -> void:
+	state = world_state
+	data = people_data
+	rng.seed = seed_value
+
+
+# --- leute ---
+
+func add_resident(at: Vector2) -> Resident:
+	var r := Resident.new()
+	r.id = next_id
+	next_id += 1
+	var origin: Dictionary = _pick(data.origins)
+	r.origin = origin.id
+	r.female = rng.randf() < 0.45
+	r.first = _pick(origin.female if r.female else origin.male)
+	r.last = _pick(origin.last)
+	r.age = rng.randi_range(18, 55)
+	var first_trait: Dictionary = _pick(data.traits)
+	var second_trait: Dictionary = _pick(data.traits)
+	while second_trait.id == first_trait.id:
+		second_trait = _pick(data.traits)
+	r.traits = [first_trait.id, second_trait.id]
+	var pronoun := "sie" if r.female else "er"
+	r.story = "%s kommt %s und hat zuletzt %s. %s" % [r.first, origin.from, _pick(data.pasts), String(_pick(data.hopes)).format({"pronoun": pronoun})]
+	r.position = at
+	r.previous = at
+	r.clock = total_minutes
+	residents[r.id] = r
+	_queue.append(r.id)
+	assign_homes()
+	return r
+
+
+func _pick(list: Array) -> Variant:
+	return list[rng.randi_range(0, list.size() - 1)]
+
+
+func remove_resident(id: int) -> void:
+	if not residents.has(id):
+		return
+	_release(residents[id])
+	_drop_load(residents[id])
+	residents.erase(id)
+	_queue.erase(id)
+
+
+func spawn_test(count: int) -> void:
+	for i in count:
+		var angle := rng.randf() * TAU
+		var r := add_resident(camp() + Vector2(cos(angle), sin(angle)) * rng.randf_range(5.0, 110.0))
+		r.test = true
+		r.home = -1
+		r.clock = total_minutes - rng.randf()
+
+
+func clear_test() -> void:
+	for id: int in residents.keys():
+		if residents[id].test:
+			remove_resident(id)
+
+
+func count() -> int:
+	return residents.size()
+
+
+func trait_data(id: String) -> Dictionary:
+	for entry: Dictionary in data.traits:
+		if entry.id == id:
+			return entry
+	return {}
+
+
+func origin_data(id: String) -> Dictionary:
+	for entry: Dictionary in data.origins:
+		if entry.id == id:
+			return entry
+	return {}
+
+
+# --- orte ---
+
+## treffpunkt: das erste lagerfeuer, sonst der wagen.
+func camp() -> Vector2:
+	for site: RefCounted in state.sites.values():
+		if site.complete() and state.catalog.buildings[site.building].get("fire", false):
+			return site.position
+	return state.wagon_position
+
+
+## vor der tür des zuhauses.
+func door(r: Resident) -> Vector2:
+	if not state.sites.has(r.home):
+		return camp() + _seat(r, 3.5)
+	var site: RefCounted = state.sites[r.home]
+	var size: Array = state.catalog.buildings[site.building].size
+	var side := float(r.id % 3 - 1) * 0.7
+	return Placement.to_world(Vector2(side, float(size[1]) / 2.0 + 0.9), site.position, site.yaw)
+
+
+## fester platz im kreis, damit nicht alle aufeinander stehen.
+func _seat(r: Resident, radius: float) -> Vector2:
+	var angle := r.id * 2.39996
+	return Vector2(cos(angle), sin(angle)) * (radius + (r.id % 4) * 0.5)
+
+
+func free_beds() -> int:
+	var beds := -1
+	for site: RefCounted in state.sites.values():
+		if site.complete():
+			beds += int(state.catalog.buildings[site.building].get("beds", 0))
+	for r: Resident in residents.values():
+		if not r.test:
+			beds -= 1
+	return maxi(beds, 0)
+
+
+## wer kein dach hat, bekommt das beste freie bett. eines bleibt immer für dich.
+func assign_homes() -> void:
+	var places: Array = []
+	var sites := state.sites.values().filter(func(s: RefCounted) -> bool: return s.complete() and state.catalog.buildings[s.building].has("beds"))
+	sites.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return state.catalog.buildings[a.building].beds > state.catalog.buildings[b.building].beds)
+	for site: RefCounted in sites:
+		for i in int(state.catalog.buildings[site.building].beds):
+			places.append(site.id)
+	if not places.is_empty():
+		places.pop_back()
+	for r: Resident in residents.values():
+		if r.test:
+			continue
+		var at := places.find(r.home)
+		if at >= 0:
+			places.remove_at(at)
+		else:
+			r.home = -1
+	for r: Resident in residents.values():
+		if not r.test and r.home < 0 and not places.is_empty():
+			r.home = places.pop_front()
+
+
+# --- zeit ---
+
+static func is_sunday(minutes: float) -> bool:
+	return int(minutes / 1440.0) % 7 == 6
+
+
+## was nach plan dran ist (design 10.4).
+func plan(_r: Resident, minutes: float) -> String:
+	var hour := fmod(minutes, 1440.0) / 60.0
+	if hour >= 22.0 or hour < 6.0:
+		return "schlafen"
+	if hour < 7.0:
+		return "aufstehen"
+	if hour >= 19.0:
+		return "feuer"
+	if is_sunday(minutes):
+		return "frei"
+	if hour >= 12.0 and hour < 13.0:
+		return "essen"
+	if hour < WORK_END:
+		return "arbeiten"
+	return "frei"
+
+
+## lässt `minutes` spielminuten vergehen. jeder ist höchstens eine minute hinterher.
+func advance(minutes: float) -> void:
+	var before := total_minutes
+	total_minutes += minutes
+	_paths_left = PATHS_PER_CALL
+	if int(before / 60.0) != int(total_minutes / 60.0):
+		_hourly()
+	if _queue.is_empty():
+		return
+	# so viele, dass in einer spielminute alle einmal dran waren
+	var share := mini(ceili(_queue.size() * minf(minutes, 1.0)) + 1, _queue.size())
+	for i in share:
+		_cursor = (_cursor + 1) % _queue.size()
+		var r: Resident = residents[_queue[_cursor]]
+		while total_minutes - r.clock >= 1.0:
+			r.clock += 1.0
+			_step(r)
+
+
+func _hourly() -> void:
+	var day := int(total_minutes / 1440.0)
+	var hour := fmod(total_minutes, 1440.0) / 60.0
+	if hour >= ARRIVAL_HOUR and _arrival_day != day:
+		_arrival_day = day
+		_new_day(day)
+
+
+func _step(r: Resident) -> void:
+	var now := plan(r, r.clock)
+	if r.order != "" and fmod(r.clock, 1440.0) >= WORK_END * 60.0:
+		_pay(r)
+	if now != r.activity:
+		r.activity = now
+		if now != "arbeiten":
+			_release(r)
+			_drop_load(r)
+	r.previous = r.position
+	match now:
+		"schlafen", "aufstehen":
+			_walk_to(r, door(r))
+		"essen", "feuer":
+			_walk_to(r, camp() + _seat(r, 2.2))
+		"arbeiten":
+			if r.order == "":
+				_stroll(r, 14.0)
+			else:
+				_work(r)
+		"frei":
+			_stroll(r, 30.0 if not r.test else 100.0)
+
+
+## bummeln: alle halbe stunde ein neues ziel rund ums lager.
+func _stroll(r: Resident, radius: float) -> void:
+	var slot := int(r.clock / 30.0) + r.id * 7
+	var angle := slot * 2.39996
+	var distance := 4.0 + fposmod(slot * 3.7, radius)
+	_walk_to(r, camp() + Vector2(cos(angle), sin(angle)) * distance)
+
+
+## ein schritt richtung ziel. wahr, sobald die person nah genug ist.
+func _walk_to(r: Resident, goal: Vector2, near: float = 0.3) -> bool:
+	if r.position.distance_to(goal) <= near:
+		return true
+	if find_path.is_valid() and not r.test and r.position.distance_to(observer) < PATH_RANGE:
+		if r.path_goal.distance_to(goal) > 1.0 and _paths_left > 0:
+			_paths_left -= 1
+			r.path = find_path.call(r.position, goal)
+			r.path_goal = goal
+	else:
+		r.path = PackedVector2Array()
+		r.path_goal = Vector2.INF
+	var left := HEAVY_WALK if r.carrying == "stamm" else WALK
+	while left > 0.0:
+		var next := goal if r.path.is_empty() or r.path_goal.distance_to(goal) > 1.0 else r.path[0]
+		var gap := r.position.distance_to(next)
+		if gap <= left:
+			r.position = next
+			left -= gap
+			if r.path.is_empty() or next == goal:
+				break
+			r.path.remove_at(0)
+		else:
+			r.position = r.position.move_toward(next, left)
+			left = 0.0
+	return r.position.distance_to(goal) <= near
+
+
+# --- arbeit ---
+
+func hire(id: int, order: String) -> String:
+	var r: Resident = residents[id]
+	if is_sunday(total_minutes):
+		return "HIRE_SUNDAY"
+	if fmod(total_minutes, 1440.0) >= (WORK_END - 1.0) * 60.0:
+		return "HIRE_TOO_LATE"
+	_release(r)
+	_drop_load(r)
+	r.order = order
+	return ""
+
+
+func _pay(r: Resident) -> void:
+	r.order = ""
+	_release(r)
+	_drop_load(r)
+	if state.money >= WAGE:
+		state.money -= WAGE
+		# pünktlicher lohn hebt die meinung einmal je woche
+		var week := int(r.clock / 1440.0) / 7 + 1
+		if r.paid_week != week:
+			r.paid_week = week
+			r.opinion = mini(r.opinion + 1, 100)
+		paid.emit(r, WAGE)
+	else:
+		r.opinion = maxi(r.opinion - 15, -100)
+		unpaid.emit(r)
+
+
+func _work_speed(r: Resident) -> float:
+	var speed := 1.0
+	for id: String in r.traits:
+		speed *= float(trait_data(id).get("work", 1.0))
+	return speed
+
+
+func _reserve(r: Resident, key: String) -> void:
+	_release(r)
+	r.job_key = key
+	_reserved[key] = r.id
+
+
+func _release(r: Resident) -> void:
+	if _reserved.get(r.job_key, 0) == r.id:
+		_reserved.erase(r.job_key)
+	r.job_key = ""
+
+
+func _taken(key: String, r: Resident) -> bool:
+	return _reserved.has(key) and _reserved[key] != r.id and residents.has(_reserved[key]) and residents[_reserved[key]].job_key == key
+
+
+func _drop_load(r: Resident) -> void:
+	if r.carrying != "" and r.carried > 0:
+		state.drop(r.carrying, r.carried, r.position.x, r.position.y)
+	r.carrying = ""
+	r.carried = 0
+
+
+func _work(r: Resident) -> void:
+	var busy := false
+	match r.order:
+		"faellen":
+			busy = _work_fell(r)
+		"holen":
+			busy = _work_fetch(r)
+		"bauen":
+			busy = _work_build(r) or _work_fetch(r)
+	if busy:
+		r.last_worked = int(r.clock / 1440.0)
+	else:
+		_stroll(r, 10.0)
+
+
+func _work_fell(r: Resident) -> bool:
+	var tree := int(r.job_key.get_slice(":", 1)) if r.job_key.begins_with("tree:") else -1
+	if tree < 0 or state.is_felled(tree):
+		tree = -1
+		var best := INF
+		for i in state.trees.size():
+			var gap: float = r.position.distance_squared_to(state.trees[i])
+			if gap < best and not state.is_felled(i) and not _taken("tree:%d" % i, r):
+				best = gap
+				tree = i
+		if tree < 0:
+			return false
+		_reserve(r, "tree:%d" % tree)
+	if _walk_to(r, state.trees[tree] + Vector2(-1.0, 0.0), 1.6):
+		if state.fell(tree, _work_speed(r), false):
+			_release(r)
+	return true
+
+
+## wie viel von einer ware noch gebraucht wird und nicht schon unterwegs ist.
+func _needed(site: RefCounted, good: String) -> int:
+	var amount: int = site.missing().get(good, 0)
+	for other: Resident in residents.values():
+		if other.carrying == good and other.job_key == "pile:%d" % site.id:
+			amount -= other.carried
+	return amount
+
+
+func _work_fetch(r: Resident) -> bool:
+	if r.carrying != "":
+		var id := int(r.job_key.get_slice(":", 1))
+		if not state.sites.has(id) or state.sites[id].complete():
+			_drop_load(r)
+			_release(r)
+			return true
+		if _walk_to(r, _beside(state.sites[id]), 1.2):
+			state.add_to_pile(id, r.carrying, r.carried)
+			r.carrying = ""
+			r.carried = 0
+			r.job_key = ""
+		return true
+	# nächstes passendes stück für irgendeine baustelle suchen
+	var best_item := -1
+	var best_site := -1
+	var best := INF
+	for site: RefCounted in state.sites.values():
+		if site.complete():
+			continue
+		var missing: Dictionary = site.missing()
+		for good: String in missing:
+			if _needed(site, good) <= 0:
+				continue
+			for item_id: int in state.items:
+				var item: Dictionary = state.items[item_id]
+				var gap := r.position.distance_squared_to(Vector2(item.x, item.z))
+				if item.good == good and gap < best:
+					best = gap
+					best_item = item_id
+					best_site = site.id
+	if best_item < 0:
+		return false
+	var at := Vector2(state.items[best_item].x, state.items[best_item].z)
+	if _walk_to(r, at, 1.2):
+		var good: String = state.items[best_item].good
+		var limit: int = 1 if state.catalog.goods[good].get("shoulder", false) or good == "stein" else 3
+		var want := mini(limit, _needed(state.sites[best_site], good))
+		r.carried = state.take_item(best_item, want)
+		r.carrying = good if r.carried > 0 else ""
+		r.job_key = "pile:%d" % best_site
+	return true
+
+
+func _work_build(r: Resident) -> bool:
+	var parts := r.job_key.split(":")
+	var site_id := int(parts[1]) if parts.size() == 3 else -1
+	var part := int(parts[2]) if parts.size() == 3 else -1
+	if not _buildable(site_id, part):
+		site_id = -1
+		var best := INF
+		for site: RefCounted in state.sites.values():
+			var gap := r.position.distance_squared_to(site.position)
+			if gap >= best or _builders(site.id, r) >= MAX_BUILDERS:
+				continue
+			for candidate: int in site.available():
+				if _buildable(site.id, candidate) and not _taken("part:%d:%d" % [site.id, candidate], r):
+					best = gap
+					site_id = site.id
+					part = candidate
+					break
+		if site_id < 0:
+			return false
+		_drop_load(r)
+		_reserve(r, "part:%d:%d" % [site_id, part])
+	if _walk_to(r, _beside(state.sites[site_id]), 1.2):
+		if state.build_from_pile(site_id, part, _work_speed(r)):
+			_release(r)
+	return true
+
+
+func _buildable(site_id: int, part: int) -> bool:
+	if not state.sites.has(site_id):
+		return false
+	var site: RefCounted = state.sites[site_id]
+	return part in site.available() and site.pile.get(site.parts[part].good, 0) > 0
+
+
+func _builders(site_id: int, except: Resident) -> int:
+	var total := 0
+	for other: Resident in residents.values():
+		if other != except and other.job_key.begins_with("part:%d:" % site_id):
+			total += 1
+	return total
+
+
+## platz neben der baustelle, beim materialstapel.
+func _beside(site: RefCounted) -> Vector2:
+	var size: Array = state.catalog.buildings[site.building].size
+	return Placement.to_world(Vector2(float(size[0]) / 2.0 + 1.3, 0.0), site.position, site.yaw)
+
+
+# --- zuzug, zufriedenheit, anliegen ---
+
+func satisfaction_parts(r: Resident) -> Dictionary:
+	var home := 20.0
+	if state.sites.has(r.home):
+		home = 80.0 if state.catalog.buildings[state.sites[r.home].building].beds >= 4 else 55.0
+	var neighbours := 0
+	for other: Resident in residents.values():
+		if other != r and other.position.distance_to(r.position) < 40.0:
+			neighbours += 1
+	var day := int(total_minutes / 1440.0)
+	var company := minf(30.0 + 10.0 * neighbours, 90.0) + (10.0 if day - r.last_talk <= 2 else 0.0)
+	var has_fire := camp() != state.wagon_position
+	return {
+		# essen gibt es erst ab phase 4, bis dahin versorgen sich alle selbst
+		"nahrung": 60.0,
+		"wohnen": home,
+		"sicherheit": 80.0 if has_fire else 70.0,
+		"einkommen": 80.0 if day - r.last_worked <= 3 else 45.0,
+		"gesellschaft": company,
+		"sinn": 70.0 if day - r.last_worked <= 1 else 50.0,
+	}
+
+
+func satisfaction(r: Resident) -> float:
+	var p := satisfaction_parts(r)
+	return 0.25 * p.nahrung + 0.2 * p.wohnen + 0.15 * p.sicherheit + 0.15 * p.einkommen + 0.15 * p.gesellschaft + 0.1 * p.sinn
+
+
+## ein tag urteil: wer zu lange unglücklich ist, zieht weg.
+func judge(r: Resident, value: float) -> void:
+	r.low_days = r.low_days + 1 if value < LEAVE_BELOW else 0
+	if r.low_days >= LEAVE_DAYS:
+		remove_resident(r.id)
+		left.emit(r)
+
+
+func _new_day(day: int) -> void:
+	assign_homes()
+	var total := 0.0
+	var real := 0
+	for r: Resident in residents.values():
+		if r.test:
+			continue
+		var value := satisfaction(r)
+		total += value
+		real += 1
+		if r.request.is_empty() and rng.randf() < 0.25:
+			r.request = {"good": "verpflegung", "amount": 2} if rng.randf() < 0.6 else {"good": "brett", "amount": 3}
+		judge(r, value)
+	var free := free_beds()
+	if free <= 0:
+		_arrival_pool = 0.0
+		return
+	var average := total / real if real > 0 else 100.0
+	_arrival_pool += clampf((average - 40.0) / 60.0, 0.0, 1.1) * minf(1.0, free / 5.0)
+	# die ersten kommen sofort, sobald ein bett frei ist
+	if real == 0:
+		_arrival_pool = maxf(_arrival_pool, 1.0)
+	while _arrival_pool >= 1.0 and free_beds() > 0:
+		_arrival_pool -= 1.0
+		var angle := rng.randf() * TAU
+		var r := add_resident(camp() + Vector2(cos(angle), sin(angle)) * 35.0)
+		arrived.emit(r)
+
+
+func fulfil(id: int) -> String:
+	var r: Resident = residents[id]
+	if r.request.is_empty():
+		return ""
+	if state.inventory.count(r.request.good) < r.request.amount:
+		return "REQUEST_MISSING"
+	state.inventory.remove(r.request.good, r.request.amount)
+	r.opinion = mini(r.opinion + 10, 100)
+	r.request = {}
+	return ""
+
+
+func decline(id: int) -> void:
+	var r: Resident = residents[id]
+	r.opinion = maxi(r.opinion - 5, -100)
+	r.request = {}
+
+
+# --- speichern ---
+
+func to_dict() -> Dictionary:
+	var list := []
+	for r: Resident in residents.values():
+		if not r.test:
+			list.append(r.to_dict())
+	return {"residents": list, "next_id": next_id, "arrival_day": _arrival_day, "arrival_pool": _arrival_pool, "minutes": total_minutes}
+
+
+func from_dict(saved: Dictionary) -> void:
+	residents = {}
+	_queue = []
+	_reserved = {}
+	_cursor = 0
+	next_id = int(saved.get("next_id", 1))
+	_arrival_day = int(saved.get("arrival_day", 0))
+	_arrival_pool = float(saved.get("arrival_pool", 0.0))
+	total_minutes = float(saved.get("minutes", total_minutes))
+	for entry: Dictionary in saved.get("residents", []):
+		var r := Resident.new()
+		r.from_dict(entry)
+		residents[r.id] = r
+		_queue.append(r.id)
+		if r.job_key != "" and not r.job_key.begins_with("pile:"):
+			_reserved[r.job_key] = r.id

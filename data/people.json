@@ -1,0 +1,34 @@
+{
+"origins": [
+ {"id": "ostkueste", "from": "von der Ostküste", "male": ["Samuel", "Henry", "Charles", "Edward"], "female": ["Clara", "Harriet", "Louisa", "Emily"], "last": ["Whitcomb", "Ellis", "Porter", "Hale"]},
+ {"id": "mittelwesten", "from": "aus dem Mittleren Westen", "male": ["Eli", "Jacob", "Warren", "Frank"], "female": ["Ada", "Nellie", "Martha", "Ida"], "last": ["Carver", "Dunn", "Mercer", "Boone"]},
+ {"id": "suedstaaten", "from": "aus den Südstaaten", "male": ["Beau", "Wade", "Thomas", "Jesse"], "female": ["Loretta", "Mae", "Josephine", "Caroline"], "last": ["Tate", "Calhoun", "Pruitt", "Sayers"]},
+ {"id": "irland", "from": "aus Irland", "male": ["Seán", "Patrick", "Michael", "Declan"], "female": ["Bridget", "Nora", "Maeve", "Kathleen"], "last": ["Doyle", "Byrne", "Gallagher", "Quinn"]},
+ {"id": "deutsche", "from": "aus den deutschen Ländern", "male": ["Karl", "August", "Friedrich", "Wilhelm"], "female": ["Anna", "Frieda", "Luise", "Margarethe"], "last": ["Brandt", "Vogel", "Lindner", "Hartmann"]},
+ {"id": "england", "from": "aus England", "male": ["Arthur", "George", "Albert", "Oliver"], "female": ["Alice", "Florence", "Edith", "Mary"], "last": ["Ashford", "Cole", "Whitby", "Turner"]},
+ {"id": "skandinavien", "from": "aus Skandinavien", "male": ["Lars", "Nils", "Anders", "Erik"], "female": ["Ingrid", "Sigrid", "Karin", "Astrid"], "last": ["Berg", "Lindqvist", "Haugen", "Nyström"]},
+ {"id": "china", "from": "aus China", "male": ["Wing", "Fook", "Lok", "Kwan"], "female": ["Mei", "Lan", "Siu", "Ying"], "last": ["Chen", "Li", "Wong", "Chin"]},
+ {"id": "freie", "from": "aus Missouri, frei geboren oder frei geworden,", "male": ["Isaac", "Moses", "Lewis", "Daniel"], "female": ["Hattie", "Ruth", "Delia", "Sarah"], "last": ["Freeman", "Washington", "Carter", "Brooks"]},
+ {"id": "mexiko", "from": "aus Mexiko", "male": ["Mateo", "Joaquín", "Rafael", "Diego"], "female": ["Lucía", "Inés", "Rosa", "Elena"], "last": ["Ortega", "Salazar", "Ibarra", "Mendoza"]}
+],
+"traits": [
+ {"id": "fleissig", "name": "fleißig", "work": 1.1, "line": "Gib mir etwas zu tun, Herumsitzen liegt mir nicht."},
+ {"id": "gemuetlich", "name": "gemütlich", "work": 0.9, "line": "Immer mit der Ruhe, der Tag ist lang."},
+ {"id": "gesellig", "name": "gesellig", "work": 1.0, "line": "Abends am Feuer ist es am schönsten, komm ruhig dazu."},
+ {"id": "eigenbroetler", "name": "eigenbrötlerisch", "work": 1.05, "line": "Ich komme gut allein zurecht."},
+ {"id": "sparsam", "name": "sparsam", "work": 1.0, "line": "Jeder Cent, den man nicht ausgibt, bleibt einem."},
+ {"id": "grosszuegig", "name": "großzügig", "work": 1.0, "line": "Wenn du Hilfe brauchst, sag es einfach."},
+ {"id": "jaehzornig", "name": "jähzornig", "work": 1.05, "line": "Frag schnell, meine Geduld ist kurz."},
+ {"id": "geduldig", "name": "geduldig", "work": 1.0, "line": "Gut Ding will Weile haben."},
+ {"id": "fromm", "name": "fromm", "work": 1.0, "line": "Irgendwann braucht dieses Tal eine Kirche."},
+ {"id": "neugierig", "name": "neugierig", "work": 1.0, "line": "Hast du schon gesehen, was hinter dem Hügel liegt?"},
+ {"id": "vorsichtig", "name": "vorsichtig", "work": 0.95, "line": "Man weiß nie, wer nachts durchs Tal reitet."},
+ {"id": "mutig", "name": "mutig", "work": 1.0, "line": "So leicht bringt mich hier nichts aus der Ruhe."},
+ {"id": "froehlich", "name": "fröhlich", "work": 1.0, "line": "Schöner Flecken Erde, findest du nicht?"},
+ {"id": "nachdenklich", "name": "nachdenklich", "work": 0.95, "line": "Manchmal frage ich mich, was aus den Leuten daheim geworden ist."},
+ {"id": "geschickt", "name": "geschickt", "work": 1.1, "line": "Zeig mir das Werkzeug, den Rest finde ich heraus."},
+ {"id": "stur", "name": "stur", "work": 1.0, "line": "Was ich anfange, bringe ich auch zu Ende."}
+],
+"pasts": ["in einer Druckerei gearbeitet", "auf einem Hof geholfen", "Fässer gebaut", "auf einem Flussdampfer Holz geschleppt", "in einer Wäscherei gestanden", "beim Straßenbau geschuftet", "Kinder unterrichtet", "in einer Schmiede den Blasebalg gezogen", "Wagen für eine Spedition gelenkt", "in einem Laden bedient"],
+"hopes": ["Jetzt soll endlich ein eigenes Dach her.", "Hier zählt, was man mit den Händen schafft.", "Von der Stadt hatte {pronoun} genug.", "Die Familie soll nachkommen, wenn alles gut geht.", "Ein Stück eigenes Land ist der Traum.", "Neu anfangen, mehr will {pronoun} gar nicht."]
+}
