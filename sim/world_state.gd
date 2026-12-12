@@ -1,0 +1,410 @@
+extends RefCounted
+## der gesamte veränderliche spielstand und alle regeln dazu. kennt keine darstellung.
+
+signal changed(kind: String, id: int)
+
+const Catalog = preload("res://sim/catalog.gd")
+const Inventory = preload("res://sim/inventory.gd")
+const Storage = preload("res://sim/storage.gd")
+const Site = preload("res://sim/site.gd")
+const Placement = preload("res://sim/placement.gd")
+
+const STONES_PER_ROCK := 10
+const REGROW_DAYS := 30
+const TOOL_WEAR := 0.2
+const WAGON_KG := 1000.0
+
+var catalog: Catalog
+var inventory: Inventory
+var wagon_storage: Storage
+var wagon_position := Vector2.ZERO
+var wagon_yaw := 0.0
+var money := 120
+var tools := {}
+var day := 0
+## feste lage von bäumen und felsen, kommt von der karte und wird nicht gespeichert
+var trees: Array = []
+var rocks: Array = []
+var felled := {}
+var rock_taken := {}
+var items := {}
+var sites := {}
+var progress := {}
+var next_id := 1
+var height_at: Callable
+var water_at: Callable
+
+
+func _init(game_catalog: RefCounted) -> void:
+	catalog = game_catalog
+	inventory = Inventory.new(catalog)
+	wagon_storage = Storage.new(catalog.goods, WAGON_KG)
+	for good: String in catalog.start_wagon:
+		wagon_storage.add(good, catalog.start_wagon[good])
+	for tool: String in catalog.tools:
+		tools[tool] = 100.0
+
+
+# --- arbeit ---
+
+func work_share(key: String, job_id: String) -> float:
+	return clampf(progress.get(key, 0.0) / float(catalog.jobs[job_id].minutes), 0.0, 1.0)
+
+
+func tool_ok(tool: String) -> bool:
+	return tool == "" or tools.get(tool, 0.0) > 0.0
+
+
+func _wear(tool: String) -> void:
+	if tools.has(tool):
+		tools[tool] = maxf(tools[tool] - TOOL_WEAR, 0.0)
+
+
+func _advance(key: String, minutes: float, needed: float) -> bool:
+	progress[key] = progress.get(key, 0.0) + minutes
+	if progress[key] < needed - 0.001:
+		return false
+	progress.erase(key)
+	return true
+
+
+func _job(key: String, job_id: String, minutes: float) -> bool:
+	var job: Dictionary = catalog.jobs[job_id]
+	if not tool_ok(job.tool) or not _advance(key, minutes, float(job.minutes)):
+		return false
+	_wear(job.tool)
+	return true
+
+
+# --- bäume, felsen, liegende waren ---
+
+func is_felled(tree_id: int) -> bool:
+	return felled.has(tree_id)
+
+
+func fell(tree_id: int, minutes: float) -> bool:
+	if tree_id < 0 or tree_id >= trees.size() or is_felled(tree_id):
+		return false
+	if not _job("tree:%d" % tree_id, "faellen", minutes):
+		return false
+	felled[tree_id] = day
+	var at: Vector2 = trees[tree_id]
+	var amount: int = catalog.jobs.faellen.outputs.stamm
+	for i in amount:
+		drop("stamm", 1, at.x + 1.1 + i * 0.9, at.y + 0.3)
+	changed.emit("tree", tree_id)
+	return true
+
+
+func stones_left(rock_id: int) -> int:
+	return STONES_PER_ROCK - rock_taken.get(rock_id, 0)
+
+
+func gather(rock_id: int, minutes: float) -> bool:
+	if rock_id < 0 or rock_id >= rocks.size() or stones_left(rock_id) <= 0:
+		return false
+	if not _job("rock:%d" % rock_id, "stein_sammeln", minutes):
+		return false
+	rock_taken[rock_id] = rock_taken.get(rock_id, 0) + 1
+	if inventory.add("stein", 1) == 0:
+		var at: Vector2 = rocks[rock_id]
+		drop("stein", 1, at.x + 1.2, at.y)
+	changed.emit("rock", rock_id)
+	changed.emit("inventory", 0)
+	return true
+
+
+func saw(item_id: int, minutes: float) -> bool:
+	if not items.has(item_id) or items[item_id].good != "stamm":
+		return false
+	if not _job("item:%d" % item_id, "saegen", minutes):
+		return false
+	var at := Vector2(items[item_id].x, items[item_id].z)
+	_take_item(item_id, 1)
+	var outputs: Dictionary = catalog.jobs.saegen.outputs
+	for good: String in outputs:
+		drop(good, int(outputs[good]), at.x, at.y)
+	return true
+
+
+## legt waren auf den boden; gleiche waren an derselben stelle werden ein stapel.
+func drop(good: String, amount: int, x: float, z: float) -> int:
+	for id: int in items:
+		var item: Dictionary = items[id]
+		if item.good == good and Vector2(item.x, item.z).distance_to(Vector2(x, z)) < 0.6:
+			item.count += amount
+			changed.emit("item", id)
+			return id
+	var id := next_id
+	next_id += 1
+	items[id] = {"good": good, "count": amount, "x": x, "z": z}
+	changed.emit("item", id)
+	return id
+
+
+func pick_up(item_id: int) -> int:
+	if not items.has(item_id):
+		return 0
+	var taken := inventory.add(items[item_id].good, items[item_id].count)
+	if taken > 0:
+		_take_item(item_id, taken)
+		changed.emit("inventory", 0)
+	return taken
+
+
+func put_down(good: String, x: float, z: float) -> int:
+	var amount := inventory.remove(good, inventory.count(good))
+	if amount > 0:
+		drop(good, amount, x, z)
+		changed.emit("inventory", 0)
+	return amount
+
+
+func _take_item(item_id: int, amount: int) -> void:
+	items[item_id].count -= amount
+	if items[item_id].count <= 0:
+		items.erase(item_id)
+		progress.erase("item:%d" % item_id)
+	changed.emit("item", item_id)
+
+
+# --- bauen ---
+
+func placement_problem(building_id: String, x: float, z: float, yaw: float) -> String:
+	var size := _size(building_id)
+	var center := Vector2(x, z)
+	var problem := Placement.ground_problem(size, center, yaw, height_at, water_at)
+	if problem != "":
+		return problem
+	for i in trees.size():
+		if not is_felled(i) and Placement.contains(size, center, yaw, trees[i], Placement.CLEARANCE):
+			return "PLACE_TREE"
+	for i in rocks.size():
+		if stones_left(i) > 0 and Placement.contains(size, center, yaw, rocks[i], Placement.CLEARANCE):
+			return "PLACE_ROCK"
+	var mine := Placement.corners(size, center, yaw)
+	for site: Site in sites.values():
+		if Placement.overlaps(mine, Placement.corners(_size(site.building), site.position, site.yaw)):
+			return "PLACE_OCCUPIED"
+	if Placement.contains(size, center, yaw, wagon_position, 1.8):
+		return "PLACE_OCCUPIED"
+	return ""
+
+
+func _size(building_id: String) -> Vector2:
+	var size: Array = catalog.buildings[building_id].size
+	return Vector2(size[0], size[1])
+
+
+func start_site(building_id: String, x: float, z: float, yaw: float) -> int:
+	var id := next_id
+	next_id += 1
+	sites[id] = Site.new(id, building_id, Vector2(x, z), yaw, catalog.buildings[building_id].parts)
+	changed.emit("site", id)
+	return id
+
+
+func part_good(site_id: int, part: int) -> String:
+	return sites[site_id].parts[part].good
+
+
+func part_share(site_id: int, part: int) -> float:
+	return clampf(progress.get("part:%d:%d" % [site_id, part], 0.0) / catalog.minutes_per_part(sites[site_id].building), 0.0, 1.0)
+
+
+## setzt ein teil fest. das material muss in den händen oder auf der schulter sein.
+func build(site_id: int, part: int, minutes: float) -> bool:
+	if not sites.has(site_id):
+		return false
+	var site: Site = sites[site_id]
+	if not part in site.available() or not tool_ok("hammer"):
+		return false
+	var good: String = site.parts[part].good
+	if inventory.count(good) < 1:
+		return false
+	if not _advance("part:%d:%d" % [site_id, part], minutes, catalog.minutes_per_part(site.building)):
+		return false
+	inventory.remove(good, 1)
+	_wear("hammer")
+	site.placed[part] = true
+	if site.complete():
+		_finish(site)
+	changed.emit("site", site_id)
+	changed.emit("inventory", 0)
+	return true
+
+
+func _finish(site: Site) -> void:
+	var building: Dictionary = catalog.buildings[site.building]
+	if building.has("storage_kg"):
+		site.storage = Storage.new(catalog.goods, float(building.storage_kg))
+	# was noch auf dem stapel liegt, bleibt neben dem haus liegen
+	_spill_pile(site)
+
+
+func _spill_pile(site: Site) -> void:
+	var beside := Placement.to_world(Vector2(_size(site.building).x / 2.0 + 0.9, 0.0), site.position, site.yaw)
+	var offset := 0.0
+	for good: String in site.pile:
+		drop(good, site.pile[good], beside.x, beside.y + offset)
+		offset += 0.8
+	site.pile = {}
+
+
+func take_down(site_id: int, part: int) -> bool:
+	if not sites.has(site_id) or not part in sites[site_id].removable():
+		return false
+	var site: Site = sites[site_id]
+	if inventory.add(site.parts[part].good, 1) == 0:
+		return false
+	site.placed.erase(part)
+	changed.emit("site", site_id)
+	changed.emit("inventory", 0)
+	return true
+
+
+## legt passendes material aus den händen auf den stapel an der baustelle.
+func deliver(site_id: int) -> int:
+	var site: Site = sites[site_id]
+	var moved := 0
+	var missing := site.missing()
+	for good: String in missing:
+		var amount := inventory.remove(good, missing[good])
+		if amount > 0:
+			site.pile[good] = site.pile.get(good, 0) + amount
+			moved += amount
+	if moved > 0:
+		changed.emit("site", site_id)
+		changed.emit("inventory", 0)
+	return moved
+
+
+func take_from_pile(site_id: int, good: String) -> int:
+	var site: Site = sites[site_id]
+	var taken := inventory.add(good, site.pile.get(good, 0))
+	if taken > 0:
+		site.pile[good] -= taken
+		if site.pile[good] == 0:
+			site.pile.erase(good)
+		changed.emit("site", site_id)
+		changed.emit("inventory", 0)
+	return taken
+
+
+## einen leeren bauplatz wieder aufheben.
+func abandon(site_id: int) -> bool:
+	if not sites.has(site_id) or not sites[site_id].placed.is_empty():
+		return false
+	_spill_pile(sites[site_id])
+	sites.erase(site_id)
+	changed.emit("site", site_id)
+	return true
+
+
+# --- lager ---
+
+func storage_of(site_id: int) -> Storage:
+	return sites[site_id].storage if sites.has(site_id) else null
+
+
+func store(storage: Storage, good: String, amount: int) -> int:
+	var moved := storage.add(good, mini(amount, inventory.count(good)))
+	inventory.remove(good, moved)
+	if moved > 0:
+		changed.emit("inventory", 0)
+	return moved
+
+
+func withdraw(storage: Storage, good: String, amount: int) -> int:
+	var moved := inventory.add(good, mini(amount, storage.count(good)))
+	storage.remove(good, moved)
+	if moved > 0:
+		changed.emit("inventory", 0)
+	return moved
+
+
+# --- zeit ---
+
+func new_day(day_index: int) -> void:
+	day = day_index
+	for tree_id: int in felled.keys():
+		if day - felled[tree_id] < REGROW_DAYS or _covered(trees[tree_id]):
+			continue
+		felled.erase(tree_id)
+		changed.emit("tree", tree_id)
+
+
+func _covered(point: Vector2) -> bool:
+	for site: Site in sites.values():
+		if Placement.contains(_size(site.building), site.position, site.yaw, point, Placement.CLEARANCE):
+			return true
+	return false
+
+
+# --- speichern ---
+
+func to_dict() -> Dictionary:
+	var site_list := []
+	for site: Site in sites.values():
+		var parts := site.placed.keys()
+		parts.sort()
+		site_list.append({
+			"id": site.id, "building": site.building, "x": site.position.x, "z": site.position.y, "yaw": site.yaw,
+			"placed": parts, "pile": site.pile.duplicate(),
+			"storage": site.storage.to_dict() if site.storage != null else {},
+		})
+	return {
+		"money": money, "tools": tools.duplicate(), "day": day, "next_id": next_id,
+		"inventory": inventory.to_dict(), "wagon": wagon_storage.to_dict(),
+		"wagon_x": wagon_position.x, "wagon_z": wagon_position.y, "wagon_yaw": wagon_yaw,
+		"felled": _string_keys(felled), "rock_taken": _string_keys(rock_taken),
+		"items": _string_keys(items.duplicate(true)), "sites": site_list, "progress": progress.duplicate(),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	money = int(data.money)
+	day = int(data.day)
+	next_id = int(data.next_id)
+	for tool: String in data.tools:
+		tools[tool] = float(data.tools[tool])
+	inventory.from_dict(data.inventory)
+	wagon_storage.from_dict(data.wagon)
+	wagon_position = Vector2(data.wagon_x, data.wagon_z)
+	wagon_yaw = float(data.wagon_yaw)
+	felled = {}
+	for key: String in data.felled:
+		felled[int(key)] = int(data.felled[key])
+	rock_taken = {}
+	for key: String in data.rock_taken:
+		rock_taken[int(key)] = int(data.rock_taken[key])
+	items = {}
+	for key: String in data.items:
+		var item: Dictionary = data.items[key]
+		if catalog.goods.has(item.good):
+			items[int(key)] = {"good": item.good, "count": int(item.count), "x": float(item.x), "z": float(item.z)}
+	sites = {}
+	for entry: Dictionary in data.sites:
+		if not catalog.buildings.has(entry.building):
+			continue
+		var site := Site.new(int(entry.id), entry.building, Vector2(entry.x, entry.z), float(entry.yaw), catalog.buildings[entry.building].parts)
+		for part: Variant in entry.placed:
+			if int(part) < site.parts.size():
+				site.placed[int(part)] = true
+		for good: String in entry.pile:
+			site.pile[good] = int(entry.pile[good])
+		var building: Dictionary = catalog.buildings[entry.building]
+		if building.has("storage_kg") and site.complete():
+			site.storage = Storage.new(catalog.goods, float(building.storage_kg))
+			site.storage.from_dict(entry.storage)
+		sites[site.id] = site
+	progress = {}
+	for key: String in data.progress:
+		progress[key] = float(data.progress[key])
+
+
+func _string_keys(source: Dictionary) -> Dictionary:
+	var result := {}
+	for key: Variant in source:
+		result[str(key)] = source[key]
+	return result

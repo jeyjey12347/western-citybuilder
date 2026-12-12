@@ -1,0 +1,80 @@
+extends RefCounted
+## waren, arbeiten und baupläne aus data/. querverweise werden beim start geprüft.
+
+const DataLoader = preload("res://core/data_loader.gd")
+
+var goods := {}
+var jobs := {}
+var buildings := {}
+var tools: Array = []
+var start_wagon := {}
+var errors: PackedStringArray = []
+
+
+static func load_default() -> RefCounted:
+	var goods_file := DataLoader.load_dict("res://data/goods.json", {"goods": TYPE_ARRAY})
+	var jobs_file := DataLoader.load_dict("res://data/jobs.json", {"jobs": TYPE_ARRAY, "tools": TYPE_ARRAY, "start_wagon": TYPE_DICTIONARY})
+	var buildings_file := DataLoader.load_dict("res://data/buildings.json", {"buildings": TYPE_ARRAY})
+	var problems: PackedStringArray = []
+	for file: Dictionary in [goods_file, jobs_file, buildings_file]:
+		problems.append_array(file.errors)
+	var script: GDScript = load("res://sim/catalog.gd")
+	if not problems.is_empty():
+		var broken: RefCounted = script.new({"goods": []}, {"jobs": [], "tools": [], "start_wagon": {}}, {"buildings": []})
+		broken.errors = problems
+		return broken
+	return script.new(goods_file.data, jobs_file.data, buildings_file.data)
+
+
+func _init(goods_data: Dictionary, jobs_data: Dictionary, buildings_data: Dictionary) -> void:
+	tools = jobs_data.tools
+	for good: Dictionary in goods_data.goods:
+		if not _has_fields(good, ["id", "kg", "max"], "ware"):
+			continue
+		good.max = int(good.max)
+		goods[good.id] = good
+	for job: Dictionary in jobs_data.jobs:
+		if not _has_fields(job, ["id", "tool", "minutes", "outputs"], "arbeit"):
+			continue
+		if job.tool != "" and not job.tool in tools:
+			errors.append("arbeit '%s': unbekanntes werkzeug '%s'" % [job.id, job.tool])
+		for good: String in job.outputs.keys() + job.get("inputs", {}).keys():
+			_need_good(good, "arbeit '%s'" % job.id)
+		jobs[job.id] = job
+	for building: Dictionary in buildings_data.buildings:
+		if not _has_fields(building, ["id", "size", "minutes", "parts"], "gebäude"):
+			continue
+		if building.parts.is_empty():
+			errors.append("gebäude '%s': keine teile" % building.id)
+		for part: Dictionary in building.parts:
+			if _has_fields(part, ["good", "layer", "boxes"], "bauteil in '%s'" % building.id):
+				_need_good(part.good, "gebäude '%s'" % building.id)
+		buildings[building.id] = building
+	for good: String in jobs_data.start_wagon:
+		_need_good(good, "startausrüstung")
+		start_wagon[good] = int(jobs_data.start_wagon[good])
+
+
+func materials(building_id: String) -> Dictionary:
+	var result := {}
+	for part: Dictionary in buildings[building_id].parts:
+		result[part.good] = result.get(part.good, 0) + 1
+	return result
+
+
+func minutes_per_part(building_id: String) -> float:
+	var building: Dictionary = buildings[building_id]
+	return float(building.minutes) / building.parts.size()
+
+
+func _has_fields(entry: Dictionary, fields: Array, what: String) -> bool:
+	for field: String in fields:
+		if not entry.has(field):
+			errors.append("%s '%s': feld '%s' fehlt" % [what, entry.get("id", "?"), field])
+			return false
+	return true
+
+
+func _need_good(good: String, where: String) -> void:
+	if not goods.has(good):
+		errors.append("%s: unbekannte ware '%s'" % [where, good])

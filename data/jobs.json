@@ -1,0 +1,9 @@
+{
+"jobs": [
+	{"id": "faellen", "tool": "axt", "minutes": 40, "outputs": {"stamm": 2}},
+	{"id": "saegen", "tool": "saege", "minutes": 90, "inputs": {"stamm": 1}, "outputs": {"brett": 6}},
+	{"id": "stein_sammeln", "tool": "spitzhacke", "minutes": 60, "outputs": {"stein": 1}}
+],
+"tools": ["axt", "hammer", "saege", "schaufel", "spitzhacke"],
+"start_wagon": {"verpflegung": 60, "nagelpaket": 10, "saatgut": 2, "plane": 1}
+}

@@ -1,0 +1,11 @@
+{
+"goods": [
+	{"id": "stamm", "kg": 120, "max": 1, "shoulder": true},
+	{"id": "brett", "kg": 8, "max": 3},
+	{"id": "stein", "kg": 25, "max": 1},
+	{"id": "nagelpaket", "kg": 1, "max": 10},
+	{"id": "verpflegung", "kg": 0.5, "max": 20, "food": 50},
+	{"id": "saatgut", "kg": 10, "max": 2},
+	{"id": "plane", "kg": 15, "max": 1}
+]
+}
