@@ -1,0 +1,51 @@
+extends "res://tests/test_case.gd"
+
+const Bindings = preload("res://core/input_bindings.gd")
+
+
+func test_defaults_match_design() -> void:
+	var b := Bindings.new()
+	eq(b.get_code("move_forward"), "key:%d" % KEY_W, "vor")
+	eq(b.get_code("jog"), "key:%d" % KEY_SHIFT, "joggen")
+	eq(b.get_code("sprint"), "key:%d" % KEY_Q, "sprinten")
+	eq(b.get_code("jump"), "key:%d" % KEY_SPACE, "springen")
+	eq(b.get_code("crouch"), "key:%d" % KEY_CTRL, "ducken")
+
+
+func test_rebinding_to_used_key_swaps() -> void:
+	var b := Bindings.new()
+	b.rebind("sprint", "key:%d" % KEY_W)
+	eq(b.get_code("sprint"), "key:%d" % KEY_W, "sprinten neu")
+	eq(b.get_code("move_forward"), "key:%d" % KEY_Q, "vor getauscht")
+
+
+func test_apply_fills_input_map() -> void:
+	var b := Bindings.new()
+	b.rebind("jump", "mouse:%d" % MOUSE_BUTTON_RIGHT)
+	b.apply()
+	var events := InputMap.action_get_events("jump")
+	eq(events.size(), 1, "ein ereignis")
+	ok(events[0] is InputEventMouseButton, "maustaste erwartet")
+	Bindings.new().apply()
+
+
+func test_import_ignores_garbage() -> void:
+	var b := Bindings.new()
+	b.import_codes({"jump": "unsinn", "gibt_es_nicht": "key:65", "sprint": "key:%d" % KEY_F, "jog": 7})
+	eq(b.get_code("jump"), "key:%d" % KEY_SPACE, "unsinn ignoriert")
+	eq(b.get_code("sprint"), "key:%d" % KEY_F, "gültiges übernommen")
+	eq(b.get_code("jog"), "key:%d" % KEY_SHIFT, "falscher typ ignoriert")
+
+
+func test_every_action_has_a_text_and_label() -> void:
+	var b := Bindings.new()
+	for action: String in b.actions():
+		ok(b.label(action) != "", "keine tastenbeschriftung für " + action)
+
+
+func test_code_from_event() -> void:
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F
+	key.pressed = true
+	eq(Bindings.code_from_event(key), "key:%d" % KEY_F, "taste")
+	eq(Bindings.code_from_event(InputEventMouseMotion.new()), "", "mausbewegung zählt nicht")
