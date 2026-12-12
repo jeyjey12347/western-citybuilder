@@ -1,8 +1,40 @@
 extends Node3D
-## testkarte für phase 1. alle formen sind platzhalter.
+## die karte: gelände, bach, wald und felsen. modelle aus assets/ (cc0).
 
 const Terrain = preload("res://world/terrain.gd")
 const Shapes = preload("res://world/shapes.gd")
+const Models = preload("res://world/models.gd")
+const Plants = preload("res://world/plants.gd")
+const Scenery = preload("res://world/scenery.gd")
+
+const PINES := ["pine_tree_1", "pine_tree_2", "pine_tree_3"]
+## laubbäume stehen am bach (pappeln, espen)
+const BROADLEAF := ["common_tree_1", "common_tree_2", "common_tree_3"]
+const BROADLEAF_REACH := 24.0
+const TREE_CELL := 75.0
+
+const WATER_SHADER := """
+shader_type spatial;
+render_mode blend_mix, cull_disabled;
+
+varying vec3 world;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	float a = sin(world.z * 2.1 + TIME * 1.7 + sin(world.x * 1.3)) * 0.5;
+	float b = sin(world.x * 3.4 - TIME * 1.2 + world.z * 0.9) * 0.5;
+	vec3 ripple = normalize(vec3(b * 0.12, 1.0, a * 0.12));
+	NORMAL = normalize((VIEW_MATRIX * vec4(ripple, 0.0)).xyz);
+	float glint = smoothstep(0.82, 1.0, sin(world.z * 0.8 + TIME * 1.4 + a * 3.0) * sin(world.x * 2.7 + b * 2.0));
+	ALBEDO = mix(vec3(0.05, 0.17, 0.23), vec3(0.45, 0.62, 0.7), glint * 0.5);
+	ROUGHNESS = 0.08;
+	METALLIC = 0.2;
+	ALPHA = 0.86;
+}
+"""
 
 const TREE_TARGET := 600
 const ROCK_TARGET := 70
@@ -13,8 +45,12 @@ var terrain := Terrain.new()
 var tree_positions: Array[Vector3] = []
 var rock_positions: Array[Vector3] = []
 
+var plants := Plants.new()
+
 var _tree_scales: Array[float] = []
-var _tree_meshes: Array[MultiMesh] = []
+## je baum: [multimesh, platz darin, stellung]
+var _tree_slots: Array = []
+var _patches := FastNoiseLite.new()
 var _tree_bodies: Array[StaticBody3D] = []
 var _stumps: Array[MeshInstance3D] = []
 var _rock_nodes: Array[StaticBody3D] = []
@@ -30,12 +66,19 @@ func spawn_yaw() -> float:
 
 
 func build() -> void:
+	_patches.seed = Terrain.SEED + 5
+	_patches.frequency = 0.05
 	_build_ground()
 	_build_water()
+	add_child(plants)
 	_build_reeds()
 	_build_walls()
 	_build_trees()
 	_build_rocks()
+	_build_cover()
+	var scenery := Scenery.new()
+	add_child(scenery)
+	scenery.build(terrain, _ground_color)
 	_build_post(Vector2(SPAWN_X + 4.0, SPAWN_Z - 3.0))
 
 
@@ -87,16 +130,20 @@ func _build_ground() -> void:
 
 func _ground_color(x: float, z: float, h: float) -> Color:
 	var from_creek := absf(x - Terrain.creek_x(z))
-	if from_creek < 4.5:
-		return Color(0.55, 0.48, 0.34)
-	var grass := Color(0.42, 0.52, 0.25).lerp(Color(0.62, 0.58, 0.3), clampf(0.5 + 0.35 * sin(x * 0.11) * cos(z * 0.07), 0.0, 1.0))
-	return grass.lerp(Color(0.45, 0.4, 0.3), clampf((h - 5.0) / 10.0, 0.0, 1.0))
+	var broad := clampf(0.5 + _patches.get_noise_2d(x * 0.35, z * 0.35) * 1.6, 0.0, 1.0)
+	var fine := _patches.get_noise_2d(x * 2.5, z * 2.5)
+	var grass := Color(0.36, 0.47, 0.2).lerp(Color(0.62, 0.56, 0.29), broad)
+	# am bach saftiger, oben am hang steiniger
+	grass = grass.lerp(Color(0.3, 0.47, 0.2), 1.0 - smoothstep(5.0, 20.0, from_creek))
+	grass = grass.lerp(Color(0.46, 0.41, 0.3), clampf((h - 5.0) / 10.0, 0.0, 1.0))
+	grass = grass.lightened(fine * 0.12) if fine > 0.0 else grass.darkened(-fine * 0.14)
+	var shore := Color(0.56, 0.49, 0.35).darkened(clampf((Terrain.WATER_LEVEL - h) * 0.4, 0.0, 0.35))
+	return shore.lerp(grass, smoothstep(3.6, 5.4, from_creek + fine))
 
 
 func _build_water() -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	var rows := Terrain.SIZE / 2 + 1
 	for i in rows:
@@ -104,44 +151,121 @@ func _build_water() -> void:
 		for offset: float in [-3.6, 3.6]:
 			vertices.append(Vector3(Terrain.creek_x(z) + offset, Terrain.WATER_LEVEL, z))
 			normals.append(Vector3.UP)
-			colors.append(Color(0.22, 0.42, 0.55, 0.75))
 	for i in rows - 1:
 		var a := i * 2
 		indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.roughness = 0.15
-	_add_mesh(_array_mesh(vertices, normals, colors, indices), material, Vector3.ZERO)
+	var shader := Shader.new()
+	shader.code = WATER_SHADER
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var water := ArrayMesh.new()
+	water.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_add_mesh(water, material, Vector3.ZERO)
 
 
 ## schilf am ufer, damit man den bach schon von weitem sieht.
 func _build_reeds() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = Terrain.SEED + 1
-	var blade := CylinderMesh.new()
-	blade.top_radius = 0.0
-	blade.bottom_radius = 0.09
-	blade.height = 0.9
-	blade.radial_segments = 4
-	blade.rings = 1
-	blade.material = _flat(Color(0.36, 0.45, 0.17))
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = blade
-	multimesh.instance_count = 2400
-	for i in multimesh.instance_count:
+	var places: Array = []
+	for i in 1500:
 		var z := random.randf_range(-148.0, 148.0)
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var x := Terrain.creek_x(z) + side * random.randf_range(3.3, 5.2)
-		var size := random.randf_range(0.6, 1.3)
-		var at := Vector3(x, terrain.height_at(x, z) + 0.4 * size, z)
-		multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(size, size, size)), at))
-	var instance := MultiMeshInstance3D.new()
-	instance.multimesh = multimesh
-	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(instance)
+		var x := Terrain.creek_x(z) + side * random.randf_range(3.2, 4.8)
+		places.append(_plant(random, x, z, 1.2, 2.3))
+	plants.scatter(Models.mesh("grass_2"), places, 160.0, false, _tint(), [Color(0.45, 0.52, 0.2), Color(0.55, 0.55, 0.25), Color(0.36, 0.45, 0.18)])
+
+
+func _plant(random: RandomNumberGenerator, x: float, z: float, smallest: float, largest: float) -> Transform3D:
+	var size := random.randf_range(smallest, largest)
+	return Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(size, size, size)), Vector3(x, terrain.height_at(x, z), z))
+
+
+## ein material, das die farbe je pflanze übernimmt.
+func _tint() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+## gras in büscheln, blumen auf den wiesen, büsche am bach und im wald.
+func _build_cover() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = Terrain.SEED + 3
+	var grass := [[], []]
+	var total := 0
+	while total < 17000:
+		var x := random.randf_range(-140.0, 140.0)
+		var z := random.randf_range(-145.0, 145.0)
+		if absf(x - Terrain.creek_x(z)) < 4.8 or _patches.get_noise_2d(x * 1.3, z * 1.3) < random.randf_range(-0.35, 0.25):
+			continue
+		grass[total % 2].append(_plant(random, x, z, 0.5, 1.0))
+		total += 1
+	var shades := [Color(0.4, 0.5, 0.2), Color(0.55, 0.55, 0.26), Color(0.66, 0.6, 0.32), Color(0.34, 0.46, 0.19)]
+	for kind in 2:
+		plants.scatter(Models.mesh(["grass_1", "grass_2"][kind]), grass[kind], 75.0, false, _tint(), shades)
+
+	var flowers := [[], [], []]
+	for patch in 110:
+		var cx := random.randf_range(-90.0, 90.0)
+		var cz := random.randf_range(-140.0, 140.0)
+		var kind := patch % 3
+		for i in random.randi_range(5, 12):
+			var x := cx + random.randfn(0.0, 1.6)
+			var z := cz + random.randfn(0.0, 1.6)
+			if absf(x - Terrain.creek_x(z)) > 4.8:
+				flowers[kind].append(_plant(random, x, z, 0.22, 0.36))
+	for kind in 3:
+		plants.scatter(Models.mesh("flower_%d" % (kind + 1)), flowers[kind], 60.0, false)
+
+	var bushes := [[], [], []]
+	var spawn := Vector2(SPAWN_X, SPAWN_Z)
+	var placed := 0
+	while placed < 420:
+		var x := random.randf_range(-140.0, 140.0)
+		var z := random.randf_range(-145.0, 145.0)
+		if placed % 2 == 0:
+			x = Terrain.creek_x(z) + (1.0 if placed % 4 == 0 else -1.0) * random.randf_range(5.5, 11.0)
+		elif absf(x) < 55.0 and random.randf() < 0.85:
+			continue
+		if absf(x - Terrain.creek_x(z)) < 5.0 or Vector2(x, z).distance_to(spawn) < 16.0:
+			continue
+		bushes[placed % 3].append(_plant(random, x, z, 0.28, 0.6))
+		placed += 1
+	for kind in 3:
+		plants.scatter(Models.mesh("bush_%d" % (kind + 1)), bushes[kind], 220.0, true)
+
+
+func clear_plants(owner_id: int, centre: Vector2, size: Vector2, yaw: float) -> void:
+	plants.clear(owner_id, centre, size, yaw)
+
+
+func restore_plants(owner_id: int) -> void:
+	plants.restore(owner_id)
+
+
+func a_grass_spot() -> Vector2:
+	return plants.any_spot()
+
+
+func grass_at(spot: Vector2, radius: float) -> int:
+	return plants.count_at(spot, radius)
+
+
+## alle pflanzen auf der karte zusammen, auch die gerade nicht gezeichneten.
+func plant_triangles() -> int:
+	var count := plants.triangles
+	for i in tree_positions.size():
+		count += Models.triangles(_tree_slots[i][0].mesh)
+	return count
 
 
 func _build_walls() -> void:
@@ -168,25 +292,12 @@ func _build_trees() -> void:
 		tree_positions.append(Vector3(x, terrain.height_at(x, z) - 0.1, z))
 		_tree_scales.append(random.randf_range(0.75, 1.35))
 
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.18
-	trunk.bottom_radius = 0.28
-	trunk.height = 3.0
-	trunk.radial_segments = 6
-	trunk.rings = 1
-	trunk.material = Shapes.flat(Color(0.35, 0.24, 0.15))
-	var crown := CylinderMesh.new()
-	crown.top_radius = 0.0
-	crown.bottom_radius = 1.7
-	crown.height = 5.0
-	crown.radial_segments = 7
-	crown.rings = 1
-	crown.material = Shapes.flat(Color(0.17, 0.32, 0.2))
-	_tree_meshes = [_add_multimesh(trunk, 1.5), _add_multimesh(crown, 4.8)]
+	_plant_trees()
 
 	var trunk_shape := CylinderShape3D.new()
 	trunk_shape.radius = 0.3
 	trunk_shape.height = 4.0
+	var stump_model := Models.mesh("tree_stump_1")
 	for i in tree_positions.size():
 		var body := Shapes.body(self, Shapes.WORLD, {"kind": "tree", "id": i})
 		body.position = tree_positions[i]
@@ -195,42 +306,69 @@ func _build_trees() -> void:
 		collider.position.y = 2.0
 		body.add_child(collider)
 		_tree_bodies.append(body)
-		var stump := Shapes.cylinder(self, 0.3, 0.45, tree_positions[i] + Vector3(0.0, 0.2, 0.0), Color(0.45, 0.32, 0.2))
+		var stump := MeshInstance3D.new()
+		stump.mesh = stump_model
+		stump.position = tree_positions[i]
+		stump.scale = Vector3.ONE * 0.55 * _tree_scales[i]
 		stump.visible = false
+		add_child(stump)
 		_stumps.append(stump)
 
 
-func _add_multimesh(mesh: Mesh, lift: float) -> MultiMesh:
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = mesh
-	multimesh.instance_count = tree_positions.size()
-	var instance := MultiMeshInstance3D.new()
-	instance.multimesh = multimesh
-	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	instance.set_meta("lift", lift)
-	multimesh.set_meta("lift", lift)
-	add_child(instance)
+func _tree_kind(i: int) -> String:
+	var at := tree_positions[i]
+	var near_water := absf(at.x - Terrain.creek_x(at.z)) < BROADLEAF_REACH
+	return (BROADLEAF if near_water else PINES)[i % 3]
+
+
+func tree_kinds() -> Array:
+	var found := {}
 	for i in tree_positions.size():
-		multimesh.set_instance_transform(i, _tree_transform(i, lift))
-	return multimesh
+		found[_tree_kind(i)] = true
+	return found.keys()
 
 
-func _tree_transform(i: int, lift: float) -> Transform3D:
-	var size := _tree_scales[i]
-	return Transform3D(Basis().scaled(Vector3(size, size, size)), tree_positions[i] + Vector3(0.0, lift * size, 0.0))
+## gebündelt je baumart und kachel, damit nicht sichtbarer wald nicht gezeichnet wird.
+func _plant_trees() -> void:
+	var groups := {}
+	for i in tree_positions.size():
+		var at := tree_positions[i]
+		var key := [_tree_kind(i), floori(at.x / TREE_CELL), floori(at.z / TREE_CELL)]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(i)
+	_tree_slots.resize(tree_positions.size())
+	for key: Array in groups:
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = Models.mesh(key[0])
+		multimesh.instance_count = groups[key].size()
+		var instance := MultiMeshInstance3D.new()
+		instance.multimesh = multimesh
+		instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(instance)
+		var slot := 0
+		for i: int in groups[key]:
+			var size := _tree_scales[i] * (1.25 if key[0].begins_with("pine") else 1.05)
+			var stand := Transform3D(Basis(Vector3.UP, i * 2.39996).scaled(Vector3(size, size, size)), tree_positions[i])
+			multimesh.set_instance_transform(slot, stand)
+			_tree_slots[i] = [multimesh, slot, stand]
+			slot += 1
 
 
 func tree_visible(id: int) -> bool:
 	return not _stumps[id].visible
 
 
+func standing_trees() -> int:
+	return range(tree_positions.size()).filter(tree_visible).size()
+
+
 func set_tree_visible(id: int, standing: bool) -> void:
 	_stumps[id].visible = not standing
-	for multimesh in _tree_meshes:
-		var lift: float = multimesh.get_meta("lift")
-		var hidden := Transform3D(Basis().scaled(Vector3.ZERO), tree_positions[id])
-		multimesh.set_instance_transform(id, _tree_transform(id, lift) if standing else hidden)
+	var slot: Array = _tree_slots[id]
+	var hidden := Transform3D(Basis().scaled(Vector3.ZERO), tree_positions[id])
+	slot[0].set_instance_transform(slot[1], slot[2] if standing else hidden)
 	_tree_bodies[id].collision_layer = Shapes.WORLD if standing else 0
 
 
@@ -257,10 +395,20 @@ func _build_rocks() -> void:
 		var body := Shapes.body(self, Shapes.WORLD, {"kind": "rock", "id": i})
 		body.position = rock_positions[i]
 		body.rotation.y = random.randf_range(0.0, TAU)
-		Shapes.box(body, Vector3(1.3, 0.8, 1.0), Vector3(0.0, 0.3, 0.0), Color(0.5, 0.49, 0.47), 8.0)
-		Shapes.box(body, Vector3(0.7, 0.6, 0.8), Vector3(0.6, 0.2, 0.25), Color(0.56, 0.55, 0.52), -12.0)
+		_stone(body, "stone_4" if i % 2 == 0 else "stone_5", Vector3(0.0, 0.1, 0.0), 1.05)
+		_stone(body, "stone_2", Vector3(0.7, 0.05, 0.3), 0.8)
 		Shapes.collider(body, Vector3(1.6, 0.9, 1.1), Vector3(0.15, 0.35, 0.05))
 		_rock_nodes.append(body)
+
+
+func _stone(body: Node3D, model: String, at: Vector3, size: float) -> void:
+	var stone := MeshInstance3D.new()
+	stone.mesh = Models.mesh(model)
+	stone.position = at
+	stone.scale = Vector3.ONE * size
+	# das paket ist fast weiss, hier gedeckter fels
+	stone.material_override = Shapes.flat(Color(0.45, 0.43, 0.4))
+	body.add_child(stone)
 
 
 func set_rock_visible(id: int, there: bool) -> void:

@@ -6,7 +6,7 @@ ein einzelspieler-citybuilder in ego-perspektive: um 1865 mit dem planwagen in e
 - [roadmap.md](roadmap.md): die schritte je phase
 - [fortschritt.md](fortschritt.md): stand und wie es weitergeht
 
-**stand:** phase 3. du kannst sammeln und bauen (phase 2), und es gibt die ersten bewohner: sie ziehen zu, haben name und geschichte, folgen einem tagesablauf, lassen sich als tagelöhner anheuern und reden mit dir. alle formen sind platzhalter. ton gibt es noch nicht.
+**stand:** phase 3. du kannst sammeln und bauen (phase 2), und es gibt die ersten bewohner: sie ziehen zu, haben name und geschichte, folgen einem tagesablauf, lassen sich als tagelöhner anheuern und reden mit dir. landschaft mit freien modellen; figuren, wagen und gebäude sind noch platzhalter. ton gibt es noch nicht.
 
 ## starten auf cachyos
 
@@ -47,6 +47,16 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | esc | pause, einstellungen, tasten |
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
+
+## test der neuen landschaft
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`.
+
+1. **umsehen:** vom start zum bach und in den wald laufen, abends und nachts noch einmal. gefällt dir der stil (bäume, felsen, gras, wasser, berge)? was stört?
+2. **bildrate:** `f3` drücken, grenze auf "unbegrenzt", vsync aus. wie viele fps hast du im tal, im wald und von oben (`tab`)? ziel: mindestens 120.
+3. **fällen und bauen:** verschwindet der richtige baum und bleibt ein stumpf? wächst in zelt und hütte kein gras?
+
+noch platzhalter: figuren, planwagen, ochsen und gebäude. die kommen als nächste schritte.
 
 ## test von phase 3
 

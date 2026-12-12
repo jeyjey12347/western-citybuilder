@@ -224,8 +224,26 @@ func _on_world_changed(kind: String, id: int) -> void:
 		"rock":
 			nav.set_circle(state.rocks[id], 0.8, state.stones_left(id) > 0)
 		"site":
+			_cover_site(id)
 			_block_site(id)
 			population.assign_homes()
+
+
+## wo gebaut wird, wachsen kein gras und keine büsche.
+func _cover_site(id: int) -> void:
+	if not state.sites.has(id):
+		map.restore_plants(id)
+		return
+	var site: RefCounted = state.sites[id]
+	var size: Array = catalog.buildings[site.building].size
+	map.clear_plants(id, site.position, Vector2(size[0], size[1]), site.yaw)
+
+
+func _cover_all() -> void:
+	for id: int in map.plants.cleared_owners():
+		map.restore_plants(id)
+	for id: int in state.sites:
+		_cover_site(id)
 
 
 ## ein haus mit wänden steht im weg, sobald das erste teil sitzt.
@@ -364,6 +382,7 @@ func load_slot(slot: String) -> String:
 	population.from_dict(data.get("people", {}))
 	population.total_minutes = clock.total_minutes
 	_rebuild_nav()
+	_cover_all()
 	crowd.clear()
 	_last_minutes = clock.total_minutes
 	top_view.close()
