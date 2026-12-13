@@ -17,13 +17,15 @@ var start_year := 1865
 var daily_wage := {}
 var start_money := 180.0
 var price_index := {}
+## grundstücke und betriebe: preise und grenzen
+var business := {}
 
 
 static func load_default() -> RefCounted:
 	var goods_file := DataLoader.load_dict("res://data/goods.json", {"goods": TYPE_ARRAY})
 	var jobs_file := DataLoader.load_dict("res://data/jobs.json", {"jobs": TYPE_ARRAY, "tools": TYPE_ARRAY, "start_wagon": TYPE_DICTIONARY})
 	var buildings_file := DataLoader.load_dict("res://data/buildings.json", {"buildings": TYPE_ARRAY})
-	var economy_file := DataLoader.load_dict("res://data/economy.json", {"daily_wage": TYPE_DICTIONARY, "start_money": TYPE_FLOAT, "price_index": TYPE_DICTIONARY})
+	var economy_file := DataLoader.load_dict("res://data/economy.json", {"daily_wage": TYPE_DICTIONARY, "start_money": TYPE_FLOAT, "price_index": TYPE_DICTIONARY, "business": TYPE_DICTIONARY})
 	var problems: PackedStringArray = []
 	for file: Dictionary in [goods_file, jobs_file, buildings_file, economy_file]:
 		problems.append_array(file.errors)
@@ -41,6 +43,7 @@ static func load_default() -> RefCounted:
 	result.daily_wage = economy_file.data.daily_wage
 	result.start_money = float(economy_file.data.start_money)
 	result.price_index = economy_file.data.price_index
+	result.business = economy_file.data.business
 	return result
 
 
@@ -66,7 +69,7 @@ func _init(goods_data: Dictionary, jobs_data: Dictionary, buildings_data: Dictio
 	for building: Dictionary in buildings_data.buildings:
 		if not _has_fields(building, ["id", "size", "minutes", "parts"], "Gebäude"):
 			continue
-		if building.parts.is_empty() and not building.get("field", false):
+		if building.parts.is_empty() and not building.get("field", false) and not building.get("plot", false):
 			errors.append("Gebäude '%s': keine Teile" % building.id)
 		for part: Dictionary in building.parts:
 			if _has_fields(part, ["good", "layer", "boxes"], "Bauteil in '%s'" % building.id):

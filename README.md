@@ -48,6 +48,23 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
+## test von phase 5.3 (betriebe der bewohner)
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.
+
+1. **material:** `esc` → "testhilfe" → "Baumaterial hinlegen". damit liegt genug für eine sägemühle da.
+2. **grundstück:** `b` → "Grundstück für Bewohner" (unten in der liste), abstecken wie ein haus. dann das schild ansehen und `e`: verpachten oder verkaufen.
+3. **pächter:** von selbst kommt er erst im dorf (41 leute, general store, sägemühle). zum testen: `esc` → "testhilfe" → "Pächter rufen".
+4. **bau:** er holt sich dein material und baut selbst. `e` auf seine baustelle zeigt, wie weit er ist und was fehlt. es dauert etwa 5 spieltage (`t` halten zum vorspulen).
+5. **betrieb:** jeden morgen verkauft er nach bozeman und zahlt dir die pacht. `i` → "Übersicht" zeigt "Pacht" und "Verkauf an Betriebe". `e` am fertigen haus: kasse, was fehlt, bei ihm kaufen.
+6. **pleite:** liegen keine stämme mehr bei dir, wartet er. erst wenn seine kasse leer ist, gibt er auf; bei voller kasse dauert das sehr lange.
+
+bitte sag mir: ist klar, wem was gehört? ist es in ordnung, dass er sich dein material von selbst holt? lohnt sich verpachten für dich genug?
+
+gut zu wissen:
+- er nimmt stämme und bretter auch aus deinen lagern, wenn du sie selbst noch brauchst. er zahlt dafür den talpreis.
+- seine sägemühle verkauft bretter nach bozeman und drückt damit auch deinen brettpreis.
+
 ## test von phase 5, erste hälfte
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.

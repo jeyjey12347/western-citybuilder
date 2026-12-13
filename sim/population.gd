@@ -6,12 +6,15 @@ signal arrived(resident: RefCounted)
 signal left(resident: RefCounted)
 signal paid(resident: RefCounted, amount: float)
 signal unpaid(resident: RefCounted)
+signal founded(resident: RefCounted, building: String)
+signal closed(resident: RefCounted, building: String)
 
 const Resident = preload("res://sim/resident.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const Placement = preload("res://sim/placement.gd")
 const Hauling = preload("res://sim/hauling.gd")
 const Economy = preload("res://sim/economy.gd")
+const Business = preload("res://sim/business.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
 const PATH := "res://data/people.json"
@@ -101,6 +104,9 @@ func _pick(list: Array) -> Variant:
 func remove_resident(id: int) -> void:
 	if not residents.has(id):
 		return
+	var own := Business.site_of(state, id)
+	if own >= 0:
+		Business.close(state, self, own)
 	_release(residents[id])
 	_drop_load(residents[id])
 	residents.erase(id)
@@ -138,6 +144,42 @@ func origin_data(id: String) -> Dictionary:
 		if entry.id == id:
 			return entry
 	return {}
+
+
+# --- eigene betriebe ---
+
+func owns_business(r: Resident) -> bool:
+	return Business.site_of(state, r.id) >= 0
+
+
+## wer als nächstes einen betrieb aufmachen würde: am liebsten jemand ohne
+## arbeit, und von denen der mit dem meisten ersparten.
+func founder() -> Resident:
+	var best: Resident = null
+	var best_score := -INF
+	for r: Resident in residents.values():
+		if r.test or owns_business(r):
+			continue
+		var score := r.money + (0.0 if r.order != "" or r.standing != "" else 100000.0)
+		if score > best_score:
+			best_score = score
+			best = r
+	return best
+
+
+func take_over(r: Resident, building: String) -> void:
+	_release(r)
+	_drop_load(r)
+	r.order = ""
+	r.standing = ""
+	founded.emit(r, building)
+
+
+func give_up(r: Resident, building: String) -> void:
+	_release(r)
+	_drop_load(r)
+	r.order = ""
+	closed.emit(r, building)
 
 
 # --- orte ---
@@ -260,8 +302,11 @@ func _step(r: Resident) -> void:
 		if now != "arbeiten":
 			_release(r)
 			_drop_load(r)
-	if now == "arbeiten" and r.order == "" and r.standing != "":
-		_start_standing(r)
+	if now == "arbeiten" and r.order == "":
+		if owns_business(r):
+			r.order = "betrieb"
+		elif r.standing != "":
+			_start_standing(r)
 	r.previous = r.position
 	match now:
 		"schlafen", "aufstehen":
@@ -329,7 +374,7 @@ func orders() -> Array:
 
 
 func _has_stores() -> bool:
-	return state.sites.values().any(func(s: RefCounted) -> bool: return s.storage != null or s.input != null)
+	return state.sites.values().any(func(s: RefCounted) -> bool: return (s.storage != null or s.input != null) and not state.is_private(s.id))
 
 
 func _fields() -> Array:
@@ -351,6 +396,8 @@ func _missing_for(order: String) -> String:
 
 func hire(id: int, order: String) -> String:
 	var r: Resident = residents[id]
+	if owns_business(r):
+		return "HIRE_OWNER"
 	if is_sunday(total_minutes):
 		return "HIRE_SUNDAY"
 	if fmod(total_minutes, 1440.0) >= (WORK_END - 1.0) * 60.0:
@@ -382,9 +429,12 @@ func _start_standing(r: Resident) -> void:
 
 
 func _pay(r: Resident) -> void:
+	var own := r.order == "betrieb"
 	r.order = ""
 	_release(r)
 	_drop_load(r)
+	if own:
+		return
 	var wage: float = state.wage()
 	if state.money >= wage:
 		r.money = Economy.cents(r.money + wage)
@@ -448,6 +498,8 @@ func _work(r: Resident) -> void:
 			busy = _work_station(r, order)
 		"tragen":
 			busy = _work_carry(r)
+		"betrieb":
+			busy = _work_business(r)
 	if busy:
 		r.last_worked = int(r.clock / 1440.0)
 	else:
@@ -495,7 +547,7 @@ func _work_carry(r: Resident) -> bool:
 
 
 func _is_station(site_id: int, order: String) -> bool:
-	return state.station(site_id).get("order", "") == order
+	return state.station(site_id).get("order", "") == order and not state.is_private(site_id)
 
 
 ## betriebe für diesen auftrag.
@@ -576,12 +628,12 @@ func _work_build(r: Resident) -> bool:
 	var parts := r.job_key.split(":")
 	var site_id := int(parts[1]) if parts.size() == 3 else -1
 	var part := int(parts[2]) if parts.size() == 3 else -1
-	if not _buildable(site_id, part):
+	if not _buildable(site_id, part) or state.is_private(site_id):
 		site_id = -1
 		var best := INF
 		for site: RefCounted in state.sites.values():
 			var gap := r.position.distance_squared_to(site.position)
-			if gap >= best or _builders(site.id, r) >= MAX_BUILDERS:
+			if gap >= best or state.is_private(site.id) or _builders(site.id, r) >= MAX_BUILDERS:
 				continue
 			for candidate: int in site.available():
 				if _buildable(site.id, candidate) and not _taken("part:%d:%d" % [site.id, candidate], r):
@@ -596,6 +648,37 @@ func _work_build(r: Resident) -> bool:
 	if _walk_to(r, _beside(state.sites[site_id]), 1.2):
 		if state.build_from_pile(site_id, part, _work_speed(r)):
 			_release(r)
+	return true
+
+
+## im eigenen betrieb: erst bauen, dann arbeiten, und holen was fehlt.
+func _work_business(r: Resident) -> bool:
+	var id := Business.site_of(state, r.id)
+	if id < 0:
+		r.order = ""
+		return false
+	if Hauling.step(self, r):
+		return true
+	var site: RefCounted = state.sites[id]
+	if not site.complete():
+		for part: int in site.available():
+			if _buildable(id, part):
+				_reserve(r, "part:%d:%d" % [id, part])
+				if _walk_to(r, _beside(site), 1.2) and state.build_from_pile(id, part, _work_speed(r)):
+					_release(r)
+				return true
+		if Hauling.find_for(self, r, "pile:%d" % id, site.missing().keys()):
+			return Hauling.step(self, r)
+	elif state.is_shop(site):
+		if Hauling.find_for(self, r, "store:%d" % id, state.catalog.buildings[site.building].sells):
+			return Hauling.step(self, r)
+	elif state.station_ready(id):
+		if _walk_to(r, _beside(site), 1.2):
+			state.produce(id, _work_speed(r))
+		return true
+	elif Hauling.find_input(self, r, id, true):
+		return Hauling.step(self, r)
+	_walk_to(r, _beside(site), 1.2)
 	return true
 
 
@@ -680,7 +763,6 @@ func _eat(r: Resident, day: int) -> void:
 			if meal.good != "":
 				good = meal.good
 				r.money = Economy.cents(r.money - meal.price)
-				state.pay("laden", meal.price)
 		if good == "":
 			good = state.take_meal()
 		if good != "":
@@ -706,6 +788,8 @@ func skip_to(minutes: float) -> void:
 
 func _new_day(day: int) -> void:
 	assign_homes()
+	Business.daily(state, self)
+	Business.found(state, self)
 	for r: Resident in residents.values():
 		if not r.test:
 			_rent(r)

@@ -433,3 +433,82 @@ func test_the_test_aid_hands_you_a_hundred_dollars() -> void:
 	main.panels.close()
 	ok("money" in main.menu.TEST_AIDS, "knopf im menü")
 	_done(main)
+
+
+func _plot(main: Node) -> int:
+	var p: Vector3 = main.player.position
+	return main.state.start_site("grundstueck", p.x, p.z - 6.0, 0.0)
+
+
+func test_looking_at_a_plot_opens_its_window() -> void:
+	var main := await _setup()
+	var id := _plot(main)
+	main.player.yaw = 0.0
+	main.player.pitch = -0.25
+	await _frames(10)
+	eq(main.interaction.target, {"kind": "building", "site": id}, "schild angesehen")
+	ok("Grundstück" in main.hud.hint_text(), "hinweis: " + main.hud.hint_text())
+	main.interaction.act_interact(main.interaction.target)
+	ok(main.panels.is_open, "kein fenster")
+	eq(_untranslated(main.panels), [], "fehlende texte im grundstück")
+	main.panels.press("offer:verkauf")
+	await _frames(2)
+	eq(main.state.sites[id].business.offer, "verkauf")
+	main.panels.press("abandon")
+	await _frames(2)
+	ok(not main.state.sites.has(id), "zurückgenommen")
+	_done(main)
+
+
+func test_the_test_aid_calls_a_tenant() -> void:
+	var main := await _setup()
+	main.run_test_aid("tenant")
+	eq(main.hud.message_text(), "Stecke zuerst ein Grundstück ab (B).", "ohne grundstück")
+	var id := _plot(main)
+	main.run_test_aid("tenant")
+	await _frames(3)
+	ok(main.state.is_private(id), "verpachtet")
+	eq(main.population.count(), 1, "notfalls kommt jemand")
+	ok("tenant" in main.menu.TEST_AIDS, "knopf im menü")
+	main.panels.open_business(id)
+	eq(_untranslated(main.panels), [], "fehlende texte im betrieb")
+	var texts := ""
+	for label: Node in main.panels.find_children("*", "Label", true, false):
+		texts += label.text + "\n"
+	ok("Es fehlt:" in texts, "was fehlt: " + texts)
+	main.state.finish_site(id)
+	main.state.sites[id].output.add("brett", 3)
+	main.panels.open_business(id)
+	eq(_untranslated(main.panels), [], "fehlende texte im fertigen betrieb")
+	main.panels.press("buy:brett")
+	await _frames(2)
+	eq(main.state.inventory.count("brett"), 3, "gekauft")
+	main.panels.close()
+	var r: RefCounted = main.population.residents.values()[0]
+	main.panels.open_talk(r.id)
+	ok(not main.panels._buttons.has("hire:faellen"), "nicht anheuerbar")
+	eq(_untranslated(main.panels), [], "fehlende texte im gespräch")
+	main.panels.open_overview()
+	eq(_untranslated(main.panels), [], "fehlende texte in der übersicht")
+	main.panels.close()
+	_done(main)
+
+
+func test_his_building_site_is_hands_off() -> void:
+	var main := await _setup()
+	var id := _plot(main)
+	main.run_test_aid("tenant")
+	main.state.inventory.add("stamm", 1)
+	main.interaction.act_interact({"kind": "pile", "site": id})
+	ok(main.panels.is_open, "e zeigt den stand der baustelle")
+	ok(main.panels._buttons.keys().all(func(a: String) -> bool: return not a.begins_with("offer:")), "kein angebot mehr")
+	eq(main.state.inventory.count("stamm"), 1, "stamm bleibt in der hand")
+	_done(main)
+
+
+func test_the_build_list_has_no_empty_brackets() -> void:
+	var main := await _setup()
+	main.panels.open_build()
+	for label: Node in main.panels.find_children("*", "Label", true, false):
+		ok(not "()" in label.text, label.text)
+	_done(main)

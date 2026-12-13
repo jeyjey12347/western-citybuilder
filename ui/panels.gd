@@ -13,6 +13,7 @@ const Storage = preload("res://sim/storage.gd")
 const Talk = preload("res://sim/talk.gd")
 const Economy = preload("res://sim/economy.gd")
 const Farming = preload("res://sim/farming.gd")
+const Business = preload("res://sim/business.gd")
 
 ## um so viel ändert ein druck die menge beim handeln, sonst um 1
 const TRADE_STEPS := {"brett": 10, "stein": 5, "nagelpaket": 10, "verpflegung": 10, "brot": 8, "kohle": 2}
@@ -110,6 +111,12 @@ func open_field(site_id: int) -> void:
 	_open("field")
 
 
+## grundstück oder betrieb eines bewohners.
+func open_business(site_id: int) -> void:
+	_site = site_id
+	_open("business")
+
+
 func open_trade(from_merchant: bool) -> void:
 	_merchant = from_merchant
 	_sell = {}
@@ -186,6 +193,8 @@ func _refresh() -> void:
 			_fill_field()
 		"trade":
 			_fill_trade()
+		"business":
+			_fill_business()
 
 
 func _line(text: String) -> HBoxContainer:
@@ -261,7 +270,8 @@ func _fill_build() -> void:
 		var needed: Dictionary = _state.catalog.materials(id)
 		for good: String in needed:
 			materials.append("%d × %s" % [needed[good], tr("GOOD_" + good)])
-		var row := _line("%s  (%s)" % [tr("BUILDING_" + id), ", ".join(materials)])
+		var needs := "  (%s)" % ", ".join(materials) if not materials.is_empty() else ""
+		var row := _line(tr("BUILDING_" + id) + needs)
 		_button(row, "build:" + id, "PANEL_CHOOSE", func() -> void:
 			close()
 			build_chosen.emit(id))
@@ -284,7 +294,10 @@ func _fill_talk() -> void:
 	var questions := _row_of_buttons()
 	_button(questions, "ask:mood", "TALK_HOW", func() -> void: _say(Talk.mood(people, r, temperature.call())))
 	_button(questions, "ask:town", "TALK_TOWN", func() -> void: _say(Talk.town(people)))
-	if r.order != "":
+	var own := Business.site_of(_state, r.id)
+	if own >= 0:
+		_text(tr("TALK_OWNER").format({"building": tr("BUILDING_" + _state.sites[own].building)}))
+	elif r.order != "":
 		_text(tr("TALK_BUSY").format({"order": tr("ORDER_" + r.order)}))
 	else:
 		_text(tr("TALK_HIRE").format({"wage": Economy.text(_state.wage())}))
@@ -302,7 +315,7 @@ func _fill_talk() -> void:
 		_button(_row_of_buttons(), "standing:off", "TALK_STANDING_OFF", func() -> void:
 			people.set_standing(r.id, false)
 			_refresh.call_deferred())
-	elif r.order != "":
+	elif r.order != "" and own < 0:
 		_button(_row_of_buttons(), "standing:on", "TALK_STANDING_ON", func() -> void:
 			people.set_standing(r.id, true)
 			_refresh.call_deferred())
@@ -572,8 +585,11 @@ func _fill_workers() -> void:
 			continue
 		var order: String = r.standing if r.standing != "" else r.order
 		var key := "PANEL_WORKER_STANDING" if r.standing != "" else "PANEL_WORKER"
+		var own := Business.site_of(_state, r.id) >= 0
+		if own:
+			order = "betrieb"
 		var row := _line("    " + tr(key).format({"name": r.full_name(), "order": tr("ORDER_" + order) if order != "" else tr("PANEL_IDLE")}))
-		if order != "":
+		if order != "" and not own:
 			_button(row, "standing:%d" % r.id, "TALK_STANDING_OFF" if r.standing != "" else "TALK_STANDING_ON", func() -> void:
 				people.set_standing(r.id, r.standing == "")
 				_refresh.call_deferred())
@@ -591,7 +607,10 @@ func _fill_places() -> void:
 			status = tr("STATUS_" + _status(site))
 		else:
 			continue
-		_line("    " + tr("PANEL_STATUS").format({"name": tr("BUILDING_" + site.building), "status": status}))
+		var title := tr("BUILDING_" + site.building)
+		if _state.is_private(site.id):
+			title = tr("PANEL_OWNED").format({"building": title, "name": _owner_name(site)})
+		_line("    " + tr("PANEL_STATUS").format({"name": title, "status": status}))
 
 
 func _status(site: RefCounted) -> String:
@@ -639,3 +658,85 @@ func _fill_storage() -> void:
 		_button(row, "drive", "PANEL_DRIVE", func() -> void:
 			close()
 			drive_requested.emit())
+
+
+func _owner_name(site: RefCounted) -> String:
+	var owner: RefCounted = people.residents.get(int(site.business.owner))
+	return owner.full_name() if owner != null else ""
+
+
+func _fill_business() -> void:
+	if not _state.sites.has(_site):
+		close()
+		return
+	if _state.is_private(_site):
+		_fill_owned(_state.sites[_site])
+	else:
+		_fill_plot(_state.sites[_site])
+
+
+## ein freies grundstück: angebot wählen und sehen, warum noch keiner kommt.
+func _fill_plot(site: RefCounted) -> void:
+	if not _state.catalog.buildings[site.building].get("plot", false):
+		close()
+		return
+	_title.text = tr("BUILDING_grundstueck")
+	_text(tr("PLOT_NOTE"))
+	var choice := _row_of_buttons()
+	for deal: String in Business.DEALS:
+		var label := tr("PLOT_" + deal).format({"money": Economy.text(Business.rent(_state) if deal == "pacht" else Business.lot_price(_state))})
+		_button(choice, "offer:" + deal, tr("PANEL_CHOSEN").format({"job": label}) if site.business.offer == deal else label, func() -> void:
+			Business.set_offer(_state, _site, deal)
+			_refresh.call_deferred())
+	var lacking: Array[String] = []
+	for entry: String in Business.obstacles(_state, people):
+		if entry == "people":
+			lacking.append(tr("PLOT_PEOPLE").format({"count": people.eaters(), "need": int(_state.catalog.business.village)}))
+		else:
+			lacking.append(tr("PLOT_BUILDING").format({"building": tr("BUILDING_" + entry)}))
+	if not lacking.is_empty():
+		_text(tr("PLOT_WAITING").format({"list": ", ".join(lacking)}))
+	else:
+		var trade := Business.best_trade(_state, people)
+		_text(tr("PLOT_SOON").format({"building": tr("BUILDING_" + trade)}) if trade != "" else tr("PLOT_NO_DEMAND"))
+	_button(_row_of_buttons(), "abandon", "PLOT_ABANDON", func() -> void:
+		var id := _site
+		close()
+		_state.abandon(id))
+
+
+## der betrieb eines bewohners: was läuft, was fehlt und was man kaufen kann.
+func _fill_owned(site: RefCounted) -> void:
+	_title.text = tr("BUILDING_" + site.building)
+	var deal: String = site.business.deal
+	_text(tr("BIZ_OWNER").format({"name": _owner_name(site)}) + " · " + tr("BIZ_" + deal).format({"money": Economy.text(Business.rent(_state))}))
+	_line(tr("BIZ_CASH").format({"money": Economy.text(site.business.cash)}))
+	var shop: bool = _state.is_shop(site)
+	if not site.complete():
+		var missing: Array[String] = []
+		var needed: Dictionary = site.missing()
+		for good: String in needed:
+			if needed[good] > 0:
+				missing.append("%d × %s" % [needed[good], tr("GOOD_" + good)])
+		_text(tr("BIZ_BUILDING").format({"done": site.placed.size(), "all": site.parts.size()}))
+		if not missing.is_empty():
+			_text(tr("BIZ_MISSING").format({"list": ", ".join(missing)}))
+		return
+	if shop:
+		_text(tr("BIZ_SHOP"))
+	else:
+		var waiting: Array[String] = []
+		var inputs: Dictionary = _state.station_inputs(site.id)
+		for good: String in inputs:
+			if site.input.count(good) < int(inputs[good]):
+				waiting.append(tr("GOOD_" + good))
+		_text(tr("BIZ_WAITING").format({"list": ", ".join(waiting)}) if not waiting.is_empty() else tr("BIZ_WORKING"))
+		_text(tr("BIZ_SALES").format({"money": Economy.text(site.business.sales)}))
+	var stored: RefCounted = Business.shelf(_state, site.id)
+	for good: String in stored.counts.keys():
+		var row := _line(tr("BIZ_GOOD").format({"count": stored.count(good), "good": tr("GOOD_" + good), "price": Economy.text(Business.price(_state, site.id, good))}))
+		_button(row, "buy:" + good, "BIZ_BUY", func() -> void:
+			if Business.buy(_state, _site, good) == 0:
+				_line(tr("BIZ_CANNOT_BUY"))
+			else:
+				_refresh.call_deferred())

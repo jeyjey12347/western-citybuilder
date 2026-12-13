@@ -20,6 +20,8 @@ var output: RefCounted
 var recipe := ""
 ## nur bei feldern: {"crop", "stage", "care"}
 var field := {}
+## grundstück: {"offer"}; betrieb eines bewohners, siehe business.gd
+var business := {}
 ## handkarren: gerade unterwegs
 var in_use := false
 

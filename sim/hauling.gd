@@ -4,6 +4,7 @@ extends RefCounted
 ## was schon jemand holt oder bringt, zählt mit, damit nichts doppelt geholt wird.
 
 const Placement = preload("res://sim/placement.gd")
+const Economy = preload("res://sim/economy.gd")
 
 const CARRY_KG := 30.0
 
@@ -161,11 +162,15 @@ static func release_cart(people: RefCounted, r: RefCounted) -> void:
 static func _start(people: RefCounted, r: RefCounted, from: String, to: String, good: String) -> bool:
 	var state: RefCounted = people.state
 	var limit := mini(available(people, from, good, r), room(people, to, good))
+	var private := _private(state, to)
+	if private and state.price(good) > 0.0:
+		# nur so viel, wie er bezahlen kann
+		limit = mini(limit, int(state.sites[_number(to)].business.cash / state.price(good) + 0.0001))
 	if limit <= 0:
 		return false
 	var haul := {"from": from, "to": to, "good": good}
 	# ein karren lohnt nur, wenn damit mehr auf einmal geht
-	if r.cart < 0:
+	if r.cart < 0 and not private:
 		var cart := _free_cart(people, r)
 		if cart >= 0 and mini(load_size(state, good, _cart_kg(state, cart)), limit) > load_size(state, good, 0.0):
 			r.cart = cart
@@ -184,6 +189,9 @@ static func _source(people: RefCounted, r: RefCounted, good: String, kinds: Arra
 			if state.items[id].good == good:
 				places.append("item:%d" % id)
 	for site: RefCounted in state.sites.values():
+		# was jemand anderem gehört, rührt keiner an
+		if site.business.has("owner"):
+			continue
 		# was im laden liegt, bleibt dort
 		if "store" in kinds and site.storage != null and not state.is_shop(site) and site.storage.count(good) > 0:
 			places.append("store:%d" % site.id)
@@ -208,7 +216,7 @@ static func _store_for(people: RefCounted, r: RefCounted, good: String) -> Strin
 	var gap := INF
 	for site: RefCounted in people.state.sites.values():
 		var place := "store:%d" % site.id
-		if site.storage != null and r.position.distance_squared_to(site.position) < gap and room(people, place, good) > 0:
+		if site.storage != null and not site.business.has("owner") and r.position.distance_squared_to(site.position) < gap and room(people, place, good) > 0:
 			best = place
 			gap = r.position.distance_squared_to(site.position)
 	return best
@@ -219,7 +227,7 @@ static func find_fetch(people: RefCounted, r: RefCounted) -> bool:
 	var best := {}
 	var gap := INF
 	for site: RefCounted in people.state.sites.values():
-		if site.complete():
+		if site.complete() or site.business.has("owner"):
 			continue
 		var to := "pile:%d" % site.id
 		for good: String in site.missing():
@@ -230,6 +238,22 @@ static func find_fetch(people: RefCounted, r: RefCounted) -> bool:
 				gap = r.position.distance_squared_to(position(people, from))
 				best = {"from": from, "to": to, "good": good}
 	return not best.is_empty() and _start(people, r, best.from, best.to, best.good)
+
+
+## der besitzer holt, was seiner baustelle oder seinem laden fehlt.
+static func find_for(people: RefCounted, r: RefCounted, to: String, goods: Array) -> bool:
+	for good: String in goods:
+		if room(people, to, good) <= 0:
+			continue
+		var from := _source(people, r, good, ["item", "store", "out"])
+		if from != "" and _start(people, r, from, to, good):
+			return true
+	return false
+
+
+## geht diese beförderung in einen betrieb, der jemandem gehört?
+static func _private(state: RefCounted, place: String) -> bool:
+	return _kind(place) in ["pile", "in", "store"] and state.is_private(_number(place))
 
 
 ## einen betrieb mit rohstoffen versorgen.
@@ -253,10 +277,10 @@ static func find_input(people: RefCounted, r: RefCounted, site_id: int, only_whe
 static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 	var state: RefCounted = people.state
 	for site: RefCounted in state.sites.values():
-		if site.input != null and find_input(people, r, site.id, false):
+		if site.input != null and not state.is_private(site.id) and find_input(people, r, site.id, false):
 			return true
 	for site: RefCounted in state.sites.values():
-		if not state.is_shop(site):
+		if not state.is_shop(site) or state.is_private(site.id):
 			continue
 		var shelf := "store:%d" % site.id
 		for good: String in state.catalog.buildings[site.building].sells:
@@ -266,7 +290,7 @@ static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 			if from != "" and _start(people, r, from, shelf, good):
 				return true
 	for site: RefCounted in state.sites.values():
-		if site.output == null:
+		if site.output == null or state.is_private(site.id):
 			continue
 		var from := "out:%d" % site.id
 		for good: String in site.output.counts:
@@ -375,6 +399,12 @@ static func _deliver(people: RefCounted, r: RefCounted) -> void:
 	var state: RefCounted = people.state
 	var to: String = r.haul.to
 	var id := _number(to)
+	if _private(state, to):
+		# bezahlt wird bei lieferung; was unterwegs liegen bleibt, gehört noch dir
+		var business: Dictionary = state.sites[id].business
+		var cost: float = minf(Economy.cents(state.price(r.carrying) * r.carried), business.cash)
+		business.cash = Economy.cents(business.cash - cost)
+		state.pay("betriebe", cost)
 	match _kind(to):
 		"pile":
 			state.add_to_pile(id, r.carrying, r.carried)

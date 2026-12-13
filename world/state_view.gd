@@ -143,6 +143,9 @@ func _refresh_site(id: int) -> void:
 		for entry: Dictionary in site.parts[i].boxes:
 			draw_box(node, entry, COLORS.get(entry.color, Color.GRAY))
 			Shapes.collider(body, _vector(entry.size), _vector(entry.at), entry.tilt)
+	if building.get("plot", false):
+		_add_plot(node, id, site, building.size)
+		return
 	if done:
 		if building.get("fire", false):
 			_add_fire(node)
@@ -223,6 +226,29 @@ func _draw_crops(node: Node3D, site: Site, size: Array, height: Callable) -> voi
 	instance.multimesh = plants
 	instance.material_override = Shapes.flat(color)
 	node.add_child(instance)
+
+
+## ein grundstück: vier pflöcke und vorn ein schild zum ansehen.
+func _add_plot(node: Node3D, id: int, site: Site, size: Array) -> void:
+	var height := func(x: float, z: float) -> float:
+		var at := Placement.to_world(Vector2(x, z), site.position, site.yaw)
+		return _ground(at.x, at.y) - node.position.y
+	for x: float in [-0.5, 0.5]:
+		for z: float in [-0.5, 0.5]:
+			Shapes.box(node, Vector3(0.12, 0.8, 0.12), Vector3(x * size[0], height.call(x * size[0], z * size[1]) + 0.4, z * size[1]), Color(0.85, 0.2, 0.15))
+	var front: float = size[1] / 2.0 - 0.4
+	var ground: float = height.call(0.0, front)
+	var wood := Color(0.55, 0.4, 0.24)
+	Shapes.box(node, Vector3(0.12, 1.3, 0.12), Vector3(0.0, ground + 0.65, front), wood)
+	Shapes.box(node, Vector3(1.5, 0.6, 0.08), Vector3(0.0, ground + 1.3, front + 0.08), wood)
+	var label := Label3D.new()
+	label.text = tr("SIGN_" + site.business.get("offer", "pacht"))
+	label.font_size = 40
+	label.pixel_size = 0.005
+	label.position = Vector3(0.0, ground + 1.3, front + 0.13)
+	node.add_child(label)
+	var body := Shapes.body(node, Shapes.ITEM, {"kind": "building", "site": id})
+	Shapes.collider(body, Vector3(1.5, 1.7, 0.2), Vector3(0.0, ground + 0.85, front + 0.05))
 
 
 ## was bei einem betrieb liegt: rohstoff rechts, fertiges links.

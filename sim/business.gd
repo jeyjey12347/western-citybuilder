@@ -1,0 +1,272 @@
+extends RefCounted
+## grundstücke und die eigenen betriebe der bewohner (design 9.4).
+## ein betrieb steht an seinem gebäude: site.business = {"owner", "deal", "cash", "broke", "sales"}.
+
+const Economy = preload("res://sim/economy.gd")
+
+const PLOT := "grundstueck"
+const DEALS := ["pacht", "verkauf"]
+## produktive spielminuten eines werktags
+const WORK_MINUTES := 390.0
+## mehr esser je laden, und ein weiterer lohnt
+const SHOP_CROWD := 20
+## ab diesem vielfachen des grundpreises gilt eine ware als knapp
+const SCARCE := 1.2
+
+
+static func _data(state: RefCounted, key: String) -> float:
+	return float(state.catalog.business[key])
+
+
+static func rent(state: RefCounted) -> float:
+	return state.indexed(_data(state, "lot_rent"))
+
+
+static func lot_price(state: RefCounted) -> float:
+	return state.indexed(_data(state, "lot_price"))
+
+
+static func set_offer(state: RefCounted, site_id: int, offer: String) -> void:
+	state.sites[site_id].business.offer = offer
+	state.changed.emit("site", site_id)
+
+
+## grundstücke, die noch keiner genommen hat.
+static func plots(state: RefCounted) -> Array:
+	return state.sites.keys().filter(func(id: int) -> bool: return state.sites[id].building == PLOT)
+
+
+## der betrieb dieser person, sonst -1.
+static func site_of(state: RefCounted, resident_id: int) -> int:
+	for site: RefCounted in state.sites.values():
+		if int(site.business.get("owner", 0)) == resident_id:
+			return site.id
+	return -1
+
+
+static func _count(state: RefCounted, building: String) -> int:
+	return state.sites.values().filter(func(s: RefCounted) -> bool: return s.building == building).size()
+
+
+## was bis zum dorf noch fehlt: "people" und die namen der gebäude.
+static func obstacles(state: RefCounted, people: RefCounted) -> Array:
+	var result := []
+	if people.eaters() < int(_data(state, "village")):
+		result.append("people")
+	for building: String in ["laden", "saegemuehle"]:
+		if not state.sites.values().any(func(s: RefCounted) -> bool: return s.building == building and s.complete()):
+			result.append(building)
+	return result
+
+
+static func trades(state: RefCounted) -> Array:
+	return state.catalog.buildings.keys().filter(func(id: String) -> bool: return state.catalog.buildings[id].get("business", false))
+
+
+static func _is_shop(state: RefCounted, building: String) -> bool:
+	return state.catalog.buildings[building].get("shop", false)
+
+
+## gefragt ist, was es nicht gibt oder wovon es zu wenig gibt.
+static func _wanted(state: RefCounted, people: RefCounted, trade: String) -> bool:
+	var there := _count(state, trade)
+	if there == 0:
+		return true
+	if _is_shop(state, trade):
+		return people.eaters() > SHOP_CROWD * there
+	var job: Dictionary = state.catalog.jobs[state.catalog.buildings[trade].station.recipes[0].job]
+	return job.outputs.keys().any(func(good: String) -> bool: return state.price(good) >= SCARCE * Economy.base(state, good))
+
+
+## was ein werktag ungefähr abwirft, zu den preisen von heute.
+static func day_profit(state: RefCounted, people: RefCounted, trade: String) -> float:
+	if _is_shop(state, trade):
+		return people.eaters() * state.price("verpflegung") * (_data(state, "shop_markup") - 1.0)
+	var station: Dictionary = state.catalog.buildings[trade].station
+	var recipe: Dictionary = station.recipes[0]
+	var job: Dictionary = state.catalog.jobs[recipe.job]
+	var cycles := WORK_MINUTES / float(recipe.minutes)
+	var value := 0.0
+	for good: String in job.outputs:
+		value += int(job.outputs[good]) * state.sell_price(good)
+		cycles = minf(cycles, float(station.output_max) / int(job.outputs[good]))
+	for good: String in job.get("inputs", {}):
+		value -= int(job.inputs[good]) * state.price(good)
+	return cycles * value
+
+
+## das gewerbe, das sich jemand aussuchen würde, oder "".
+## `forced` (testhilfe) nimmt auch eines, das sich nicht lohnt.
+static func best_trade(state: RefCounted, people: RefCounted, forced: bool = false) -> String:
+	var choices := trades(state).filter(func(t: String) -> bool: return _wanted(state, people, t))
+	if choices.is_empty() and forced:
+		choices = trades(state)
+	var best := ""
+	var most := -INF
+	for trade: String in choices:
+		var profit := day_profit(state, people, trade)
+		if profit > most:
+			most = profit
+			best = trade
+	if not forced and most <= state.wage() + rent(state):
+		return ""
+	return best
+
+
+## material fürs haus und ein paar tage lohn und pacht.
+static func capital(state: RefCounted, trade: String) -> float:
+	var total: float = _data(state, "reserve_days") * (state.wage() + rent(state))
+	var needed: Dictionary = state.catalog.materials(trade)
+	for good: String in needed:
+		total += needed[good] * state.price(good)
+	return Economy.cents(total)
+
+
+## jemand nimmt das erste freie grundstück, wenn alles passt.
+static func found(state: RefCounted, people: RefCounted, forced: bool = false) -> bool:
+	var free := plots(state)
+	if free.is_empty() or (not forced and not obstacles(state, people).is_empty()):
+		return false
+	var trade := best_trade(state, people, forced)
+	var founder: RefCounted = people.founder()
+	if trade == "" or founder == null:
+		return false
+	var site: RefCounted = state.sites[free[0]]
+	var deal: String = site.business.offer
+	var cash := capital(state, trade)
+	if deal == "verkauf":
+		cash += lot_price(state)
+	# erst das ersparte, den rest bringt man von zu hause mit
+	founder.money = Economy.cents(founder.money - minf(founder.money, cash))
+	if deal == "verkauf":
+		cash -= lot_price(state)
+		state.pay("grundstueck", lot_price(state))
+	state.convert_site(site.id, trade, {"owner": founder.id, "deal": deal, "cash": Economy.cents(cash), "broke": 0, "sales": 0.0})
+	people.take_over(founder, trade)
+	return true
+
+
+## was eine ware in diesem betrieb kostet.
+static func price(state: RefCounted, site_id: int, good: String) -> float:
+	var markup := _data(state, "shop_markup") if _is_shop(state, state.sites[site_id].building) else 1.0
+	return Economy.cents(state.price(good) * markup)
+
+
+## wo er fertige waren liegen hat.
+static func shelf(state: RefCounted, site_id: int) -> RefCounted:
+	var site: RefCounted = state.sites[site_id]
+	return site.storage if _is_shop(state, site.building) else site.output
+
+
+## du kaufst bei ihm, so viel da ist, in deine hände passt und du bezahlen kannst.
+static func buy(state: RefCounted, site_id: int, good: String) -> int:
+	if not state.is_private(site_id) or shelf(state, site_id) == null:
+		return 0
+	var stored: RefCounted = shelf(state, site_id)
+	var each := price(state, site_id, good)
+	var amount: int = stored.count(good)
+	if each > 0.0:
+		amount = mini(amount, int(state.money / each + 0.0001))
+	var moved: int = state.inventory.add(good, amount)
+	if moved <= 0:
+		return 0
+	stored.remove(good, moved)
+	var cost := Economy.cents(state.price(good) * moved if not _is_shop(state, state.sites[site_id].building) else each * moved)
+	state.pay("einkauf", -cost)
+	state.sites[site_id].business.cash = Economy.cents(state.sites[site_id].business.cash + cost)
+	state.changed.emit("station", site_id)
+	state.changed.emit("inventory", 0)
+	return moved
+
+
+## jeden morgen: verkaufen, nachbestellen, pacht und lebensunterhalt.
+static func daily(state: RefCounted, people: RefCounted) -> void:
+	for id: int in state.sites.keys():
+		if not state.is_private(id):
+			continue
+		var site: RefCounted = state.sites[id]
+		var business: Dictionary = site.business
+		var owner: RefCounted = people.residents.get(int(business.owner))
+		if owner == null:
+			close(state, people, id)
+			continue
+		_sell(state, site)
+		_order(state, people, site)
+		var short := false
+		if business.deal == "pacht":
+			var due := rent(state)
+			if business.cash >= due:
+				business.cash = Economy.cents(business.cash - due)
+				state.pay("pacht", due)
+			else:
+				short = true
+		var living: float = state.wage()
+		if business.cash >= living:
+			business.cash = Economy.cents(business.cash - living)
+			owner.money = Economy.cents(owner.money + living)
+		else:
+			short = true
+		business.broke = int(business.broke) + 1 if short else 0
+		if business.broke >= int(_data(state, "broke_days")):
+			close(state, people, id)
+
+
+## fertiges geht mit dem fuhrmann nach bozeman und drückt dort auch deinen preis.
+static func _sell(state: RefCounted, site: RefCounted) -> void:
+	site.business.sales = 0.0
+	if site.output == null or not site.complete():
+		return
+	var goods := {}
+	for good: String in site.output.counts:
+		if Economy.base(state, good) > 0.0:
+			goods[good] = site.output.count(good)
+	if goods.is_empty():
+		return
+	site.business.sales = Economy.revenue(state, goods)
+	site.business.cash = Economy.cents(site.business.cash + site.business.sales)
+	for good: String in goods:
+		state.market[good] = state.market.get(good, 0.0) + goods[good]
+		site.output.remove(good, goods[good])
+	state.changed.emit("station", site.id)
+
+
+## was es bei dir nicht gibt, aber in bozeman, kommt von dort.
+static func _order(state: RefCounted, people: RefCounted, site: RefCounted) -> void:
+	var needed := {}
+	var target: RefCounted = null
+	if not site.complete():
+		needed = site.missing()
+	elif _is_shop(state, site.building):
+		target = site.storage
+		var portions: int = people.eaters()
+		for food: String in target.counts:
+			portions -= target.count(food) * int(state.catalog.goods[food].get("ne", 1))
+		needed = {"verpflegung": portions}
+	else:
+		target = site.input
+		var inputs: Dictionary = state.station_inputs(site.id)
+		for good: String in inputs:
+			needed[good] = state.input_max(site.id) - target.count(good)
+	for good: String in needed:
+		if not state.catalog.goods[good].get("import", false) or state.stock(good) > 0:
+			continue
+		var each: float = state.buy_price(good)
+		var amount := mini(int(needed[good]), int(site.business.cash / each + 0.0001))
+		if amount <= 0:
+			continue
+		site.business.cash = Economy.cents(site.business.cash - each * amount)
+		if target == null:
+			state.add_to_pile(site.id, good, amount)
+		else:
+			target.add(good, amount)
+			state.changed.emit("station", site.id)
+
+
+## pleite oder weggezogen: haus und bestand gehören dir.
+static func close(state: RefCounted, people: RefCounted, site_id: int) -> void:
+	var owner: RefCounted = people.residents.get(int(state.sites[site_id].business.owner))
+	var building: String = state.sites[site_id].building
+	state.sites[site_id].business = {}
+	state.changed.emit("site", site_id)
+	if owner != null:
+		people.give_up(owner, building)

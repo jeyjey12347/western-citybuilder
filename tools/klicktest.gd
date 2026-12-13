@@ -61,6 +61,7 @@ func _run() -> void:
 
 	await _walkthrough()
 	await _village()
+	await _business()
 	await _trade()
 
 	# ohne fenster fängt ein klick die maus wieder ein
@@ -94,6 +95,13 @@ func _click_button(key: String) -> void:
 	if button == null:
 		_check(false, "knopf fehlt: " + key)
 		return
+	# lange listen scrollt man erst, bis der knopf zu sehen ist
+	var scroll: Node = button.get_parent()
+	while scroll != null and not scroll is ScrollContainer:
+		scroll = scroll.get_parent()
+	if scroll != null:
+		(scroll as ScrollContainer).ensure_control_visible(button)
+		await _frames(2)
 	await _click(root.get_final_transform() * button.get_global_rect().get_center())
 
 
@@ -245,6 +253,36 @@ func _village() -> void:
 	_check(_cursor_free(), "im gespräch bleibt der zeiger sichtbar")
 	await _click_back()
 	_check(not _main.panels.is_open, "gespräch schließen")
+
+
+## grundstück: ansehen, angebot wählen, pächter rufen und in die baustelle schauen.
+func _business() -> void:
+	await _action("build")
+	await _click_button("build:grundstueck")
+	_check(_main.interaction.placing == "grundstueck", "grundstück im baumenü")
+	await _action("cancel")
+	var state: RefCounted = _main.state
+	var start: Vector3 = _main.player.position
+	var id: int = state.start_site("grundstueck", start.x + 25.0, start.z - 20.0, 0.0)
+	var sign_at := Vector3(start.x + 25.0, 0.0, start.z - 20.0 + 3.6)
+	sign_at.y = _main.map.terrain.height_at(sign_at.x, sign_at.z)
+	await _stand(sign_at + Vector3(0.0, 0.0, 2.2), sign_at + Vector3(0.0, 1.2, 0.0))
+	await _tap(KEY_E)
+	_check(_main.panels.is_open and _main.panels._buttons.has("offer:verkauf"), "am schild mit e")
+	await _click_button("offer:verkauf")
+	_check(state.sites[id].business.offer == "verkauf" and _cursor_free(), "angebot mit klick wählen")
+	await _click_back()
+	var money: float = state.money
+	await _tap(KEY_ESCAPE)
+	await _click_menu("MENU_TESTAID")
+	await _click_menu("TEST_tenant")
+	_check(state.is_private(id), "pächter über das menü rufen")
+	_check(state.money > money, "grundstück verkauft")
+	await _frames(5)
+	_main._on_special({"kind": "building", "site": id})
+	await _frames(3)
+	_check(_main.panels.is_open and not _main.panels._buttons.has("offer:pacht"), "fenster vom betrieb")
+	await _click_back()
 
 
 ## am wagen nach bozeman: fenster öffnen, etwas verkaufen, losfahren, alles mit der maus.

@@ -173,6 +173,11 @@ var from_above: Node3D
 
 ## taste "benutzen".
 func act_interact(what: Dictionary) -> void:
+	if what.kind in ["pile", "ghost", "part"] and state.is_private(what.site):
+		# seine baustelle: nichts anfassen, nur nachsehen, wie weit er ist
+		if special.is_valid():
+			special.call({"kind": "building", "site": what.site})
+		return
 	match what.kind:
 		"item":
 			if state.pick_up(what.id) == 0:
@@ -208,6 +213,8 @@ func _take_from_pile(site_id: int) -> void:
 
 ## arbeiten mit der linken maustaste. gibt den fortschritt 0–1 zurück oder -1.
 func act_use(what: Dictionary, minutes: float) -> float:
+	if what.kind in ["ghost", "building"] and state.is_private(what.site):
+		return -1.0
 	var key := ""
 	var job := ""
 	var done := false
@@ -299,6 +306,8 @@ func _hint(what: Dictionary) -> String:
 		return ""
 	var use: String = state.bindings_label.call("use")
 	var interact: String = state.bindings_label.call("interact")
+	if what.has("site") and state.is_private(what.site):
+		return tr("HINT_PRIVATE").format({"key": interact, "name": _owner(what.site), "building": tr("BUILDING_" + state.sites[what.site].building)})
 	match what.kind:
 		"person":
 			if not crowd.people.residents.has(what.id):
@@ -338,6 +347,8 @@ func _hint(what: Dictionary) -> String:
 			return tr("HINT_MERCHANT").format({"key": interact})
 		"building":
 			var building: Dictionary = state.catalog.buildings[state.sites[what.site].building]
+			if building.get("plot", false):
+				return tr("HINT_PLOT").format({"key": interact})
 			if building.get("shop", false):
 				return tr("HINT_SHOP").format({"key": interact})
 			if building.has("storage_kg"):
@@ -357,6 +368,12 @@ func _hint(what: Dictionary) -> String:
 			if building.get("water", false):
 				return tr("HINT_WATER").format({"key": interact})
 	return ""
+
+
+## wem ein betrieb gehört.
+func _owner(site_id: int) -> String:
+	var owner: int = state.sites[site_id].business.owner
+	return crowd.people.residents[owner].first if crowd != null and crowd.people.residents.has(owner) else ""
 
 
 func _list(counts: Dictionary) -> String:
@@ -415,7 +432,7 @@ func _update_placement() -> void:
 	placement_problem = state.placement_problem(placing, point.x, point.z, placement_yaw)
 	# die eigene figur darf nicht im bauplatz stehen
 	# auf einem feld darf man stehen
-	if placement_problem == "" and not state.catalog.buildings[placing].get("field", false):
+	if placement_problem == "" and not _flat(state.catalog.buildings[placing]):
 		var size: Array = state.catalog.buildings[placing].size
 		if Placement.contains(Vector2(size[0], size[1]), placement_point, placement_yaw, Vector2(player.position.x, player.position.z), 0.4):
 			placement_problem = "PLACE_PLAYER"
@@ -427,6 +444,11 @@ func _update_placement() -> void:
 	hud.show_progress(-1.0)
 
 
+## feld und grundstück: nur umriss, nichts steht im weg.
+func _flat(building: Dictionary) -> bool:
+	return building.get("field", false) or building.get("plot", false)
+
+
 func _draw_preview(color: Color) -> void:
 	if _preview.get_meta("color", Color.TRANSPARENT) == color and _preview.get_child_count() > 0:
 		return
@@ -434,7 +456,7 @@ func _draw_preview(color: Color) -> void:
 	for child in _preview.get_children():
 		child.free()
 	var building: Dictionary = state.catalog.buildings[placing]
-	if building.get("field", false):
+	if _flat(building):
 		var half := Vector2(building.size[0], building.size[1]) / 2.0
 		for side: float in [-1.0, 1.0]:
 			Shapes.box(_preview, Vector3(half.x * 2.0, 0.5, 0.2), Vector3(0.0, 0.25, side * half.y), color)

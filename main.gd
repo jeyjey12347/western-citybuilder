@@ -24,6 +24,7 @@ const SaveGame = preload("res://sim/save_game.gd")
 const Temperature = preload("res://sim/temperature.gd")
 const TopView = preload("res://player/top_view.gd")
 const Population = preload("res://sim/population.gd")
+const Business = preload("res://sim/business.gd")
 const Placement = preload("res://sim/placement.gd")
 const Nav = preload("res://sim/nav.gd")
 const Crowd = preload("res://world/crowd.gd")
@@ -204,6 +205,8 @@ func _build_village() -> void:
 	population.arrived.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_ARRIVED").format({"name": r.full_name()}), 5.0))
 	population.left.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_LEFT").format({"name": r.full_name()}), 5.0))
 	population.paid.connect(func(r: RefCounted, amount: float) -> void: hud.message(tr("MSG_PAID").format({"name": r.first, "money": Economy.text(amount)})))
+	population.founded.connect(func(r: RefCounted, building: String) -> void: hud.message(tr("MSG_FOUNDED").format({"name": r.full_name(), "building": tr("BUILDING_" + building)}), 6.0))
+	population.closed.connect(func(r: RefCounted, building: String) -> void: hud.message(tr("MSG_CLOSED").format({"name": r.full_name(), "building": tr("BUILDING_" + building)}), 6.0))
 	population.unpaid.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_UNPAID").format({"name": r.first}), 5.0))
 
 
@@ -294,10 +297,22 @@ func run_test_aid(kind: String) -> void:
 			_skip_season()
 		"merchant":
 			_call_merchant()
+		"tenant":
+			_call_tenant()
 		"money":
 			state.pay("test", TEST_MONEY)
 			hud.message(tr("MSG_TEST_MONEY").format({"money": Economy.text(state.money)}), 5.0)
 	crowd.clear()
+
+
+## zum prüfen: das erste freie grundstück findet sofort jemanden, auch ohne dorf.
+func _call_tenant() -> void:
+	if Business.plots(state).is_empty():
+		hud.message(tr("MSG_NO_PLOT").format({"key": settings.bindings.label("build")}), 5.0)
+		return
+	if population.founder() == null:
+		population.add_resident(population.camp() + Vector2(6.0, 2.0))
+	Business.found(state, population, true)
 
 
 ## zum prüfen: heute kommt ein händler, notfalls erst morgen um 9 uhr.
@@ -502,7 +517,9 @@ func _on_special(what: Dictionary) -> void:
 			panels.open_trade(true)
 		"building":
 			var building: Dictionary = catalog.buildings[state.sites[what.site].building]
-			if state.storage_of(what.site) != null:
+			if building.get("plot", false) or state.is_private(what.site):
+				panels.open_business(what.site)
+			elif state.storage_of(what.site) != null:
 				panels.open_storage(state.storage_of(what.site), "BUILDING_laden" if building.get("shop", false) else "PANEL_SHED", false, what.site)
 			elif not state.sites[what.site].field.is_empty():
 				panels.open_field(what.site)

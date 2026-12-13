@@ -382,6 +382,16 @@ händler kommen ab „siedlung“ alle 4 tage ins tal. du kannst ab dem ersten t
 ### 9.4 besitz
 jedes gebäude gehört dir, einem bewohner oder der stadt. ab „dorf“ eröffnen bewohner betriebe, wenn nachfrage besteht und du ein grundstück vergibst (verkauf oder pacht). sie führen eine eigene kasse und können pleitegehen.
 
+so ist es gebaut (5.3):
+
+- **grundstück** (9 × 8 m) im baumenü. es kostet nichts und wird nur abgesteckt. auf dem schild wählst du verpachten (0,20 $ je tag, geschätzt) oder verkaufen (10 $ einmal: mindestpreis für ein stadtgrundstück nach dem [gesetz vom 1. juli 1864](https://www.govinfo.gov/content/pkg/STATUTE-13/pdf/STATUTE-13-Pg343-2.pdf)). beide folgen dem preisindex.
+- **gründung:** ab „dorf“ (41 leute, general store, sägemühle) meldet sich morgens ein freier bewohner, wenn es nachfrage gibt: ein betrieb fehlt, seine ware ist knapp, oder ein laden hat mehr als 20 esser. er nimmt das, was am meisten einbringt: sägemühle, schmiede, schreinerei, mühle, bäckerei oder general store.
+- **startgeld:** material plus 5 tage lohn und pacht, zuerst aus seinem ersparten, den rest bringt er von daheim mit (die bank kommt in 5.4).
+- **betrieb:** er kauft material und rohstoffe bei dir zum talpreis (aus lagern, betrieben und was am boden liegt, nie aus wagen oder händen), sonst für 125 % aus bozeman. er baut und arbeitet allein. jeden morgen verkauft er nach bozeman, zahlt die pacht und sich selbst einen tagelohn.
+- **kaufen:** bei ihm kaufst du zum talpreis, deine leute in seinem laden mit 25 % aufschlag. sonst ist sein haus für dich und deine leute tabu.
+- **pleite:** nach 5 tagen ohne pacht oder lohn gibt er auf; haus und bestand gehören dir. ebenso, wenn er wegzieht.
+- abweichungen: der marktlohn bewegt sich nicht (du wolltest historische löhne), „gehört der stadt“ kommt mit 5.4, lieferungen aus bozeman sind für betriebe sofort da.
+
 ### 9.5 stadtkasse
 - einnahmen: grundsteuer (0–2 % des bauwerts je jahreszeit), gewerbesteuer (0–15 % vom umsatz), kopfsteuer (0–1 $ je jahreszeit), strafen, landverkauf.
 - ausgaben: sheriff, lehrer, pflege öffentlicher bauten, wege, bahnanleihe.
@@ -407,20 +417,12 @@ alle preise und die miete gelten für 1865 und werden je spieljahr mit dem ameri
 | mehl 2,20, gemüse 1,10 | gallatin-tal um 1867: mehl 10 cent, kartoffeln 5 cent je pfund ([quelle](https://sites.rootsweb.com/~mtygf/county/supplytrainsmith.htm)) |
 | nagelpaket 0,50 | montana post, november 1866: 22–25 $ je 100 pfund ([quelle](https://www.loc.gov/resource/sn83025293/1866-11-03/ed-1/?sp=8&st=text)) |
 | saatgut 3,00 | saatweizen 1866: 9 $ je bushel ([quelle](https://montanagenealogy.com/gallatin/first_flour_mill.htm)) |
+| grundstück 10 $ | [gesetz vom 1. juli 1864](https://www.govinfo.gov/content/pkg/STATUTE-13/pdf/STATUTE-13-Pg343-2.pdf): mindestpreis für stadtgrundstücke auf staatsland |
+| pacht 0,20 $ je tag | schätzung, keine quelle gefunden |
 | möbel 7,00 | schätzung: mehr als 6 bretter und 1 nagelpaket einbringen |
 | alle übrigen | schätzung im verhältnis dazu, so dass sich die betriebe lohnen |
 
 folgen: die sägemühle ist mit dem historischen bretterpreis mit abstand das einträglichste. 125 $ waren ein preis aus der goldgräberzeit; im spiel sinkt er nur mit dem allgemeinen preisstand. weil die löhne weniger fallen als die preise, werden arbeiter mit den jahren im verhältnis teurer (1896 knapp 80 % mehr als 1865).
-
----|---|
-| preisindex | [federal reserve bank of minneapolis](https://www.minneapolisfed.org/about-us/monetary-policy/inflation-calculator/consumer-price-index-1800-) |
-| tagelohn 1,50 $ | arbeiter in den usa 1865: 1,48 $ ([nber über fred](https://fred.stlouisfed.org/data/A08140USA052NNBR)) |
-| mehl 2,20, gemüse 1,10 | gallatin-tal um 1867: mehl 10 cent, kartoffeln 5 cent je pfund ([quelle](https://sites.rootsweb.com/~mtygf/county/supplytrainsmith.htm)) |
-| nagelpaket 0,50 | montana post, november 1866: 22–25 $ je 100 pfund ([quelle](https://www.loc.gov/resource/sn83025293/1866-11-03/ed-1/?sp=8&st=text)) |
-| saatgut 3,00 | saatweizen 1866: 9 $ je bushel ([quelle](https://montanagenealogy.com/gallatin/first_flour_mill.htm)) |
-| alle übrigen | schätzung im verhältnis dazu, so dass sich die betriebe lohnen |
-
-abweichungen: bauholz kostete in den goldlagern 125 $ je 1000 brettfuß ([montana historical society](https://mths.mt.gov/education/Textbook/Chapter12/Ch12-1_Holter.pdf)), etwa 0,85 $ je brett. damit wäre ein sägewerk eine geldmaschine, deshalb 0,15 $. löhne sind damals weniger stark gefallen als preise (1880 noch 1,32 $); hier folgen sie demselben index, damit die balance gleich bleibt.
 
 ---
 

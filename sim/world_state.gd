@@ -248,11 +248,32 @@ func start_site(building_id: String, x: float, z: float, yaw: float) -> int:
 	var id := next_id
 	next_id += 1
 	sites[id] = Site.new(id, building_id, Vector2(x, z), yaw, catalog.buildings[building_id].parts)
+	if catalog.buildings[building_id].get("plot", false):
+		sites[id].business = {"offer": "pacht"}
 	# was keine teile hat (feld), ist sofort fertig
 	if sites[id].complete():
 		_equip(sites[id])
 	changed.emit("site", id)
 	return id
+
+
+## aus einem grundstück wird die baustelle eines betriebs.
+func convert_site(site_id: int, building_id: String, business: Dictionary) -> void:
+	var site: Site = sites[site_id]
+	site.building = building_id
+	site.parts = catalog.buildings[building_id].parts
+	site.placed = {}
+	site.business = business
+	changed.emit("site", site_id)
+
+
+## gehört der betrieb jemand anderem? dann finger weg.
+func is_private(site_id: int) -> bool:
+	return sites.has(site_id) and sites[site_id].business.has("owner")
+
+
+func _own_sites() -> Array:
+	return sites.values().filter(func(s: Site) -> bool: return not s.business.has("owner"))
 
 
 func part_good(site_id: int, part: int) -> String:
@@ -265,7 +286,7 @@ func part_share(site_id: int, part: int) -> float:
 
 ## setzt ein teil fest. das material muss in den händen oder auf der schulter sein.
 func build(site_id: int, part: int, minutes: float) -> bool:
-	if not sites.has(site_id):
+	if not sites.has(site_id) or is_private(site_id):
 		return false
 	var site: Site = sites[site_id]
 	if not part in site.available() or not tool_ok("hammer"):
@@ -347,7 +368,7 @@ func _spill_pile(site: Site) -> void:
 
 
 func take_down(site_id: int, part: int) -> bool:
-	if not sites.has(site_id) or not part in sites[site_id].removable():
+	if not sites.has(site_id) or is_private(site_id) or not part in sites[site_id].removable():
 		return false
 	var site: Site = sites[site_id]
 	if inventory.add(site.parts[part].good, 1) == 0:
@@ -360,6 +381,8 @@ func take_down(site_id: int, part: int) -> bool:
 
 ## legt passendes material aus den händen auf den stapel an der baustelle.
 func deliver(site_id: int) -> int:
+	if is_private(site_id):
+		return 0
 	var site: Site = sites[site_id]
 	var moved := 0
 	var missing := site.missing()
@@ -380,6 +403,8 @@ func add_to_pile(site_id: int, good: String, amount: int) -> void:
 
 
 func take_from_pile(site_id: int, good: String) -> int:
+	if is_private(site_id):
+		return 0
 	var site: Site = sites[site_id]
 	var taken := inventory.add(good, site.pile.get(good, 0))
 	if taken > 0:
@@ -393,7 +418,7 @@ func take_from_pile(site_id: int, good: String) -> int:
 
 ## einen leeren bauplatz wieder aufheben.
 func abandon(site_id: int) -> bool:
-	if not sites.has(site_id) or not sites[site_id].placed.is_empty():
+	if not sites.has(site_id) or is_private(site_id) or not sites[site_id].placed.is_empty():
 		return false
 	_spill_pile(sites[site_id])
 	sites.erase(site_id)
@@ -442,7 +467,8 @@ func recipe(site_id: int) -> Dictionary:
 	for entry: Dictionary in data.recipes:
 		if entry.job == sites[site_id].recipe:
 			chosen = entry
-	if _goal_reached(chosen.job):
+	# deine vorratsziele gelten nicht für fremde betriebe
+	if _goal_reached(chosen.job) and not is_private(site_id):
 		for entry: Dictionary in data.recipes:
 			if not _goal_reached(entry.job):
 				return entry
@@ -458,7 +484,7 @@ func set_recipe(site_id: int, job_id: String) -> void:
 ## ruht der betrieb, weil das vorratsziel erreicht ist?
 func paused(site_id: int) -> bool:
 	var active := recipe(site_id)
-	return not active.is_empty() and _goal_reached(active.job)
+	return not active.is_empty() and not is_private(site_id) and _goal_reached(active.job)
 
 
 func _goal_reached(job_id: String) -> bool:
@@ -487,7 +513,7 @@ func target_reached(good: String) -> bool:
 ## vorrat: lager, fertiges in betrieben und was herumliegt.
 func stock(good: String) -> int:
 	var total := 0
-	for site: Site in sites.values():
+	for site: Site in _own_sites():
 		if site.storage != null:
 			total += site.storage.count(good)
 		if site.output != null:
@@ -551,7 +577,7 @@ func produce(site_id: int, minutes: float) -> bool:
 
 ## legt rohstoffe aus den händen in den betrieb oder saatgut aufs feld.
 func supply(site_id: int) -> int:
-	if not sites.has(site_id) or sites[site_id].input == null:
+	if not sites.has(site_id) or is_private(site_id) or sites[site_id].input == null:
 		return 0
 	var moved := 0
 	for good: String in station_inputs(site_id):
@@ -567,6 +593,8 @@ func supply(site_id: int) -> int:
 
 ## nimmt fertige waren mit, so viel die hände fassen.
 func collect(site_id: int) -> int:
+	if is_private(site_id):
+		return 0
 	var output: Storage = sites[site_id].output
 	var moved := 0
 	for good: String in output.counts.keys():
@@ -617,7 +645,7 @@ func remove_field(site_id: int) -> void:
 
 ## liegt in lagern oder betrieben etwas zu essen?
 func has_meal() -> bool:
-	for site: Site in sites.values():
+	for site: Site in _own_sites():
 		for stored: Storage in [site.storage, site.output]:
 			if stored != null and ["brot", "gemuese", "verpflegung"].any(func(good: String) -> bool: return stored.count(good) > 0):
 				return true
@@ -627,28 +655,29 @@ func has_meal() -> bool:
 ## eine mahlzeit aus lagern und betrieben, nie vom wagen. gegessen wird,
 ## was zuerst verdirbt.
 func take_meal() -> String:
-	return _take_food(sites.values(), INF).good
+	return _take_food(_own_sites(), INF).good
 
 
 ## eine mahlzeit im laden, wenn das geld dafür reicht: {"good", "price"}.
+## das geld geht an den, dem der laden gehört.
 func buy_meal(budget: float) -> Dictionary:
-	return _take_food(sites.values().filter(is_shop), budget)
+	return _take_food(sites.values().filter(is_shop), budget, true)
 
 
 func is_shop(site: Site) -> bool:
 	return site.complete() and catalog.buildings[site.building].get("shop", false)
 
 
-func _take_food(places: Array, budget: float) -> Dictionary:
+func _take_food(places: Array, budget: float, sold: bool = false) -> Dictionary:
 	var best_good := ""
 	var best_key := ""
 	var best_site: Site = null
 	var best_store: Storage = null
 	var best_left := INF
 	for good: String in ["brot", "gemuese", "verpflegung"]:
-		if budget < Economy.cents(price(good)):
-			continue
 		for site: Site in places:
+			if sold and budget < _meal_price(site, good):
+				continue
 			for entry: Array in [["store", site.storage], ["out", site.output]]:
 				var stored: Storage = entry[1]
 				if stored == null or stored.count(good) == 0:
@@ -664,7 +693,12 @@ func _take_food(places: Array, budget: float) -> Dictionary:
 					best_left = left
 	if best_good == "":
 		return {"good": "", "price": 0.0}
-	var paid := Economy.cents(price(best_good))
+	var paid := _meal_price(best_site, best_good)
+	if sold:
+		if best_site.business.has("owner"):
+			best_site.business.cash = Economy.cents(best_site.business.cash + paid)
+		else:
+			pay("laden", paid)
 	best_store.remove(best_good, 1)
 	note_use(best_good, 1)
 	if rot.has(best_key):
@@ -673,6 +707,11 @@ func _take_food(places: Array, budget: float) -> Dictionary:
 			rot.erase(best_key)
 	changed.emit("station", best_site.id)
 	return {"good": best_good, "price": paid}
+
+
+func _meal_price(site: Site, good: String) -> float:
+	var markup := float(catalog.business.shop_markup) if site.business.has("owner") else 1.0
+	return Economy.cents(price(good) * markup)
 
 
 ## ein neues werkzeug ersetzt das schlechteste. gibt dessen namen zurück oder "".
@@ -793,7 +832,7 @@ func goods_overview() -> Dictionary:
 			entry[place] = entry.get(place, 0) + amount
 	for item: Dictionary in items.values():
 		add.call("boden", item.good, item.count)
-	for site: Site in sites.values():
+	for site: Site in _own_sites():
 		for entry: Array in [["lager", site.storage], ["betrieb", site.input], ["betrieb", site.output]]:
 			if entry[1] != null:
 				for good: String in entry[1].counts:
@@ -917,6 +956,7 @@ func to_dict() -> Dictionary:
 			"input": site.input.to_dict() if site.input != null else {},
 			"output": site.output.to_dict() if site.output != null else {},
 			"refused": site.refused.keys(), "recipe": site.recipe, "field": site.field.duplicate(),
+			"business": site.business.duplicate(),
 		})
 	return {
 		"money": money, "tools": tools.duplicate(), "day": day, "next_id": next_id,
@@ -971,6 +1011,10 @@ func from_dict(data: Dictionary) -> void:
 		for good: String in entry.get("refused", []):
 			site.refused[good] = true
 		site.recipe = entry.get("recipe", "")
+		site.business = entry.get("business", {}).duplicate()
+		for key: String in ["owner", "broke"]:
+			if site.business.has(key):
+				site.business[key] = int(site.business[key])
 		if not entry.get("field", {}).is_empty():
 			site.field = {"crop": entry.field.crop, "stage": entry.field.stage, "care": bool(entry.field.care)}
 		sites[site.id] = site

@@ -77,6 +77,10 @@ func hint_text() -> String:
 	return _interact_label.text
 
 
+func message_text() -> String:
+	return _message_label.text
+
+
 ## fortschritt 0–1; unter 0 ausblenden.
 func show_progress(share: float) -> void:
 	_progress.visible = share >= 0.0
