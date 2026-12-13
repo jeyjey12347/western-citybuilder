@@ -26,7 +26,7 @@ static func text(amount: float) -> String:
 
 
 static func base(state: RefCounted, good: String) -> float:
-	return float(state.catalog.goods[good].get("price", 0.0))
+	return float(state.catalog.goods[good].get("price", 0.0)) * state.price_index()
 
 
 ## was eine einheit gerade bringt: bei viel angebot weniger.

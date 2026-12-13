@@ -115,7 +115,7 @@ func test_people_keep_working_while_you_sleep() -> void:
 	main.state.needs.values.rest = 10.0
 	main.sleep()
 	ok(main.state.felled.size() >= 3, "kaum bäume gefällt: %d" % main.state.felled.size())
-	eq(main.state.money, 110, "zehn löhne")
+	eq(main.state.money, 165.0, "zehn löhne")
 	near(main.population.total_minutes, main.clock.total_minutes, 1.0, "gleiche uhr")
 	_done(main)
 
@@ -378,8 +378,9 @@ func test_the_overview_shows_cash_and_prices() -> void:
 	main.state.pay("laden", 1.5)
 	main.panels.open_overview()
 	var texts := " ".join(_texts(main.panels))
-	ok("121,50" in texts, "kasse")
+	ok("181,50" in texts, "kasse")
 	ok("Preis im Tal" in texts, "preise")
+	ok("Preise und Löhne 1865: 100 %" in texts, "preisstand")
 	eq(_untranslated(main.panels), [], "fehlende texte in der übersicht")
 	main.panels.close()
 	_done(main)

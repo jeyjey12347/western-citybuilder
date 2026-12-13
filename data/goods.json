@@ -1,19 +1,19 @@
 {
 "goods": [
-	{"id": "stamm", "kg": 120, "max": 1, "shoulder": true, "price": 0.25, "depth": 40},
-	{"id": "brett", "kg": 8, "max": 3, "price": 0.08, "depth": 100},
+	{"id": "stamm", "kg": 120, "max": 1, "shoulder": true, "price": 0.4, "depth": 40},
+	{"id": "brett", "kg": 8, "max": 3, "price": 0.15, "depth": 100},
 	{"id": "stein", "kg": 25, "max": 1, "price": 0.15, "depth": 40},
-	{"id": "nagelpaket", "kg": 1, "max": 10, "price": 0.25, "depth": 50, "import": true},
+	{"id": "nagelpaket", "kg": 1, "max": 10, "price": 0.5, "depth": 50, "import": true},
 	{"id": "verpflegung", "kg": 0.5, "max": 20, "food": 50, "ne": 2, "price": 0.3, "depth": 40, "import": true},
-	{"id": "saatgut", "kg": 10, "max": 2, "price": 1.0, "depth": 10, "import": true},
+	{"id": "saatgut", "kg": 10, "max": 2, "price": 3.0, "depth": 10, "import": true},
 	{"id": "plane", "kg": 15, "max": 1},
-	{"id": "getreide", "kg": 10, "max": 2, "spoils": 180, "price": 1.0, "depth": 20, "import": true},
-	{"id": "mehl", "kg": 10, "max": 2, "spoils": 60, "price": 1.5, "depth": 20, "import": true},
+	{"id": "getreide", "kg": 10, "max": 2, "spoils": 180, "price": 1.5, "depth": 20, "import": true},
+	{"id": "mehl", "kg": 10, "max": 2, "spoils": 60, "price": 2.2, "depth": 20, "import": true},
 	{"id": "brot", "kg": 1, "max": 10, "spoils": 3, "food": 25, "ne": 2, "on_demand": true, "price": 0.3, "depth": 30},
-	{"id": "gemuese", "kg": 10, "max": 2, "spoils": 8, "food": 30, "ne": 8, "price": 1.2, "depth": 15},
-	{"id": "roheisen", "kg": 10, "max": 2, "price": 0.8, "depth": 20, "import": true},
-	{"id": "kohle", "kg": 10, "max": 2, "price": 0.15, "depth": 40, "import": true},
-	{"id": "werkzeug", "kg": 3, "max": 2, "price": 3.0, "depth": 6, "import": true},
-	{"id": "moebel", "kg": 25, "max": 1, "price": 1.5, "depth": 8}
+	{"id": "gemuese", "kg": 10, "max": 2, "spoils": 8, "food": 30, "ne": 8, "price": 1.1, "depth": 15},
+	{"id": "roheisen", "kg": 10, "max": 2, "price": 2.0, "depth": 20, "import": true},
+	{"id": "kohle", "kg": 10, "max": 2, "price": 0.5, "depth": 40, "import": true},
+	{"id": "werkzeug", "kg": 3, "max": 2, "price": 5.0, "depth": 6, "import": true},
+	{"id": "moebel", "kg": 25, "max": 1, "price": 3.0, "depth": 8}
 ]
 }

@@ -23,7 +23,7 @@ var wagon_storage: Storage
 var needs := Needs.new()
 var wagon_position := Vector2.ZERO
 var wagon_yaw := 0.0
-var money := 120.0
+var money := 0.0
 ## talpreise, verbrauch der letzten tage, was heute und gestern herein- und hinausging
 var prices := {}
 var used := {}
@@ -61,6 +61,7 @@ var bindings_label: Callable
 
 
 func _init(game_catalog: RefCounted) -> void:
+	money = game_catalog.start_money
 	catalog = game_catalog
 	inventory = Inventory.new(catalog)
 	wagon_storage = Storage.new(catalog.goods, WAGON_KG)
@@ -708,6 +709,28 @@ func set_accept(site_id: int, good: String, accept: bool) -> void:
 
 
 # --- geld und handel ---
+
+func year() -> int:
+	return catalog.start_year + day / catalog.days_per_year
+
+
+## preisstand gegenüber 1865. nach dem letzten jahr der tabelle bleibt er stehen.
+func price_index() -> float:
+	var table: Dictionary = catalog.price_index
+	if table.is_empty():
+		return 1.0
+	var last := catalog.start_year + table.size() - 1
+	return float(table[str(mini(year(), last))]) / float(table[str(catalog.start_year)])
+
+
+## ein betrag von 1865 im geld von heute, auf cent.
+func indexed(amount: float) -> float:
+	return Economy.cents(amount * price_index())
+
+
+## tagelohn für ungelernte.
+func wage() -> float:
+	return indexed(catalog.wage)
 
 func pay(kind: String, amount: float) -> void:
 	money = Economy.cents(money + amount)

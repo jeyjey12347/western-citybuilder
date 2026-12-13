@@ -144,7 +144,7 @@ im schwierigkeitsgrad „entspannt“ laufen hunger, durst und müdigkeit halb s
 - ochsengespann ohne wagen: zieht 2 stämme
 
 ### 5.3 startausrüstung (frühjahr 1865)
-planwagen, 2 ochsen, 1 pferd, axt, hammer, säge, schaufel, spitzhacke, gewehr mit 20 schuss, verpflegung für 30 tage, 2 säcke saatgut, 10 nagelpakete, zeltplane, 120 $.
+planwagen, 2 ochsen, 1 pferd, axt, hammer, säge, schaufel, spitzhacke, gewehr mit 20 schuss, verpflegung für 30 tage, 2 säcke saatgut, 10 nagelpakete, zeltplane, 180 $.
 
 werkzeug hat haltbarkeit 100, je einsatz −0,2; reparatur in der schmiede.
 
@@ -279,25 +279,25 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 
 ## 8. waren und produktion
 
-### 8.1 waren (grundpreis in $)
+### 8.1 waren (grundpreis in $, stand 1865; herkunft siehe 9.8)
 
 | ware | kg | preis | verdirbt | quelle |
 |---|---|---|---|---|
-| stamm | 120 | 0,25 | – | wald |
-| brett | 8 | 0,08 | – | sägemühle |
+| stamm | 120 | 0,40 | – | wald |
+| brett | 8 | 0,15 | – | sägemühle |
 | stein | 25 | 0,15 | – | steinbruch |
 | ton | 20 | 0,08 | – | bachufer |
 | ziegelpaket | 20 | 0,30 | – | ziegelei |
-| nagelpaket | 1 | 0,25 | – | schmiede, import |
-| roheisen | 10 | 0,80 | – | nur import |
-| kohle | 10 | 0,15 | – | mine, import |
-| werkzeug | 3 | 3,00 | – | schmiede, import |
+| nagelpaket | 1 | 0,50 | – | schmiede, import |
+| roheisen | 10 | 2,00 | – | nur import |
+| kohle | 10 | 0,50 | – | mine, import |
+| werkzeug | 3 | 5,00 | – | schmiede, import |
 | glasscheibe | 3 | 1,00 | – | nur import |
-| möbel | 25 | 1,50 | – | schreinerei |
-| getreide | 10 | 1,00 | 3 jahre | feld |
-| mehl | 10 | 1,50 | 1 jahr | mühle |
+| möbel | 25 | 3,00 | – | schreinerei |
+| getreide | 10 | 1,50 | 3 jahre | feld |
+| mehl | 10 | 2,20 | 1 jahr | mühle |
 | brot | 1 | 0,30 | 3 tage | bäckerei, lagerfeuer |
-| gemüse | 10 | 1,20 | 8 tage (keller 16) | feld |
+| gemüse | 10 | 1,10 | 8 tage (keller 16) | feld |
 | frischfleisch | 10 | 1,80 | 2 tage (winter 6) | jagd, ranch |
 | trockenfleisch | 5 | 1,80 | 2 jahre | lagerfeuer, rauchhaus |
 | haut | 15 | 0,70 | 8 tage | jagd, ranch |
@@ -375,8 +375,8 @@ preis bewegt sich je tag 20 % in richtung ziel
 händler kommen ab „siedlung“ alle 4 tage ins tal. du kannst ab dem ersten tag auch selbst mit dem wagen nach bozeman fahren und dort nägel, glas oder kohle holen.
 
 ### 9.3 löhne und haushalte
-- tagelohn: ungelernt 1,00 $, gelernt 1,50 $. arbeitslosigkeit über 10 % senkt den marktlohn um 2 % je tag, offene stellen heben ihn.
-- typische ausgaben je erwachsenem und tag: essen 0,15, miete 0,10–0,20, heizen und haushalt 0,10, kleidung 0,10, saloon 0,15.
+- tagelohn (stand 1865): ungelernt 1,50 $, gelernt 2,25 $. arbeitslosigkeit über 10 % senkt den marktlohn um 2 % je tag, offene stellen heben ihn.
+- typische ausgaben je erwachsenem und tag: essen 0,15, miete 0,15–0,25, heizen und haushalt 0,10, kleidung 0,10, saloon 0,15.
 - zahlst du nicht, sinkt die meinung stark; nach 2 tagen kündigen leute.
 
 ### 9.4 besitz
@@ -392,6 +392,22 @@ einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermög
 
 ### 9.7 wann scheitert die stadt
 kein bewohner mehr ausser dir, oder stadtkasse und dein geld sind leer und 4 tage in folge geht die hälfte der bewohner. du bekommst 2 tage vorher eine klare warnung.
+
+---
+
+### 9.8 preisstand und quellen
+alle preise, der lohn und die miete gelten für 1865 und werden je spieljahr mit dem amerikanischen verbraucherpreisindex umgerechnet (`data/economy.json`): 1865 = 46, 1878 = 29, 1895–1901 = 25, 1905 = 27. das geld in der kasse und das ersparte bleiben, wie sie sind.
+
+| wert | grundlage |
+|---|---|
+| preisindex | [federal reserve bank of minneapolis](https://www.minneapolisfed.org/about-us/monetary-policy/inflation-calculator/consumer-price-index-1800-) |
+| tagelohn 1,50 $ | arbeiter in den usa 1865: 1,48 $ ([nber über fred](https://fred.stlouisfed.org/data/A08140USA052NNBR)) |
+| mehl 2,20, gemüse 1,10 | gallatin-tal um 1867: mehl 10 cent, kartoffeln 5 cent je pfund ([quelle](https://sites.rootsweb.com/~mtygf/county/supplytrainsmith.htm)) |
+| nagelpaket 0,50 | montana post, november 1866: 22–25 $ je 100 pfund ([quelle](https://www.loc.gov/resource/sn83025293/1866-11-03/ed-1/?sp=8&st=text)) |
+| saatgut 3,00 | saatweizen 1866: 9 $ je bushel ([quelle](https://montanagenealogy.com/gallatin/first_flour_mill.htm)) |
+| alle übrigen | schätzung im verhältnis dazu, so dass sich die betriebe lohnen |
+
+abweichungen: bauholz kostete in den goldlagern 125 $ je 1000 brettfuß ([montana historical society](https://mths.mt.gov/education/Textbook/Chapter12/Ch12-1_Holter.pdf)), etwa 0,85 $ je brett. damit wäre ein sägewerk eine geldmaschine, deshalb 0,15 $. löhne sind damals weniger stark gefallen als preise (1880 noch 1,32 $); hier folgen sie demselben index, damit die balance gleich bleibt.
 
 ---
 

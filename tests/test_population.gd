@@ -76,9 +76,9 @@ func test_a_hired_person_fells_trees_and_is_paid_in_the_evening() -> void:
 	_run(people, 120)
 	ok(people.state.felled.size() >= 1, "kein baum gefällt")
 	near(people.state.tools.axt, 100.0, 0.001, "eigenes werkzeug")
-	eq(people.state.money, 120, "noch nicht bezahlt")
+	eq(people.state.money, 180.0, "noch nicht bezahlt")
 	_run(people, 12 * 60)
-	eq(people.state.money, 119, "ein dollar lohn")
+	eq(people.state.money, 178.5, "ein tagelohn")
 	eq(r.order, "", "feierabend")
 
 

@@ -41,12 +41,12 @@ func _run_until(state: WorldState, people: Population, day: int, hour: float) ->
 
 func test_money_is_counted_in_cents() -> void:
 	var state := _state()
-	eq(state.money, 120.0)
+	eq(state.money, 180.0)
 	for i in 3:
 		state.pay("laden", 0.1)
-	eq(state.money, 120.3, "keine rundungsreste")
+	eq(state.money, 180.3, "keine rundungsreste")
 	eq(state.ledger.today.laden, 0.3, "bilanz")
-	eq(Economy.text(state.money), "120,30")
+	eq(Economy.text(state.money), "180,30")
 
 
 func test_wages_become_savings() -> void:
@@ -55,9 +55,9 @@ func test_wages_become_savings() -> void:
 	var r := people.add_resident(Vector2(0, 0))
 	eq(people.hire(r.id, "faellen"), "")
 	_run_until(state, people, 0, 19.0)
-	eq(r.money, 1.0, "erspartes")
-	eq(state.money, 119.0)
-	eq(state.ledger.today.lohn, -1.0)
+	eq(r.money, 1.5, "erspartes")
+	eq(state.money, 178.5)
+	eq(state.ledger.today.lohn, -1.5)
 
 
 func test_tenants_pay_rent_for_their_bed() -> void:
@@ -67,8 +67,8 @@ func test_tenants_pay_rent_for_their_bed() -> void:
 	var r := people.add_resident(Vector2(0, 0))
 	r.money = 1.0
 	_run_until(state, people, 1, 8.5)
-	eq(r.money, 0.85, "eine nacht in der blockhütte")
-	eq(state.money, 120.15)
+	eq(r.money, 0.75, "eine nacht in der blockhütte")
+	eq(state.money, 180.25)
 
 
 func test_the_shop_only_takes_food() -> void:
@@ -90,7 +90,7 @@ func test_people_with_money_buy_in_the_shop() -> void:
 	var poor := people.add_resident(Vector2(1, 0))
 	_run_until(state, people, 1, 8.5)
 	eq(buyer.money, 1.7, "bezahlt 0,30")
-	eq(state.money, 120.3)
+	eq(state.money, 180.3)
 	eq(state.ledger.today.laden, 0.3)
 	ok(poor.fed_day == 1 and poor.money == 0.0, "ohne geld isst man trotzdem")
 
@@ -117,9 +117,9 @@ func test_prices_follow_supply_and_demand() -> void:
 	near(state.price("brot"), 0.39, 0.001, "nichts da: 20 % richtung 2,5-fach")
 	var shed := _build(state, "vorratsschuppen", 0, 0)
 	state.storage_of(shed).add("brett", 200)
-	for day in range(2, 20):
+	for day in range(2, 30):
 		state.new_day(day)
-	near(state.price("brett"), 0.04, 0.002, "schwemme: halber preis")
+	near(state.price("brett"), 0.075, 0.002, "schwemme: halber preis")
 
 
 func test_demand_is_what_was_used_in_five_days() -> void:
@@ -144,7 +144,7 @@ func test_the_economy_is_saved() -> void:
 	r.money = 3.25
 	var loaded := _state()
 	loaded.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	eq(loaded.money, 120.45)
+	eq(loaded.money, 180.45)
 	eq(loaded.price("brot"), state.price("brot"))
 	eq(loaded.ledger.yesterday.laden, 0.45)
 	var folk := _people(loaded)

@@ -18,7 +18,6 @@ const PATH := "res://data/people.json"
 const SCHEMA := {"origins": TYPE_ARRAY, "traits": TYPE_ARRAY, "pasts": TYPE_ARRAY, "hopes": TYPE_ARRAY}
 const WALK := 1.4
 const HEAVY_WALK := 0.7
-const WAGE := 1.0
 const WORK_END := 18.0
 const ARRIVAL_HOUR := 8.0
 const LEAVE_BELOW := 30.0
@@ -377,7 +376,7 @@ func _start_standing(r: Resident) -> void:
 	var day := int(r.clock / 1440.0)
 	if r.hired_day == day or is_sunday(r.clock) or fmod(r.clock, 1440.0) >= (WORK_END - 1.0) * 60.0:
 		return
-	if (state.money >= WAGE or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
+	if (state.money >= state.wage() or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
 		r.order = r.standing
 		r.hired_day = day
 
@@ -386,15 +385,16 @@ func _pay(r: Resident) -> void:
 	r.order = ""
 	_release(r)
 	_drop_load(r)
-	if state.money >= WAGE:
-		r.money = Economy.cents(r.money + WAGE)
-		state.pay("lohn", -WAGE)
+	var wage: float = state.wage()
+	if state.money >= wage:
+		r.money = Economy.cents(r.money + wage)
+		state.pay("lohn", -wage)
 		# pünktlicher lohn hebt die meinung einmal je woche
 		var week := int(r.clock / 1440.0) / 7 + 1
 		if r.paid_week != week:
 			r.paid_week = week
 			r.opinion = mini(r.opinion + 1, 100)
-		paid.emit(r, WAGE)
+		paid.emit(r, wage)
 	elif not (r.standing != "" and r.fed_day >= int(r.clock / 1440.0) - 1):
 		r.opinion = maxi(r.opinion - 15, -100)
 		unpaid.emit(r)
@@ -664,7 +664,7 @@ func judge(r: Resident, value: float) -> void:
 func _rent(r: Resident) -> void:
 	if not state.sites.has(r.home):
 		return
-	var rent: float = state.catalog.buildings[state.sites[r.home].building].get("rent", 0.0)
+	var rent: float = state.indexed(state.catalog.buildings[state.sites[r.home].building].get("rent", 0.0))
 	if rent > 0.0 and r.money >= rent:
 		r.money = Economy.cents(r.money - rent)
 		state.pay("miete", rent)

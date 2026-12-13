@@ -97,7 +97,7 @@ func test_collapsing_wakes_up_at_the_wagon() -> void:
 	main.player.position = Vector3(40, 2, 40)
 	var day: int = main.clock.day_index()
 	await _frames(5)
-	eq(main.state.money, 108, "zehn prozent")
+	eq(main.state.money, 162.0, "zehn prozent")
 	eq(main.state.inventory.counts, {}, "getragenes weg")
 	ok(main.clock.day_index() == day + 1, "kein tag vergangen")
 	ok(main.player.position.distance_to(main.wagon.position) < 4.0, "nicht beim wagen")

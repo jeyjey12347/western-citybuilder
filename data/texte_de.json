@@ -265,6 +265,7 @@
 	"PANEL_TODAY": "Heute",
 	"PANEL_YESTERDAY": "Gestern",
 	"PANEL_NOTHING": "Noch nichts",
+	"PANEL_INDEX": "Preise und Löhne {year}: {percent} % vom Stand 1865",
 	"LEDGER_lohn": "Löhne {money} $",
 	"LEDGER_miete": "Miete {money} $",
 	"LEDGER_laden": "Laden {money} $",

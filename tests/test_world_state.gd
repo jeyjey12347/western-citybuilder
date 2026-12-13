@@ -28,7 +28,7 @@ func _logs(state: WorldState) -> int:
 
 func test_start_equipment() -> void:
 	var s := _new()
-	eq(s.money, 120, "geld")
+	eq(s.money, 180.0, "geld")
 	eq(s.wagon_storage.count("verpflegung"), 60, "verpflegung")
 	eq(s.wagon_storage.count("plane"), 1, "plane")
 	near(s.tools.axt, 100.0, 0.001, "axt")

@@ -36,8 +36,8 @@ func _run_until(people: Population, day: int, hour: float) -> void:
 
 func test_outside_you_sell_low_and_buy_high() -> void:
 	var state := _state()
-	near(state.sell_price("brett"), 0.064, 0.0001, "80 %")
-	near(state.buy_price("nagelpaket"), 0.3125, 0.0001, "125 %")
+	near(state.sell_price("brett"), 0.12, 0.0001, "80 %")
+	near(state.buy_price("nagelpaket"), 0.625, 0.0001, "125 %")
 
 
 func test_a_flooded_market_pays_less_and_recovers() -> void:
@@ -45,11 +45,11 @@ func test_a_flooded_market_pays_less_and_recovers() -> void:
 	state.wagon_storage.counts.clear()
 	state.wagon_storage.add("brett", 100)
 	eq(state.trade({"brett": 100}, {}), "")
-	near(state.sell_price("brett"), 0.048, 0.0001, "nach 100 brettern 25 % weniger")
-	# 100 bretter zwischen 0,064 und 0,048 je stück
-	near(state.money, 120.0 + 5.56, 0.02, "erlös")
+	near(state.sell_price("brett"), 0.09, 0.0001, "nach 100 brettern 25 % weniger")
+	# 100 bretter zwischen 0,12 und 0,09 je stück
+	near(state.money, 180.0 + 10.44, 0.02, "erlös")
 	state.new_day(1)
-	near(state.sell_price("brett"), 0.064 * pow(0.75, 0.7), 0.0001, "30 % erholt")
+	near(state.sell_price("brett"), 0.12 * pow(0.75, 0.7), 0.0001, "30 % erholt")
 
 
 func test_a_trade_moves_goods_in_and_out_of_the_wagon() -> void:
@@ -59,7 +59,7 @@ func test_a_trade_moves_goods_in_and_out_of_the_wagon() -> void:
 	eq(state.trade({"brett": 30}, {"nagelpaket": 20}), "")
 	eq(state.wagon_storage.count("brett"), 0)
 	eq(state.wagon_storage.count("nagelpaket"), nails + 20)
-	ok(state.money < 120.0 and state.ledger.today.handel < 0.0, "20 nägel kosten mehr als 30 bretter bringen")
+	ok(state.money < 180.0 and state.ledger.today.handel < 0.0, "20 nägel kosten mehr als 30 bretter bringen")
 
 
 func test_what_cannot_be_traded() -> void:
@@ -70,7 +70,7 @@ func test_what_cannot_be_traded() -> void:
 	eq(state.trade({}, {"stamm": 1}), "TRADE_NOT_SOLD")
 	eq(state.trade({}, {"werkzeug": 40}), "TRADE_NO_MONEY")
 	eq(state.trade({}, {"kohle": 100}), "TRADE_TOO_HEAVY")
-	eq(state.money, 120.0, "nichts passiert")
+	eq(state.money, 180.0, "nichts passiert")
 	eq(state.wagon_storage.counts, before)
 
 

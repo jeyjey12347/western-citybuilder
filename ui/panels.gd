@@ -287,7 +287,7 @@ func _fill_talk() -> void:
 	if r.order != "":
 		_text(tr("TALK_BUSY").format({"order": tr("ORDER_" + r.order)}))
 	else:
-		_text(tr("TALK_HIRE").format({"wage": Economy.text(people.WAGE)}))
+		_text(tr("TALK_HIRE").format({"wage": Economy.text(_state.wage())}))
 		var orders := HFlowContainer.new()
 		orders.custom_minimum_size.x = 860
 		orders.add_theme_constant_override("h_separation", 12)
@@ -524,6 +524,7 @@ func _fill_goods() -> void:
 	if people.eaters() > 0 and not _state.has_meal():
 		_text(tr("PANEL_NOTHING_TO_EAT"))
 	_line(tr("PANEL_CASH").format({"money": Economy.text(_state.money)}))
+	_line(tr("PANEL_INDEX").format({"year": _state.year(), "percent": roundi(_state.price_index() * 100.0)}))
 	for entry: Array in [["PANEL_TODAY", _state.ledger.today], ["PANEL_YESTERDAY", _state.ledger.yesterday]]:
 		var list: Array[String] = []
 		for kind: String in entry[1]:
