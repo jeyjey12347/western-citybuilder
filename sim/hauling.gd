@@ -1,6 +1,6 @@
 extends RefCounted
 ## wer was wohin trägt. eine beförderung ist {"from", "to", "good", "amount"}.
-## orte: "item:<nr>", "store:<nr>", "out:<nr>", "in:<nr>", "pile:<nr>".
+## orte: "item:<nr>", "store:<nr>", "out:<nr>", "in:<nr>", "pile:<nr>", "wagon:0".
 ## was schon jemand holt oder bringt, zählt mit, damit nichts doppelt geholt wird.
 
 const Placement = preload("res://sim/placement.gd")
@@ -27,6 +27,8 @@ static func _exists(state: RefCounted, place: String) -> bool:
 			return state.sites.has(id) and state.sites[id].input != null
 		"pile":
 			return state.sites.has(id) and not state.sites[id].complete()
+		"wagon":
+			return not state.wagon_away
 	return false
 
 
@@ -35,6 +37,8 @@ static func position(people: RefCounted, place: String) -> Vector2:
 	var id := _number(place)
 	if _kind(place) == "item":
 		return Vector2(state.items[id].x, state.items[id].z)
+	if _kind(place) == "wagon":
+		return state.wagon_position + Vector2(0.0, 2.2)
 	var site: RefCounted = state.sites[id]
 	if _kind(place) == "out":
 		# der ausgang liegt auf der anderen seite
@@ -54,6 +58,8 @@ static func _stock(state: RefCounted, place: String, good: String) -> int:
 			return state.sites[id].storage.count(good)
 		"out":
 			return state.sites[id].output.count(good)
+		"wagon":
+			return 0 if state.wagon_away else state.wagon_storage.count(good)
 	return 0
 
 
@@ -81,6 +87,8 @@ static func room(people: RefCounted, place: String, good: String) -> int:
 	if not _exists(state, place):
 		return 0
 	var id := _number(place)
+	if _kind(place) == "wagon":
+		return _fits(people, place, good, state.wagon_storage) if state.wagon_load.has(good) and not state.wagon_away else 0
 	var site: RefCounted = state.sites[id]
 	match _kind(place):
 		"pile":
@@ -90,12 +98,32 @@ static func room(people: RefCounted, place: String, good: String) -> int:
 		"store":
 			if not state.accepts(id, good):
 				return 0
-			var free: float = site.storage.capacity_kg - site.storage.weight()
-			for other: RefCounted in people.residents.values():
-				if other.haul.get("to", "") == place:
-					free -= int(other.haul.amount) * float(state.catalog.goods[other.haul.good].kg)
-			return int(free / float(state.catalog.goods[good].kg))
+			var fits := _fits(people, place, good, site.storage)
+			return mini(fits, _shop_wants(people, place, good)) if state.is_shop(site) else fits
 	return 0
+
+
+## wie viel noch hineinpasst, das unterwegs befindliche mitgerechnet.
+static func _fits(people: RefCounted, place: String, good: String, storage: RefCounted) -> int:
+	var goods: Dictionary = people.state.catalog.goods
+	var free: float = storage.capacity_kg - storage.weight()
+	for other: RefCounted in people.residents.values():
+		if other.haul.get("to", "") == place:
+			free -= int(other.haul.amount) * float(goods[other.haul.good].kg)
+	return int(free / float(goods[good].kg))
+
+
+## ein laden braucht essen für einen tag, nicht mehr, sonst verdirbt es.
+static func _shop_wants(people: RefCounted, place: String, good: String) -> int:
+	var state: RefCounted = people.state
+	var storage: RefCounted = state.sites[_number(place)].storage
+	var units: float = people.eaters()
+	for food: String in storage.counts:
+		units -= storage.count(food) * float(state.catalog.goods[food].ne)
+	for other: RefCounted in people.residents.values():
+		if other.haul.get("to", "") == place:
+			units -= int(other.haul.amount) * float(state.catalog.goods[other.haul.good].ne)
+	return maxi(ceili(units / float(state.catalog.goods[good].ne)), 0)
 
 
 ## wie viel auf einmal getragen oder geschoben wird.
@@ -156,7 +184,8 @@ static func _source(people: RefCounted, r: RefCounted, good: String, kinds: Arra
 			if state.items[id].good == good:
 				places.append("item:%d" % id)
 	for site: RefCounted in state.sites.values():
-		if "store" in kinds and site.storage != null and site.storage.count(good) > 0:
+		# was im laden liegt, bleibt dort
+		if "store" in kinds and site.storage != null and not state.is_shop(site) and site.storage.count(good) > 0:
 			places.append("store:%d" % site.id)
 		if "out" in kinds and site.output != null and site.output.count(good) > 0:
 			places.append("out:%d" % site.id)
@@ -227,6 +256,16 @@ static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 		if site.input != null and find_input(people, r, site.id, false):
 			return true
 	for site: RefCounted in state.sites.values():
+		if not state.is_shop(site):
+			continue
+		var shelf := "store:%d" % site.id
+		for good: String in state.catalog.buildings[site.building].sells:
+			if room(people, shelf, good) <= 0:
+				continue
+			var from := _source(people, r, good, ["item", "store", "out"])
+			if from != "" and _start(people, r, from, shelf, good):
+				return true
+	for site: RefCounted in state.sites.values():
 		if site.output == null:
 			continue
 		var from := "out:%d" % site.id
@@ -247,7 +286,29 @@ static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 			best = "item:%d" % id
 			target = to
 			gap = distance
-	return best != "" and _start(people, r, best, target, state.items[_number(best)].good)
+	if best != "" and _start(people, r, best, target, state.items[_number(best)].good):
+		return true
+	return _find_wagon_work(people, r)
+
+
+## den wagen beladen, mit dem was markiert ist, oder den rest ausladen.
+static func _find_wagon_work(people: RefCounted, r: RefCounted) -> bool:
+	var state: RefCounted = people.state
+	for good: String in state.wagon_load:
+		if room(people, "wagon:0", good) <= 0:
+			continue
+		var from := _source(people, r, good, ["item", "store", "out"])
+		if from != "" and _start(people, r, from, "wagon:0", good):
+			return true
+	if not state.wagon_unload:
+		return false
+	for good: String in state.wagon_storage.counts:
+		if state.wagon_load.has(good):
+			continue
+		var to := _store_for(people, r, good)
+		if to != "" and _start(people, r, "wagon:0", to, good):
+			return true
+	return false
 
 
 ## eine spielminute an der laufenden beförderung. falsch, wenn es keine (mehr) gibt.
@@ -269,15 +330,20 @@ static func step(people: RefCounted, r: RefCounted) -> bool:
 		if not _exists(state, haul.to) or available(people, haul.from, haul.good, r) <= 0:
 			r.haul = {}
 			return false
-		if people._walk_to(r, position(people, haul.from), 1.2):
+		if people._walk_to(r, position(people, haul.from), _reach(haul.from)):
 			_take(people, r)
 		return true
 	if not _exists(state, haul.to):
 		people._drop_load(r)
 		return true
-	if people._walk_to(r, position(people, haul.to), 1.2):
+	if people._walk_to(r, position(people, haul.to), _reach(haul.to)):
 		_deliver(people, r)
 	return true
+
+
+## der wagen ist gross, man lädt von der seite
+static func _reach(place: String) -> float:
+	return 2.5 if _kind(place) == "wagon" else 1.2
 
 
 static func _take(people: RefCounted, r: RefCounted) -> void:
@@ -294,6 +360,9 @@ static func _take(people: RefCounted, r: RefCounted) -> void:
 		"out":
 			amount = state.sites[id].output.remove(good, amount)
 			state.changed.emit("station", id)
+		"wagon":
+			amount = state.wagon_storage.remove(good, amount)
+			state.changed.emit("wagon", 0)
 	if amount <= 0:
 		r.haul = {}
 		return
@@ -317,6 +386,9 @@ static func _deliver(people: RefCounted, r: RefCounted) -> void:
 		"store":
 			if state.accepts(id, r.carrying):
 				r.carried -= state.sites[id].storage.add(r.carrying, r.carried)
+		"wagon":
+			r.carried -= state.wagon_storage.add(r.carrying, r.carried)
+			state.changed.emit("wagon", 0)
 	# was nicht hineinpasst, bleibt davor liegen
 	if r.carried > 0:
 		state.drop(r.carrying, r.carried, r.position.x, r.position.y)

@@ -61,6 +61,7 @@ func _run() -> void:
 
 	await _walkthrough()
 	await _village()
+	await _trade()
 
 	# ohne fenster fängt ein klick die maus wieder ein
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -244,6 +245,33 @@ func _village() -> void:
 	_check(_cursor_free(), "im gespräch bleibt der zeiger sichtbar")
 	await _click_back()
 	_check(not _main.panels.is_open, "gespräch schließen")
+
+
+## am wagen nach bozeman: fenster öffnen, etwas verkaufen, losfahren, alles mit der maus.
+func _trade() -> void:
+	var wagon: Vector3 = _main.wagon.position
+	await _stand(wagon + Vector3(0.0, 0.0, 2.6), wagon + Vector3(0.0, 1.0, 0.0))
+	await _tap(KEY_E)
+	await _click_button("bozeman")
+	await _frames(3)
+	_check(_main.panels.is_open and _main.panels._buttons.has("deal"), "handelsfenster per klick")
+	await _click_button("deal")
+	_check(_main.panels.is_open, "ohne auswahl wird nicht gefahren")
+	var first := ""
+	for good: String in _main.state.wagon_storage.counts:
+		if _main.panels._buttons.has("sell+:" + good):
+			first = good
+			break
+	_check(first != "", "etwas zu verkaufen")
+	if first == "":
+		return
+	var money: float = _main.state.money
+	var before: float = _main.clock.total_minutes
+	await _click_button("sell+:" + first)
+	await _click_button("deal")
+	await _frames(5)
+	_check(not _main.panels.is_open and _main.clock.total_minutes - before >= 2880.0, "zwei tage unterwegs")
+	_check(_main.state.money > money, "mehr geld in der kasse")
 
 
 func _click_menu(key: String) -> void:

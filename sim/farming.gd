@@ -49,6 +49,7 @@ static func work(state: RefCounted, site_id: int, minutes: float, wear: bool) ->
 			site.field.stage = "gepfluegt"
 		"saeen":
 			site.input.remove("saatgut", 1)
+			state.note_use("saatgut", 1)
 			site.field.stage = "gesaet"
 			site.field.care = false
 		"pflegen":

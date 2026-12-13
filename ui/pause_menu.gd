@@ -9,6 +9,7 @@ signal load_requested(slot: String)
 signal test_requested(kind: String)
 
 const Settings = preload("res://core/settings.gd")
+const Economy = preload("res://sim/economy.gd")
 const Bindings = preload("res://core/input_bindings.gd")
 const SaveGame = preload("res://sim/save_game.gd")
 const GameClock = preload("res://sim/game_clock.gd")
@@ -239,7 +240,7 @@ func _build_main() -> void:
 ## hilfen zum ausprobieren, solange das spiel entsteht.
 func _build_testaid() -> void:
 	var box := _new_page("testaid", "MENU_TESTAID")
-	for kind: String in ["material", "season", "residents", "load", "clear"]:
+	for kind: String in ["material", "season", "merchant", "residents", "load", "clear"]:
 		test_buttons[kind] = _button(box, "TEST_" + kind, func() -> void:
 			test_requested.emit(kind)
 			close())
@@ -334,7 +335,7 @@ func _describe(info: Dictionary) -> String:
 	var calendar := GameClock.load_default()
 	var clock := GameClock.new(calendar.data)
 	clock.total_minutes = info.clock
-	return tr("SLOT_INFO").format({"season": tr("SEASON_" + clock.season_id()), "day": clock.day_of_season(), "year": clock.year(), "time": "%02d:%02d" % [clock.hour(), clock.minute()], "money": info.money})
+	return tr("SLOT_INFO").format({"season": tr("SEASON_" + clock.season_id()), "day": clock.day_of_season(), "year": clock.year(), "time": "%02d:%02d" % [clock.hour(), clock.minute()], "money": Economy.text(info.money)})
 
 
 func _add_control(grid: GridContainer, name: String, text: String, control: Control) -> void:

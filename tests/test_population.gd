@@ -88,7 +88,7 @@ func test_without_money_the_wage_stays_unpaid() -> void:
 	people.state.money = 0
 	people.hire(r.id, "faellen")
 	_run(people, 12 * 60)
-	eq([people.state.money, r.opinion], [0, -15], "geld und meinung")
+	eq([people.state.money, r.opinion], [0.0, -15], "geld und meinung")
 
 
 func test_nobody_is_hired_after_work_or_on_sunday() -> void:

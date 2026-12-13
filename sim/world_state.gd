@@ -10,6 +10,7 @@ const Site = preload("res://sim/site.gd")
 const Placement = preload("res://sim/placement.gd")
 const Needs = preload("res://sim/needs.gd")
 const Farming = preload("res://sim/farming.gd")
+const Economy = preload("res://sim/economy.gd")
 
 const STONES_PER_ROCK := 10
 const REGROW_DAYS := 30
@@ -22,7 +23,20 @@ var wagon_storage: Storage
 var needs := Needs.new()
 var wagon_position := Vector2.ZERO
 var wagon_yaw := 0.0
-var money := 120
+var money := 120.0
+## talpreise, verbrauch der letzten tage, was heute und gestern herein- und hinausging
+var prices := {}
+var used := {}
+var ledger := {"today": {}, "yesterday": {}}
+## aussenmarkt: ware -> was du zuletzt verkauft hast
+var market := {}
+## was träger in den wagen laden, und ob sie den rest ausladen dürfen
+var wagon_load := {}
+var wagon_unload := false
+## auf dem weg nach bozeman, träger kommen nicht heran
+var wagon_away := false
+## {"day", "stock"}, solange ein händler da ist
+var merchant := {}
 var tools := {}
 var day := 0
 ## feste lage von bäumen und felsen, kommt von der karte und wird nicht gespeichert
@@ -261,6 +275,7 @@ func build(site_id: int, part: int, minutes: float) -> bool:
 	if not _advance("part:%d:%d" % [site_id, part], minutes, catalog.minutes_per_part(site.building)):
 		return false
 	inventory.remove(good, 1)
+	note_use(good, 1)
 	_wear("hammer")
 	_set_part(site, part)
 	changed.emit("inventory", 0)
@@ -282,6 +297,7 @@ func build_from_pile(site_id: int, part: int, minutes: float) -> bool:
 	site.pile[good] -= 1
 	if site.pile[good] == 0:
 		site.pile.erase(good)
+	note_use(good, 1)
 	_set_part(site, part)
 	return true
 
@@ -524,6 +540,7 @@ func produce(site_id: int, minutes: float) -> bool:
 	var needed := station_inputs(site_id)
 	for good: String in needed:
 		site.input.remove(good, int(needed[good]))
+		note_use(good, int(needed[good]))
 	var made: Dictionary = catalog.jobs[active.job].outputs
 	for good: String in made:
 		site.output.add(good, int(made[good]))
@@ -609,13 +626,28 @@ func has_meal() -> bool:
 ## eine mahlzeit aus lagern und betrieben, nie vom wagen. gegessen wird,
 ## was zuerst verdirbt.
 func take_meal() -> String:
+	return _take_food(sites.values(), INF).good
+
+
+## eine mahlzeit im laden, wenn das geld dafür reicht: {"good", "price"}.
+func buy_meal(budget: float) -> Dictionary:
+	return _take_food(sites.values().filter(is_shop), budget)
+
+
+func is_shop(site: Site) -> bool:
+	return site.complete() and catalog.buildings[site.building].get("shop", false)
+
+
+func _take_food(places: Array, budget: float) -> Dictionary:
 	var best_good := ""
 	var best_key := ""
 	var best_site: Site = null
 	var best_store: Storage = null
 	var best_left := INF
 	for good: String in ["brot", "gemuese", "verpflegung"]:
-		for site: Site in sites.values():
+		if budget < Economy.cents(price(good)):
+			continue
+		for site: Site in places:
 			for entry: Array in [["store", site.storage], ["out", site.output]]:
 				var stored: Storage = entry[1]
 				if stored == null or stored.count(good) == 0:
@@ -630,14 +662,16 @@ func take_meal() -> String:
 					best_store = stored
 					best_left = left
 	if best_good == "":
-		return ""
+		return {"good": "", "price": 0.0}
+	var paid := Economy.cents(price(best_good))
 	best_store.remove(best_good, 1)
+	note_use(best_good, 1)
 	if rot.has(best_key):
 		_take_oldest(rot[best_key], 1)
 		if rot[best_key].is_empty():
 			rot.erase(best_key)
 	changed.emit("station", best_site.id)
-	return best_good
+	return {"good": best_good, "price": paid}
 
 
 ## ein neues werkzeug ersetzt das schlechteste. gibt dessen namen zurück oder "".
@@ -660,7 +694,10 @@ func set_in_use(site_id: int, in_use: bool) -> void:
 
 
 func accepts(site_id: int, good: String) -> bool:
-	return sites.has(site_id) and sites[site_id].storage != null and not sites[site_id].refused.has(good)
+	if not sites.has(site_id) or sites[site_id].storage == null or sites[site_id].refused.has(good):
+		return false
+	var sells: Array = catalog.buildings[sites[site_id].building].get("sells", [])
+	return sells.is_empty() or good in sells
 
 
 func set_accept(site_id: int, good: String, accept: bool) -> void:
@@ -668,6 +705,57 @@ func set_accept(site_id: int, good: String, accept: bool) -> void:
 		sites[site_id].refused.erase(good)
 	else:
 		sites[site_id].refused[good] = true
+
+
+# --- geld und handel ---
+
+func pay(kind: String, amount: float) -> void:
+	money = Economy.cents(money + amount)
+	ledger.today[kind] = Economy.cents(ledger.today.get(kind, 0.0) + amount)
+
+
+func price(good: String) -> float:
+	return prices.get(good, Economy.base(self, good))
+
+
+func note_use(good: String, amount: int) -> void:
+	var days: Array = used.get(good, [0.0])
+	days[days.size() - 1] += amount
+	used[good] = days
+
+
+func sell_price(good: String) -> float:
+	return Economy.sell_price(self, good)
+
+
+func buy_price(good: String) -> float:
+	return Economy.buy_price(self, good)
+
+
+## verkauft aus dem wagen und kauft hinein. gibt "" oder den textschlüssel des problems zurück.
+func trade(sell: Dictionary, buy: Dictionary, from_merchant: bool = false) -> String:
+	return Economy.trade(self, sell, buy, from_merchant)
+
+
+func set_wagon_load(good: String, on: bool) -> void:
+	if on:
+		wagon_load[good] = true
+	else:
+		wagon_load.erase(good)
+
+
+## elf leute, ein brunnen und drei blockhütten (design 11).
+func is_settlement() -> bool:
+	var finished := {}
+	for site: Site in sites.values():
+		if site.complete():
+			finished[site.building] = finished.get(site.building, 0) + 1
+	var people: int = eaters_count.call() if eaters_count.is_valid() else 0
+	return people >= 11 and finished.get("brunnen", 0) >= 1 and finished.get("blockhuette", 0) >= 3
+
+
+func merchant_here(hour: float) -> bool:
+	return merchant.get("day", -1) == day and hour >= Economy.MERCHANT_OPENS and hour < Economy.MERCHANT_CLOSES
 
 
 ## wo wie viel von jeder ware ist: {ware: {ort: anzahl}}.
@@ -700,9 +788,12 @@ func new_day(day_index: int) -> void:
 	while day < day_index:
 		var before := season()
 		day += 1
+		Economy.new_day(self)
 		_spoil()
 		if season() != before:
 			Farming.on_season(self)
+		var coming := day % Economy.MERCHANT_DAYS == 0 and is_settlement()
+		merchant = {"day": day, "stock": Economy.MERCHANT_STOCK.duplicate()} if coming else {}
 	day = day_index
 	for tree_id: int in felled.keys():
 		if day - felled[tree_id] < REGROW_DAYS or _covered(trees[tree_id]):
@@ -808,11 +899,14 @@ func to_dict() -> Dictionary:
 		"needs": needs.to_dict(), "felled": _string_keys(felled), "rock_taken": _string_keys(rock_taken),
 		"items": _string_keys(items.duplicate(true)), "sites": site_list, "progress": progress.duplicate(),
 		"targets": targets.duplicate(), "rot": rot.duplicate(true), "supplies": 1,
+		"prices": prices.duplicate(), "used": used.duplicate(true), "ledger": ledger.duplicate(true),
+		"market": market.duplicate(), "wagon_load": wagon_load.keys(), "wagon_unload": wagon_unload,
+		"merchant": merchant.duplicate(true),
 	}
 
 
 func from_dict(data: Dictionary) -> void:
-	money = int(data.money)
+	money = float(data.money)
 	day = int(data.day)
 	next_id = int(data.next_id)
 	for tool: String in data.tools:
@@ -865,10 +959,39 @@ func from_dict(data: Dictionary) -> void:
 		# aus einer früheren fassung stehen hier nur bruchteile
 		if data.rot[key] is Array:
 			rot[key] = data.rot[key].map(func(batch: Array) -> Array: return [int(batch[0]), float(batch[1])])
+	_load_economy(data)
 	# ältere spielstände bekommen eisen und kohle nachgeliefert
 	if not data.has("supplies"):
 		for good: String in ["roheisen", "kohle"]:
 			wagon_storage.add(good, catalog.start_wagon.get(good, 0))
+
+
+func _load_economy(data: Dictionary) -> void:
+	prices = {}
+	for good: String in data.get("prices", {}):
+		prices[good] = float(data.prices[good])
+	used = {}
+	for good: String in data.get("used", {}):
+		used[good] = data.used[good].map(func(amount: Variant) -> float: return float(amount))
+	ledger = {"today": {}, "yesterday": {}}
+	for key: String in ledger:
+		var entry: Dictionary = data.get("ledger", {}).get(key, {})
+		for kind: String in entry:
+			ledger[key][kind] = float(entry[kind])
+	market = {}
+	for good: String in data.get("market", {}):
+		market[good] = float(data.market[good])
+	wagon_load = {}
+	for good: String in data.get("wagon_load", []):
+		wagon_load[good] = true
+	wagon_unload = data.get("wagon_unload", false)
+	merchant = {}
+	var saved: Dictionary = data.get("merchant", {})
+	if not saved.is_empty():
+		var goods := {}
+		for good: String in saved.stock:
+			goods[good] = int(saved.stock[good])
+		merchant = {"day": int(saved.day), "stock": goods}
 
 
 func _string_keys(source: Dictionary) -> Dictionary:

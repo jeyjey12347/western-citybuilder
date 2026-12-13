@@ -6,7 +6,7 @@ ein einzelspieler-citybuilder in ego-perspektive: um 1865 mit dem planwagen in e
 - [roadmap.md](roadmap.md): die schritte je phase
 - [fortschritt.md](fortschritt.md): stand und wie es weitergeht
 
-**stand:** phase 4 ganz gebaut: sägemühle, lager und träger, dazu felder, mühle, bäckerei, steinbruch, schmiede, schreinerei, daueraufträge und vorratsziele. die zweite hälfte wartet auf deinen test. figuren, wagen und gebäude sind noch platzhalter. ton gibt es noch nicht.
+**stand:** phase 5, erste hälfte gebaut: geld mit cent, löhne und erspartes, miete, general store mit preisen, handel in bozeman und mit dem fahrenden händler, träger am planwagen. wartet auf deinen test. figuren, wagen und gebäude sind noch platzhalter. ton gibt es noch nicht.
 
 ## starten auf cachyos
 
@@ -48,6 +48,25 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
+## test von phase 5, erste hälfte
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.
+
+1. **kasse:** `i` → "Übersicht". oben stehen kasse, was heute und gestern herein- und hinausging, und je ware der preis im tal und was bozeman zahlt.
+2. **nach bozeman:** am planwagen `e` → "Nach Bozeman fahren". verkaufen kannst du nur, was im wagen liegt. menge mit + und − wählen, dann "Losfahren (2 Tage)". unterwegs arbeiten deine leute weiter (und wollen ihren lohn).
+3. **träger laden:** im fenster des planwagens stellst du je ware "Wird geladen" ein. dann bringt jemand mit "Waren tragen" sie aus dem lager in den wagen. mit "ausladen: ja" räumen träger gekauftes ins lager.
+4. **general store:** `b` → "General Store" (8 stein, 8 stämme, 32 bretter, 3 nagelpakete). ein träger legt essen für einen tag hinein. wer geld hat, kauft dort und zahlt an dich.
+5. **händler:** er kommt von selbst erst ab der siedlung (11 leute, 1 brunnen, 3 blockhütten). zum testen: `esc` → "testhilfe" → "Händler rufen". er steht von 8 bis 18 uhr mit einem wagen neben deinem, `e` zum handeln.
+6. **erspartes:** jemanden ansprechen, oben im fenster.
+
+bitte sag mir: findest du dich in den handelsfenstern zurecht? fühlen sich die preise richtig an? macht der handel gewinn oder verlust, wo du es erwartest?
+
+gut zu wissen:
+- **das geld wird knapp.** im probelauf reichen 120 $ bei 5 leuten mit dauerauftrag etwa 30 spieltage, wenn du nichts verkaufst. ohne geld fangen daueraufträge nicht an.
+- bisher fliesst nur essen und miete zu dir zurück, den rest sparen die leute. die balance kommt in 5.5.
+- bretter bringen wenig (etwa 6 cent). mehl, gemüse, werkzeug und möbel bringen deutlich mehr.
+- wer viel auf einmal verkauft, drückt den preis; er erholt sich in ein paar tagen.
+
 ## test von phase 4, zweite hälfte
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.
@@ -68,7 +87,7 @@ gut zu wissen:
 - eine person braucht am tag 1 nahrungseinheit: brot hat 2, gemüse 8, verpflegung 1.
 - brot hält 3 tage, gemüse 8, mehl 1 jahr, getreide 3 jahre. draußen und im wagen halb so lang.
 - zwei getreidefelder und ein gemüsefeld machen 5 leute nach der ersten ernte fast das ganze jahr satt. bis zur ersten ernte reicht der proviant nicht.
-- möbel kann man bauen, aber noch zu nichts gebrauchen. roheisen und kohle gibt es nur einmal, bis der handel da ist.
+- möbel kann man bauen und verkaufen.
 
 ## test von phase 4, erste hälfte
 

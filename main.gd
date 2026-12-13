@@ -16,6 +16,7 @@ const Catalog = preload("res://sim/catalog.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const StateView = preload("res://world/state_view.gd")
 const Wagon = preload("res://world/wagon.gd")
+const Economy = preload("res://sim/economy.gd")
 const Interaction = preload("res://player/interaction.gd")
 const Panels = preload("res://ui/panels.gd")
 const Terrain = preload("res://world/terrain.gd")
@@ -37,6 +38,9 @@ const WAGON_SPEED := 1.0
 const WAGON_TURN := 0.55
 
 const FAST_TIME_FACTOR := 30.0
+## hin und zurück nach bozeman
+const TRIP_MINUTES := 2 * 1440
+const MERCHANT_SPOTS: Array[Vector2] = [Vector2(-1.0, 7.0), Vector2(8.0, 1.0), Vector2(-9.0, 0.0), Vector2(0.0, -8.0), Vector2(9.0, 9.0), Vector2(-10.0, 9.0), Vector2(0.0, 14.0)]
 
 var settings_path := Settings.PATH
 var save_folder := "user://saves"
@@ -44,6 +48,8 @@ var catalog: Catalog
 var state: WorldState
 var state_view: StateView
 var wagon: Wagon
+## der wagen des händlers, solange er da ist
+var merchant_wagon: Wagon
 var interaction: Interaction
 var panels: Panels
 var driving := false
@@ -124,6 +130,7 @@ func _ready() -> void:
 	menu.test_requested.connect(run_test_aid)
 	panels.build_chosen.connect(interaction.begin_placement)
 	panels.drive_requested.connect(start_driving)
+	panels.trade_requested.connect(trade)
 	menu.save_folder = save_folder
 	menu.save_requested.connect(func(slot: String) -> void:
 		var problem := save_to_slot(slot)
@@ -194,7 +201,7 @@ func _build_village() -> void:
 	world.add_child(crowd)
 	population.arrived.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_ARRIVED").format({"name": r.full_name()}), 5.0))
 	population.left.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_LEFT").format({"name": r.full_name()}), 5.0))
-	population.paid.connect(func(r: RefCounted, amount: int) -> void: hud.message(tr("MSG_PAID").format({"name": r.first, "money": amount})))
+	population.paid.connect(func(r: RefCounted, amount: float) -> void: hud.message(tr("MSG_PAID").format({"name": r.first, "money": Economy.text(amount)})))
 	population.unpaid.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_UNPAID").format({"name": r.first}), 5.0))
 
 
@@ -283,7 +290,70 @@ func run_test_aid(kind: String) -> void:
 			_drop_test_material()
 		"season":
 			_skip_season()
+		"merchant":
+			_call_merchant()
 	crowd.clear()
+
+
+## zum prüfen: heute kommt ein händler, notfalls erst morgen um 9 uhr.
+func _call_merchant() -> void:
+	var hour := clock.hour_float()
+	if hour < Economy.MERCHANT_OPENS or hour >= Economy.MERCHANT_CLOSES:
+		var day := clock.day_index() + (1 if hour >= Economy.MERCHANT_CLOSES else 0)
+		clock.total_minutes = day * 1440.0 + 9.0 * 60.0
+		_last_minutes = clock.total_minutes
+		state.new_day(clock.day_index())
+		population.skip_to(clock.total_minutes)
+	state.merchant = {"day": state.day, "stock": Economy.MERCHANT_STOCK.duplicate()}
+
+
+## stellt den wagen des händlers hin oder räumt ihn weg.
+func _show_merchant() -> void:
+	var here := state.merchant_here(clock.hour_float())
+	if here and merchant_wagon == null:
+		var at := _merchant_spot()
+		merchant_wagon = Wagon.new()
+		merchant_wagon.set_meta("target", {"kind": "merchant"})
+		world.add_child(merchant_wagon)
+		merchant_wagon.position = Vector3(at.x, map.terrain.height_at(at.x, at.y), at.y)
+		merchant_wagon.reset_physics_interpolation()
+		hud.message(tr("MSG_MERCHANT"), 5.0)
+	elif not here and merchant_wagon != null:
+		merchant_wagon.queue_free()
+		merchant_wagon = null
+
+
+## ein freier platz neben dem planwagen, nicht mitten in einem haus.
+func _merchant_spot() -> Vector2:
+	for offset: Vector2 in MERCHANT_SPOTS:
+		var at := state.wagon_position + offset
+		if state.placement_problem("blockhuette", at.x, at.y, 0.0) == "":
+			return at
+	return state.wagon_position + MERCHANT_SPOTS[0]
+
+
+## nach dem handel: beim händler sofort, nach bozeman vergehen zwei tage.
+func trade(sell: Dictionary, buy: Dictionary, from_merchant: bool) -> void:
+	if state.trade(sell, buy, from_merchant) != "":
+		return
+	if from_merchant:
+		hud.message(tr("MSG_TRADED").format({"money": Economy.text(state.money)}), 5.0)
+		return
+	# unterwegs läuft alles weiter; niemand schaut zu, also gehen die leute gerade
+	state.wagon_away = true
+	population.observer = Vector2.INF
+	for minute in TRIP_MINUTES:
+		clock.total_minutes += 1.0
+		if clock.day_index() != state.day:
+			state.new_day(clock.day_index())
+		population.advance(maxf(clock.total_minutes - population.total_minutes, 0.0))
+	state.wagon_away = false
+	_last_minutes = clock.total_minutes
+	for key: String in state.needs.values:
+		state.needs.values[key] = maxf(state.needs.values[key], 80.0)
+	sky.update(clock.hour_float(), clock.season())
+	save_to_slot(SaveGame.next_auto_slot(save_folder))
+	hud.message(tr("MSG_TRIP").format({"money": Economy.text(state.money)}), 7.0)
 
 
 ## material für die betriebe, ein paar schritte vor der figur.
@@ -423,10 +493,12 @@ func _on_special(what: Dictionary) -> void:
 			panels.open_talk(what.id)
 		"wagon":
 			panels.open_storage(state.wagon_storage, "PANEL_WAGON", true)
+		"merchant":
+			panels.open_trade(true)
 		"building":
 			var building: Dictionary = catalog.buildings[state.sites[what.site].building]
 			if state.storage_of(what.site) != null:
-				panels.open_storage(state.storage_of(what.site), "PANEL_SHED", false, what.site)
+				panels.open_storage(state.storage_of(what.site), "BUILDING_laden" if building.get("shop", false) else "PANEL_SHED", false, what.site)
 			elif not state.sites[what.site].field.is_empty():
 				panels.open_field(what.site)
 			elif not state.station(what.site).is_empty():
@@ -482,6 +554,7 @@ func _process(delta: float) -> void:
 	if clock.day_index() != state.day:
 		state.new_day(clock.day_index())
 		save_to_slot(SaveGame.next_auto_slot(save_folder))
+	_show_merchant()
 	interaction.minutes_per_second = 24.0 / settings.day_length * (FAST_TIME_FACTOR if fast else 1.0)
 	hud.show_carry(_carry_text())
 	sky.update(clock.hour_float(), clock.season())
@@ -562,7 +635,7 @@ func collapse() -> void:
 	stop_driving()
 	top_view.close()
 	interaction.cancel_placement()
-	state.money -= state.money / 10
+	state.money = Economy.cents(state.money * 0.9)
 	state.inventory.counts.clear()
 	clock.total_minutes = (clock.day_index() + 1) * 1440.0 + WAKE_HOUR * 60.0
 	_last_minutes = clock.total_minutes

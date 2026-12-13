@@ -339,3 +339,82 @@ func test_the_overview_warns_when_there_is_nothing_to_eat() -> void:
 
 func _texts(node: Node) -> Array:
 	return node.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+
+
+func test_the_wagon_window_starts_a_trip_to_bozeman() -> void:
+	var main := await _setup()
+	main.state.wagon_storage.counts.clear()
+	main.state.wagon_storage.add("brett", 30)
+	main.panels.open_storage(main.state.wagon_storage, "PANEL_WAGON", true)
+	main.panels.press("load:brett")
+	await _frames(2)
+	ok(main.state.wagon_load.has("brett"), "träger sollen bretter laden")
+	main.panels.press("unload")
+	await _frames(2)
+	ok(main.state.wagon_unload, "ausladen erlaubt")
+	eq(_untranslated(main.panels), [], "fehlende texte am wagen")
+	main.panels.press("bozeman")
+	await _frames(2)
+	for i in 3:
+		main.panels.press("sell+:brett")
+		await _frames(2)
+	main.panels.press("buy+:nagelpaket")
+	await _frames(2)
+	eq(_untranslated(main.panels), [], "fehlende texte im handel")
+	var before: float = main.clock.total_minutes
+	main.panels.press("deal")
+	await _frames(3)
+	near(main.clock.total_minutes - before, 2880.0, 5.0, "zwei tage unterwegs")
+	eq(main.state.day, main.clock.day_index(), "tage mitgerechnet")
+	eq(main.state.wagon_storage.count("brett"), 0, "verkauft")
+	eq(main.state.wagon_storage.count("nagelpaket"), 10, "gekauft")
+	ok(not main.panels.is_open and not main.state.wagon_away, "zurück")
+	_done(main)
+
+
+func test_the_overview_shows_cash_and_prices() -> void:
+	var main := await _setup()
+	_finished(main, "vorratsschuppen", Vector2(12.0, -10.0))
+	main.state.pay("laden", 1.5)
+	main.panels.open_overview()
+	var texts := " ".join(_texts(main.panels))
+	ok("121,50" in texts, "kasse")
+	ok("Preis im Tal" in texts, "preise")
+	eq(_untranslated(main.panels), [], "fehlende texte in der übersicht")
+	main.panels.close()
+	_done(main)
+
+
+func test_the_shop_window_lists_food_only() -> void:
+	var main := await _setup()
+	var shop := _finished(main, "laden", Vector2(-14.0, -10.0))
+	main.panels.open_storage(main.state.storage_of(shop), "BUILDING_laden", false, shop)
+	eq(_untranslated(main.panels), [], "fehlende texte im laden")
+	ok(main.panels._buttons.has("accept:brot"), "brot")
+	ok(not main.panels._buttons.has("accept:brett"), "keine bretter")
+	main.panels.close()
+	_done(main)
+
+
+func test_a_called_merchant_stands_in_the_valley() -> void:
+	var main := await _setup()
+	main.run_test_aid("merchant")
+	await _frames(5)
+	ok(main.merchant_wagon != null, "sein wagen steht da")
+	ok(main.interaction._hint({"kind": "merchant"}) != "", "hinweis")
+	main.interaction.act_interact({"kind": "merchant"})
+	ok(main.panels.is_open, "handelsfenster")
+	var nails: int = main.state.wagon_storage.count("nagelpaket")
+	main.panels.press("buy+:nagelpaket")
+	await _frames(2)
+	eq(_untranslated(main.panels), [], "fehlende texte beim händler")
+	var before: float = main.clock.total_minutes
+	main.panels.press("deal")
+	await _frames(3)
+	eq(main.state.wagon_storage.count("nagelpaket"), nails + 10, "gekauft")
+	ok(main.clock.total_minutes - before < 5.0, "ohne reisezeit")
+	main.panels.close()
+	main.state.merchant = {}
+	await _frames(5)
+	ok(main.merchant_wagon == null, "wieder weg")
+	_done(main)

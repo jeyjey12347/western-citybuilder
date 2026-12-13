@@ -50,7 +50,7 @@ static func describe(folder: String, slot: String) -> Dictionary:
 	var result := read(folder, slot)
 	if result.error != "":
 		return {}
-	return {"clock": float(result.data.clock), "money": int(result.data.state.money)}
+	return {"clock": float(result.data.clock), "money": float(result.data.state.money)}
 
 
 ## die nächste automatische datei: erst leere, sonst die älteste.

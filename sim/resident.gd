@@ -1,7 +1,7 @@
 extends RefCounted
 ## eine person. nur daten; das verhalten steht in population.gd.
 
-const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock", "haul", "cart", "standing", "hired_day", "food_ne", "fed_day", "variety", "last_food"]
+const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock", "haul", "cart", "standing", "hired_day", "food_ne", "fed_day", "variety", "last_food", "money"]
 
 var id := 0
 var first := ""
@@ -25,6 +25,8 @@ var standing := ""
 var hired_day := -10
 ## vorrat im bauch in nahrungseinheiten, letzter satter tag, abwechslung
 var food_ne := 0.0
+## erspartes aus dem lohn
+var money := 0.0
 var fed_day := -10
 var variety := false
 var last_food := ""

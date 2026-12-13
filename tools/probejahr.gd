@@ -1,5 +1,6 @@
 extends SceneTree
-## rechnet ein jahr ohne grafikausgabe durch: reicht das essen über den winter?
+## rechnet ein jahr ohne grafikausgabe durch: reicht das essen über den winter,
+## und wie lange reicht das startgeld?
 ## aufruf: godot --headless --path . -s res://tools/probejahr.gd
 
 const ORDERS := ["feld", "feld", "mahlen", "backen", "tragen"]
@@ -49,7 +50,8 @@ func _run() -> void:
 	var shed := _place("vorratsschuppen")
 	var fields: Array = [_place("feld"), _place("feld"), _place("feld")]
 	_place("steinbruch")
-	for id: int in [mill, bakery, shed]:
+	var shop := _place("laden")
+	for id: int in [mill, bakery, shed, shop]:
 		if id < 0:
 			quit(1)
 			return
@@ -57,7 +59,9 @@ func _run() -> void:
 	# was die spielfigur am ersten tag vom wagen in den schuppen trägt
 	state.sites[shed].storage.add("saatgut", 4)
 	state.sites[shed].storage.add("verpflegung", 40)
-	state.money = 1000
+	# mit dem echten startgeld; "-- reich" rechnet ohne geldsorgen
+	if "reich" in OS.get_cmdline_user_args():
+		state.money = 1000.0
 	var workers: Array = []
 	for order: String in ORDERS:
 		var r: RefCounted = people.add_resident(state.wagon_position)
@@ -80,4 +84,8 @@ func _run() -> void:
 				day + 1, state.stock("getreide"), state.stock("mehl"), state.stock("brot"), state.stock("gemuese"),
 				state.stock("verpflegung"), fed.size(), workers.size(), people.count(),
 				", ".join(fields.map(func(id: int) -> String: return state.sites[id].field.stage))])
+			var savings := 0.0
+			for r: RefCounted in workers:
+				savings += r.money
+			print("        kasse %.2f, erspartes %.2f, gestern %s, preis brot %.2f" % [state.money, savings, state.ledger.yesterday, state.price("brot")])
 	quit()

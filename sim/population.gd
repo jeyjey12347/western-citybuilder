@@ -4,20 +4,21 @@ extends RefCounted
 
 signal arrived(resident: RefCounted)
 signal left(resident: RefCounted)
-signal paid(resident: RefCounted, amount: int)
+signal paid(resident: RefCounted, amount: float)
 signal unpaid(resident: RefCounted)
 
 const Resident = preload("res://sim/resident.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const Placement = preload("res://sim/placement.gd")
 const Hauling = preload("res://sim/hauling.gd")
+const Economy = preload("res://sim/economy.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
 const PATH := "res://data/people.json"
 const SCHEMA := {"origins": TYPE_ARRAY, "traits": TYPE_ARRAY, "pasts": TYPE_ARRAY, "hopes": TYPE_ARRAY}
 const WALK := 1.4
 const HEAVY_WALK := 0.7
-const WAGE := 1
+const WAGE := 1.0
 const WORK_END := 18.0
 const ARRIVAL_HOUR := 8.0
 const LEAVE_BELOW := 30.0
@@ -386,7 +387,8 @@ func _pay(r: Resident) -> void:
 	_release(r)
 	_drop_load(r)
 	if state.money >= WAGE:
-		state.money -= WAGE
+		r.money = Economy.cents(r.money + WAGE)
+		state.pay("lohn", -WAGE)
 		# pünktlicher lohn hebt die meinung einmal je woche
 		var week := int(r.clock / 1440.0) / 7 + 1
 		if r.paid_week != week:
@@ -658,10 +660,29 @@ func judge(r: Resident, value: float) -> void:
 		left.emit(r)
 
 
+## miete für das bett in einem deiner häuser, wenn das geld reicht.
+func _rent(r: Resident) -> void:
+	if not state.sites.has(r.home):
+		return
+	var rent: float = state.catalog.buildings[state.sites[r.home].building].get("rent", 0.0)
+	if rent > 0.0 and r.money >= rent:
+		r.money = Economy.cents(r.money - rent)
+		state.pay("miete", rent)
+
+
 ## eine nahrungseinheit je tag; was eine portion mehr hat, reicht für die nächsten tage.
 func _eat(r: Resident, day: int) -> void:
 	if r.food_ne < 1.0:
-		var good: String = state.take_meal()
+		var good := ""
+		# wer geld hat, kauft im laden; sonst isst man von den vorräten
+		if r.money > 0.0:
+			var meal := state.buy_meal(r.money)
+			if meal.good != "":
+				good = meal.good
+				r.money = Economy.cents(r.money - meal.price)
+				state.pay("laden", meal.price)
+		if good == "":
+			good = state.take_meal()
 		if good != "":
 			r.food_ne += float(state.catalog.goods[good].ne)
 			r.variety = r.last_food != "" and r.last_food != good
@@ -687,6 +708,7 @@ func _new_day(day: int) -> void:
 	assign_homes()
 	for r: Resident in residents.values():
 		if not r.test:
+			_rent(r)
 			_eat(r, day)
 	var total := 0.0
 	var real := 0

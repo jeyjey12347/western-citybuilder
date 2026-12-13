@@ -4,14 +4,18 @@ extends CanvasLayer
 signal build_chosen(building_id: String)
 signal closed
 signal drive_requested
+signal trade_requested(sell: Dictionary, buy: Dictionary, from_merchant: bool)
 signal drop_requested(good: String, limit: int)
 signal eat_requested(good: String)
 
 const WorldState = preload("res://sim/world_state.gd")
 const Storage = preload("res://sim/storage.gd")
 const Talk = preload("res://sim/talk.gd")
+const Economy = preload("res://sim/economy.gd")
 const Farming = preload("res://sim/farming.gd")
 
+## um so viel ändert ein druck die menge beim handeln, sonst um 1
+const TRADE_STEPS := {"brett": 10, "stein": 5, "nagelpaket": 10, "verpflegung": 10, "brot": 8, "kohle": 2}
 ## schrittweite der vorratsziele; nur diese waren lassen sich herstellen
 const TARGET_STEPS := {"stamm": 2, "brett": 6, "stein": 4, "nagelpaket": 10, "mehl": 2, "brot": 8, "werkzeug": 1, "moebel": 1}
 
@@ -24,6 +28,10 @@ var people: RefCounted
 var temperature: Callable
 var _person := 0
 var _answer := ""
+## handel: was ausgewählt ist
+var _sell := {}
+var _buy := {}
+var _merchant := false
 var _root := Control.new()
 var _title := Label.new()
 var _list := VBoxContainer.new()
@@ -102,6 +110,14 @@ func open_field(site_id: int) -> void:
 	_open("field")
 
 
+func open_trade(from_merchant: bool) -> void:
+	_merchant = from_merchant
+	_sell = {}
+	_buy = {}
+	_answer = ""
+	_open("trade")
+
+
 func open_overview() -> void:
 	_open("goods")
 
@@ -168,6 +184,8 @@ func _refresh() -> void:
 			_fill_goods()
 		"field":
 			_fill_field()
+		"trade":
+			_fill_trade()
 
 
 func _line(text: String) -> HBoxContainer:
@@ -196,7 +214,7 @@ func _good_line(good: String, amount: int) -> HBoxContainer:
 func _fill_inventory() -> void:
 	_title.text = tr("PANEL_INVENTORY")
 	var inventory := _state.inventory
-	_line(tr("PANEL_WEIGHT").format({"kg": "%.1f" % inventory.weight(), "max": "%d" % inventory.capacity_kg, "money": _state.money}))
+	_line(tr("PANEL_WEIGHT").format({"kg": "%.1f" % inventory.weight(), "max": "%d" % inventory.capacity_kg, "money": Economy.text(_state.money)}))
 	for good: String in inventory.counts:
 		var row := _good_line(good, inventory.count(good))
 		if _state.catalog.goods[good].has("food"):
@@ -255,6 +273,7 @@ func _fill_talk() -> void:
 		close()
 		return
 	_title.text = r.full_name()
+	_line(tr("TALK_SAVINGS").format({"money": Economy.text(people.residents[_person].money)}))
 	var traits: Array[String] = []
 	for id: String in r.traits:
 		traits.append(people.trait_data(id).name)
@@ -268,7 +287,7 @@ func _fill_talk() -> void:
 	if r.order != "":
 		_text(tr("TALK_BUSY").format({"order": tr("ORDER_" + r.order)}))
 	else:
-		_text(tr("TALK_HIRE").format({"wage": people.WAGE}))
+		_text(tr("TALK_HIRE").format({"wage": Economy.text(people.WAGE)}))
 		var orders := HFlowContainer.new()
 		orders.custom_minimum_size.x = 860
 		orders.add_theme_constant_override("h_separation", 12)
@@ -321,11 +340,98 @@ func _row_of_buttons() -> HBoxContainer:
 ## welche waren die träger in dieses lager bringen.
 func _fill_accept() -> void:
 	_line(tr("PANEL_PORTERS"))
+	var sells: Array = _state.catalog.buildings[_state.sites[_site].building].get("sells", [])
 	for good: String in _state.catalog.goods:
+		if not sells.is_empty() and not good in sells:
+			continue
 		var row := _line("    " + tr("GOOD_" + good))
 		_button(row, "accept:" + good, "PANEL_ACCEPT_YES" if _state.accepts(_site, good) else "PANEL_ACCEPT_NO", func() -> void:
 			_state.set_accept(_site, good, not _state.accepts(_site, good))
 			_refresh.call_deferred())
+
+
+func _fill_shop() -> void:
+	_text(tr("PANEL_SHOP_NOTE"))
+	var list: Array[String] = []
+	for good: String in _state.catalog.buildings[_state.sites[_site].building].sells:
+		list.append("%s %s $" % [tr("GOOD_" + good), Economy.text(_state.price(good))])
+	_text(tr("PANEL_SHOP_PRICES").format({"list": " · ".join(list)}))
+	_line(tr("PANEL_SHOP_SALES").format({"today": Economy.text(_state.ledger.today.get("laden", 0.0)), "yesterday": Economy.text(_state.ledger.yesterday.get("laden", 0.0))}))
+
+
+## am planwagen: nach bozeman fahren und festlegen, was die träger tun.
+func _fill_wagon_trade() -> void:
+	_button(_row_of_buttons(), "unload", "PANEL_UNLOAD_ON" if _state.wagon_unload else "PANEL_UNLOAD_OFF", func() -> void:
+		_state.wagon_unload = not _state.wagon_unload
+		_refresh.call_deferred())
+	_buttons["unload"].custom_minimum_size.x = 460
+	_line(tr("PANEL_LOAD_LIST"))
+	for good: String in _state.catalog.goods:
+		if Economy.base(_state, good) <= 0.0:
+			continue
+		var row := _line("    " + tr("GOOD_" + good))
+		_button(row, "load:" + good, "PANEL_LOAD_YES" if _state.wagon_load.has(good) else "PANEL_LOAD_NO", func() -> void:
+			_state.set_wagon_load(good, not _state.wagon_load.has(good))
+			_refresh.call_deferred())
+
+
+func _fill_trade() -> void:
+	_title.text = tr("PANEL_TRADE_MERCHANT" if _merchant else "PANEL_TRADE_BOZEMAN")
+	var wagon := _state.wagon_storage
+	_line(tr("PANEL_CASH").format({"money": Economy.text(_state.money)}))
+	_line(tr("PANEL_LOAD").format({"kg": "%.0f" % wagon.weight(), "max": "%.0f" % wagon.capacity_kg}))
+	var income := Economy.revenue(_state, _sell)
+	var spent := Economy.cost(_state, _buy)
+	_line(tr("PANEL_SUM").format({"revenue": Economy.text(income), "cost": Economy.text(spent), "rest": Economy.text(_state.money + income - spent)}))
+	if _answer != "":
+		_line(_answer)
+	_button(_row_of_buttons(), "deal", "PANEL_DEAL" if _merchant else "PANEL_DEPART", func() -> void:
+		var trouble := Economy.problem(_state, _sell, _buy, _merchant)
+		if trouble != "":
+			_answer = tr(trouble)
+			_refresh.call_deferred()
+			return
+		close()
+		trade_requested.emit(_sell, _buy, _merchant))
+	_line(tr("PANEL_SELL"))
+	var anything := false
+	for good: String in wagon.counts:
+		if Economy.base(_state, good) <= 0.0:
+			continue
+		anything = true
+		var row := _line("    " + tr("PANEL_SELL_ROW").format({"good": tr("GOOD_" + good), "have": wagon.count(good), "price": Economy.text(_state.sell_price(good))}))
+		_amount_buttons(row, "sell", _sell, good, wagon.count(good))
+	if not anything:
+		_line("    " + tr("PANEL_SELL_EMPTY"))
+	_line(tr("PANEL_BUY"))
+	for good: String in _state.catalog.goods:
+		if not _state.catalog.goods[good].get("import", false):
+			continue
+		var stock: int = _state.merchant.get("stock", {}).get(good, 0) if _merchant else 999
+		if stock == 0 and not _buy.has(good):
+			continue
+		var key := "PANEL_BUY_ROW_STOCK" if _merchant else "PANEL_BUY_ROW"
+		var row := _line("    " + tr(key).format({"good": tr("GOOD_" + good), "price": Economy.text(_state.buy_price(good)), "stock": stock}))
+		_amount_buttons(row, "buy", _buy, good, stock)
+
+
+func _amount_buttons(row: Node, kind: String, chosen: Dictionary, good: String, most: int) -> void:
+	var label := Label.new()
+	label.text = str(chosen.get(good, 0))
+	label.custom_minimum_size.x = 60
+	row.add_child(label)
+	var step: int = TRADE_STEPS.get(good, 1)
+	for side: Array in [["-", "−", -step], ["+", "+", step]]:
+		var key: String = kind + side[0] + ":" + good
+		_button(row, key, side[1], func() -> void:
+			var amount := clampi(chosen.get(good, 0) + side[2], 0, most)
+			if amount > 0:
+				chosen[good] = amount
+			else:
+				chosen.erase(good)
+			_answer = ""
+			_refresh.call_deferred())
+		_buttons[key].custom_minimum_size.x = 60
 
 
 func _fill_station() -> void:
@@ -417,6 +523,13 @@ func _fill_goods() -> void:
 			entry["unterwegs"] = entry.get("unterwegs", 0) + r.carried
 	if people.eaters() > 0 and not _state.has_meal():
 		_text(tr("PANEL_NOTHING_TO_EAT"))
+	_line(tr("PANEL_CASH").format({"money": Economy.text(_state.money)}))
+	for entry: Array in [["PANEL_TODAY", _state.ledger.today], ["PANEL_YESTERDAY", _state.ledger.yesterday]]:
+		var list: Array[String] = []
+		for kind: String in entry[1]:
+			var amount: float = entry[1][kind]
+			list.append(tr("LEDGER_" + kind).format({"money": ("+" if amount > 0.0 else "") + Economy.text(amount)}))
+		_text("    " + tr("PANEL_LEDGER").format({"day": tr(entry[0]), "list": " · ".join(list) if not list.is_empty() else tr("PANEL_NOTHING")}))
 	_line(tr("PANEL_WARES"))
 	for good: String in _state.catalog.goods:
 		if not all.has(good) and not TARGET_STEPS.has(good):
@@ -430,6 +543,8 @@ func _fill_goods() -> void:
 		var row := _line("%d × %s" % [total, tr("GOOD_" + good)])
 		if TARGET_STEPS.has(good):
 			_target_buttons(row, good)
+		if Economy.base(_state, good) > 0.0:
+			places.push_front(tr("PANEL_PRICE").format({"price": Economy.text(_state.price(good)), "sell": Economy.text(_state.sell_price(good))}))
 		if not places.is_empty():
 			_text("        " + " · ".join(places))
 	_fill_workers()
@@ -493,6 +608,11 @@ func _status(site: RefCounted) -> String:
 func _fill_storage() -> void:
 	_title.text = tr(_storage_title)
 	_line(tr("PANEL_LOAD").format({"kg": "%.0f" % _storage.weight(), "max": "%.0f" % _storage.capacity_kg}))
+	if _storage == _state.wagon_storage:
+		# ganz oben, damit man nicht an allen waren vorbeiblättern muss
+		_button(_row_of_buttons(), "bozeman", "PANEL_BOZEMAN", func() -> void:
+			# erst nach dem klick: das neue fenster löscht diesen knopf
+			open_trade.call_deferred(false))
 	for good: String in _storage.counts.keys():
 		var row := _good_line(good, _storage.count(good))
 		_button(row, "take:" + good, "PANEL_TAKE", func() -> void:
@@ -507,8 +627,12 @@ func _fill_storage() -> void:
 		_button(row, "put:" + good, "PANEL_STORE", func() -> void:
 			_state.store(_storage, good, _state.inventory.count(good))
 			_refresh.call_deferred())
+	if _site >= 0 and _state.is_shop(_state.sites[_site]):
+		_fill_shop()
 	if _site >= 0:
 		_fill_accept()
+	if _storage == _state.wagon_storage:
+		_fill_wagon_trade()
 	if _drivable:
 		var row := _line("")
 		_button(row, "drive", "PANEL_DRIVE", func() -> void:

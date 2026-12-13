@@ -8,9 +8,17 @@
 - einstellung "Sichtweite" (50–400 %) gegen aufpoppen ergänzt.
 - phase 4, erste hälfte (4.1 sägemühle, 4.2 lager, träger, handkarren) ist **abgenommen** ("alles funktioniert").
 - **phase 4, zweite hälfte (4.3 nahrung, 4.4 steinbruch, schmiede, schreinerei, 4.5 daueraufträge, vorratsziele, übersicht) ist getestet.** rückmeldung: fenster "geht so" (werden mit der grafik schöner), niemand läuft fest, feldarbeit zu lang: pflügen und pflegen dauern jetzt je 210 spielminuten, ernten 300, säen 150. plan: `docs/superpowers/plans/2026-12-12-phase-4b.md`.
+- **phase 5, erste hälfte (5.1 geld, haushalte, general store, preise; 5.2 handel, markttiefe, händler, träger am wagen) ist gebaut und wartet auf den test.** plan: `docs/superpowers/plans/2026-12-13-phase-5a.md`. testanleitung in `README.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 241 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 264 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+
+## phase 5, erste hälfte kurz
+- regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
+- fahrt nach bozeman: `trade()` in `main.gd` rechnet 2880 spielminuten am stück durch. mit sehr vielen bewohnern nicht gemessen.
+- abweichungen vom design: marktlohn bewegt sich noch nicht (braucht offene stellen, 5.3); haushalte zahlen nur essen und miete (kein heizen, kleidung, saloon); händler nur als wagen, ohne figur.
+- probejahr am 13.12. mit 5 leuten: 120 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: lohn 1 $ je tag gegen wenig erlös (bretter einer sägeschicht etwa 2 $).
+- noch offen in phase 5: 5.3 besitz und betriebe, 5.4 stadtkasse, steuern, bank, 5.5 balance im schnelllauf.
 
 ## phase 4 kurz
 - betriebe sind daten (`station` in `data/buildings.json`), transport in `sim/hauling.gd` (beförderung `{from, to, good, amount}`, unterwegs befindliches zählt mit).
@@ -46,7 +54,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. ok für phase 5 (wirtschaft und handel, laut `roadmap.md`) abwarten.
+1. rückmeldung zur ersten hälfte von phase 5 abwarten, dann 5.3 bis 5.5.
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung
