@@ -36,7 +36,7 @@ func _run_until(people: Population, day: int, hour: float) -> void:
 
 func test_outside_you_sell_low_and_buy_high() -> void:
 	var state := _state()
-	near(state.sell_price("brett"), 0.12, 0.0001, "80 %")
+	near(state.sell_price("brett"), 0.68, 0.0001, "80 %")
 	near(state.buy_price("nagelpaket"), 0.625, 0.0001, "125 %")
 
 
@@ -45,11 +45,18 @@ func test_a_flooded_market_pays_less_and_recovers() -> void:
 	state.wagon_storage.counts.clear()
 	state.wagon_storage.add("brett", 100)
 	eq(state.trade({"brett": 100}, {}), "")
-	near(state.sell_price("brett"), 0.09, 0.0001, "nach 100 brettern 25 % weniger")
-	# 100 bretter zwischen 0,12 und 0,09 je stück
-	near(state.money, 180.0 + 10.44, 0.02, "erlös")
+	near(state.sell_price("brett"), 0.51, 0.0001, "nach 100 brettern 25 % weniger")
+	# 100 bretter zwischen 0,68 und 0,51 je stück
+	near(state.money, 180.0 + 59.18, 0.02, "erlös")
 	state.new_day(1)
-	near(state.sell_price("brett"), 0.12 * pow(0.75, 0.7), 0.0001, "30 % erholt")
+	near(state.sell_price("brett"), 0.68 * pow(0.75, 0.7), 0.0001, "30 % erholt")
+
+
+## stühle und tische müssen mehr bringen als die bretter, aus denen sie sind.
+func test_joinery_pays_more_than_selling_the_boards() -> void:
+	var state := _state()
+	var material: float = 6 * state.sell_price("brett") + state.buy_price("nagelpaket")
+	ok(state.sell_price("moebel") > material, "möbel %.2f, material %.2f" % [state.sell_price("moebel"), material])
 
 
 func test_a_trade_moves_goods_in_and_out_of_the_wagon() -> void:
@@ -59,7 +66,7 @@ func test_a_trade_moves_goods_in_and_out_of_the_wagon() -> void:
 	eq(state.trade({"brett": 30}, {"nagelpaket": 20}), "")
 	eq(state.wagon_storage.count("brett"), 0)
 	eq(state.wagon_storage.count("nagelpaket"), nails + 20)
-	ok(state.money < 180.0 and state.ledger.today.handel < 0.0, "20 nägel kosten mehr als 30 bretter bringen")
+	ok(state.money > 180.0 and state.ledger.today.handel > 0.0, "30 bretter bringen mehr als 20 nägel kosten")
 
 
 func test_what_cannot_be_traded() -> void:

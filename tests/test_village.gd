@@ -115,7 +115,7 @@ func test_people_keep_working_while_you_sleep() -> void:
 	main.state.needs.values.rest = 10.0
 	main.sleep()
 	ok(main.state.felled.size() >= 3, "kaum bäume gefällt: %d" % main.state.felled.size())
-	eq(main.state.money, 165.0, "zehn löhne")
+	eq(main.state.money, 165.2, "zehn löhne")
 	near(main.population.total_minutes, main.clock.total_minutes, 1.0, "gleiche uhr")
 	_done(main)
 
@@ -380,7 +380,7 @@ func test_the_overview_shows_cash_and_prices() -> void:
 	var texts := " ".join(_texts(main.panels))
 	ok("181,50" in texts, "kasse")
 	ok("Preis im Tal" in texts, "preise")
-	ok("Preise und Löhne 1865: 100 %" in texts, "preisstand")
+	ok("Preise 1865: 100 %" in texts and "Tagelohn: 1,48 $" in texts, "preisstand")
 	eq(_untranslated(main.panels), [], "fehlende texte in der übersicht")
 	main.panels.close()
 	_done(main)
@@ -418,4 +418,18 @@ func test_a_called_merchant_stands_in_the_valley() -> void:
 	main.state.merchant = {}
 	await _frames(5)
 	ok(main.merchant_wagon == null, "wieder weg")
+	_done(main)
+
+
+func test_the_test_aid_hands_you_a_hundred_dollars() -> void:
+	var main := await _setup()
+	var before: float = main.state.money
+	main.run_test_aid("money")
+	await _frames(3)
+	eq(main.state.money, before + 100.0, "kasse")
+	eq(main.state.ledger.today.test, 100.0, "steht in der bilanz")
+	main.panels.open_overview()
+	eq(_untranslated(main.panels), [], "fehlende texte in der bilanz")
+	main.panels.close()
+	ok("money" in main.menu.TEST_AIDS, "knopf im menü")
 	_done(main)

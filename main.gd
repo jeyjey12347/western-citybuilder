@@ -40,6 +40,8 @@ const WAGON_TURN := 0.55
 const FAST_TIME_FACTOR := 30.0
 ## hin und zurück nach bozeman
 const TRIP_MINUTES := 2 * 1440
+## so viel gibt die testhilfe je druck
+const TEST_MONEY := 100.0
 const MERCHANT_SPOTS: Array[Vector2] = [Vector2(-1.0, 7.0), Vector2(8.0, 1.0), Vector2(-9.0, 0.0), Vector2(0.0, -8.0), Vector2(9.0, 9.0), Vector2(-10.0, 9.0), Vector2(0.0, 14.0)]
 
 var settings_path := Settings.PATH
@@ -292,6 +294,9 @@ func run_test_aid(kind: String) -> void:
 			_skip_season()
 		"merchant":
 			_call_merchant()
+		"money":
+			state.pay("test", TEST_MONEY)
+			hud.message(tr("MSG_TEST_MONEY").format({"money": Economy.text(state.money)}), 5.0)
 	crowd.clear()
 
 

@@ -284,7 +284,7 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 | ware | kg | preis | verdirbt | quelle |
 |---|---|---|---|---|
 | stamm | 120 | 0,40 | – | wald |
-| brett | 8 | 0,15 | – | sägemühle |
+| brett | 8 | 0,85 | – | sägemühle |
 | stein | 25 | 0,15 | – | steinbruch |
 | ton | 20 | 0,08 | – | bachufer |
 | ziegelpaket | 20 | 0,30 | – | ziegelei |
@@ -293,7 +293,7 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 | kohle | 10 | 0,50 | – | mine, import |
 | werkzeug | 3 | 5,00 | – | schmiede, import |
 | glasscheibe | 3 | 1,00 | – | nur import |
-| möbel | 25 | 3,00 | – | schreinerei |
+| möbel | 25 | 7,00 | – | schreinerei |
 | getreide | 10 | 1,50 | 3 jahre | feld |
 | mehl | 10 | 2,20 | 1 jahr | mühle |
 | brot | 1 | 0,30 | 3 tage | bäckerei, lagerfeuer |
@@ -370,12 +370,12 @@ preis bewegt sich je tag 20 % in richtung ziel
 | du kaufst zu | 125 % | 105 % |
 | lieferzeit | 2 tage hin und zurück | am selben tag |
 
-**markttiefe:** jeder aussenmarkt nimmt nur begrenzt auf. nach *t* verkauften einheiten sinkt der preis um 25 % (bretter 100, stämme 40, möbel 8, sättel 3). er erholt sich 30 % je tag. so entsteht keine geldmaschine.
+**markttiefe:** jeder aussenmarkt nimmt nur begrenzt auf. nach *t* verkauften einheiten sinkt der preis um 25 % (bretter 100, stämme 40, möbel 8, sättel 3). er erholt sich 30 % je tag. das begrenzt, was eine fahrt und jede weitere danach einbringt.
 
 händler kommen ab „siedlung“ alle 4 tage ins tal. du kannst ab dem ersten tag auch selbst mit dem wagen nach bozeman fahren und dort nägel, glas oder kohle holen.
 
 ### 9.3 löhne und haushalte
-- tagelohn (stand 1865): ungelernt 1,50 $, gelernt 2,25 $. arbeitslosigkeit über 10 % senkt den marktlohn um 2 % je tag, offene stellen heben ihn.
+- tagelohn (stand 1865): ungelernt 1,48 $, gelernt 2,25 $. der lohn folgt danach seiner eigenen historischen reihe (9.8). arbeitslosigkeit über 10 % senkt den marktlohn um 2 % je tag, offene stellen heben ihn.
 - typische ausgaben je erwachsenem und tag: essen 0,15, miete 0,15–0,25, heizen und haushalt 0,10, kleidung 0,10, saloon 0,15.
 - zahlst du nicht, sinkt die meinung stark; nach 2 tagen kündigen leute.
 
@@ -396,10 +396,23 @@ kein bewohner mehr ausser dir, oder stadtkasse und dein geld sind leer und 4 tag
 ---
 
 ### 9.8 preisstand und quellen
-alle preise, der lohn und die miete gelten für 1865 und werden je spieljahr mit dem amerikanischen verbraucherpreisindex umgerechnet (`data/economy.json`): 1865 = 46, 1878 = 29, 1895–1901 = 25, 1905 = 27. das geld in der kasse und das ersparte bleiben, wie sie sind.
+alle preise und die miete gelten für 1865 und werden je spieljahr mit dem amerikanischen verbraucherpreisindex umgerechnet: 1865 = 46, 1878 = 29, 1895–1901 = 25, 1905 = 27. der tagelohn hat eine eigene reihe: er fiel viel weniger als die preise (1865: 1,48 $, 1880: 1,32 $, 1896: 1,43 $, 1905: 1,76 $). beides steht in `data/economy.json`. das geld in der kasse und das ersparte bleiben, wie sie sind.
 
 | wert | grundlage |
 |---|---|
+| preisindex | [federal reserve bank of minneapolis](https://www.minneapolisfed.org/about-us/monetary-policy/inflation-calculator/consumer-price-index-1800-) |
+| tagelohn 1865–1880 | tagelohn eines arbeiters in den usa ([nber über fred, a08140](https://fred.stlouisfed.org/data/A08140USA052NNBR)) |
+| tagelohn 1881–1905 | wert von 1880, fortgeschrieben mit dem index der wochenlöhne über alle branchen ([nber über fred, a0861a](https://fred.stlouisfed.org/data/A0861AUSA324NNBR)). eine näherung |
+| brett 0,85 | bauholz in den goldlagern: 125 $ je 1000 brettfuß ([montana historical society](https://mths.mt.gov/education/Textbook/Chapter12/Ch12-1_Holter.pdf)) |
+| mehl 2,20, gemüse 1,10 | gallatin-tal um 1867: mehl 10 cent, kartoffeln 5 cent je pfund ([quelle](https://sites.rootsweb.com/~mtygf/county/supplytrainsmith.htm)) |
+| nagelpaket 0,50 | montana post, november 1866: 22–25 $ je 100 pfund ([quelle](https://www.loc.gov/resource/sn83025293/1866-11-03/ed-1/?sp=8&st=text)) |
+| saatgut 3,00 | saatweizen 1866: 9 $ je bushel ([quelle](https://montanagenealogy.com/gallatin/first_flour_mill.htm)) |
+| möbel 7,00 | schätzung: mehr als 6 bretter und 1 nagelpaket einbringen |
+| alle übrigen | schätzung im verhältnis dazu, so dass sich die betriebe lohnen |
+
+folgen: die sägemühle ist mit dem historischen bretterpreis mit abstand das einträglichste. 125 $ waren ein preis aus der goldgräberzeit; im spiel sinkt er nur mit dem allgemeinen preisstand. weil die löhne weniger fallen als die preise, werden arbeiter mit den jahren im verhältnis teurer (1896 knapp 80 % mehr als 1865).
+
+---|---|
 | preisindex | [federal reserve bank of minneapolis](https://www.minneapolisfed.org/about-us/monetary-policy/inflation-calculator/consumer-price-index-1800-) |
 | tagelohn 1,50 $ | arbeiter in den usa 1865: 1,48 $ ([nber über fred](https://fred.stlouisfed.org/data/A08140USA052NNBR)) |
 | mehl 2,20, gemüse 1,10 | gallatin-tal um 1867: mehl 10 cent, kartoffeln 5 cent je pfund ([quelle](https://sites.rootsweb.com/~mtygf/county/supplytrainsmith.htm)) |

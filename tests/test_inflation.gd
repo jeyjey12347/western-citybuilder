@@ -1,5 +1,6 @@
 extends "res://tests/test_case.gd"
-## preise, lohn und miete folgen der amerikanischen preisentwicklung 1865 bis 1905.
+## preise und miete folgen der amerikanischen preisentwicklung 1865 bis 1905,
+## der tagelohn seiner eigenen lohnreihe.
 
 const Catalog = preload("res://sim/catalog.gd")
 const WorldState = preload("res://sim/world_state.gd")
@@ -26,7 +27,8 @@ func test_the_game_starts_with_1865_prices_and_wages() -> void:
 	var state := _state()
 	eq(state.year(), 1865)
 	eq(state.money, 180.0, "startgeld")
-	eq(state.wage(), 1.5, "tagelohn eines ungelernten")
+	eq(state.wage(), 1.48, "tagelohn eines arbeiters")
+	eq(Economy.base(state, "brett"), 0.85, "bauholz im goldlager: 125 $ je 1000 brettfuß")
 	eq(Economy.base(state, "mehl"), 2.2)
 	eq(Economy.base(state, "nagelpaket"), 0.5)
 
@@ -42,15 +44,23 @@ func test_every_year_of_the_game_is_in_the_table() -> void:
 	var catalog := Catalog.load_default()
 	eq(catalog.errors, PackedStringArray())
 	for year in range(1865, 1906):
-		ok(catalog.price_index.has(str(year)), "fehlt: %d" % year)
+		ok(catalog.price_index.has(str(year)), "preisindex fehlt: %d" % year)
+		ok(catalog.daily_wage.has(str(year)), "lohn fehlt: %d" % year)
 
 
-func test_prices_wage_and_rent_fall_with_the_index() -> void:
+func test_wages_follow_their_own_history() -> void:
+	var state := _state()
+	# 1865 bis 1880 gemessene arbeiterlöhne, danach mit dem allgemeinen lohnindex fortgeschrieben
+	for entry: Array in [[1866, 1.53], [1870, 1.52], [1880, 1.32], [1894, 1.39], [1896, 1.43], [1905, 1.76], [1930, 1.76]]:
+		state.day = _first_day(entry[0])
+		eq(state.wage(), entry[1], "jahr %d" % entry[0])
+
+
+func test_prices_and_rent_fall_with_the_index() -> void:
 	var state := _state()
 	state.day = _first_day(1896)
 	near(state.buy_price("mehl"), 2.2 * 25.0 / 46.0 * 1.25, 0.001, "einkauf")
 	near(state.sell_price("mehl"), 2.2 * 25.0 / 46.0 * 0.8, 0.001, "verkauf")
-	eq(state.wage(), 0.82, "lohn auf cent")
 	eq(state.indexed(0.25), 0.14, "miete")
 
 
@@ -63,14 +73,14 @@ func test_a_late_worker_is_paid_the_wage_of_that_year() -> void:
 	eq(people.hire(r.id, "faellen"), "")
 	while people.total_minutes < state.day * 1440.0 + 19.0 * 60.0:
 		people.advance(1.0)
-	eq(r.money, 0.82, "lohn von 1896")
-	eq(state.money, 179.18)
+	eq(r.money, 1.43, "lohn von 1896")
+	eq(state.money, 178.57)
 
 
 func test_the_valley_price_follows_into_the_next_year() -> void:
 	var state := _state()
 	state.new_day(_first_day(1866))
-	var goal := 0.15 * 44.0 / 46.0
+	var goal := 0.85 * 44.0 / 46.0
 	eq(state.year(), 1866)
-	ok(state.price("brett") != 0.15, "der talpreis bewegt sich")
-	ok(Economy.base(state, "brett") < 0.15 and is_equal_approx(Economy.base(state, "brett"), goal), "grundpreis 1866")
+	ok(state.price("brett") != 0.85, "der talpreis bewegt sich")
+	ok(Economy.base(state, "brett") < 0.85 and is_equal_approx(Economy.base(state, "brett"), goal), "grundpreis 1866")

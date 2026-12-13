@@ -62,10 +62,11 @@ erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand l
 bitte sag mir: findest du dich in den handelsfenstern zurecht? fühlen sich die preise richtig an? macht der handel gewinn oder verlust, wo du es erwartest?
 
 gut zu wissen:
-- **preise wie damals:** preise, lohn (1,50 $) und miete gelten für 1865 und folgen der historischen preisentwicklung. bis 1896 fallen sie fast auf die hälfte. den preisstand siehst du in der übersicht. ein neues spiel beginnt mit 180 $; ein alter spielstand behält seine kasse.
+- **preise wie damals:** preise und miete gelten für 1865 und folgen der historischen preisentwicklung. bis 1896 fallen sie fast auf die hälfte. der tagelohn (1865: 1,48 $) hat seine eigene historische reihe und fällt viel weniger. beides siehst du in der übersicht. ein neues spiel beginnt mit 180 $; ein alter spielstand behält seine kasse.
 - **das geld wird knapp.** im probelauf reichen 180 $ bei 5 leuten mit dauerauftrag etwa 30 spieltage, wenn du nichts verkaufst. ohne geld fangen daueraufträge nicht an.
 - bisher fliesst nur essen und miete zu dir zurück, den rest sparen die leute. die balance kommt in 5.5.
-- bretter bringen in bozeman etwa 12 cent. mehl, gemüse, werkzeug und möbel bringen je stück deutlich mehr.
+- **bretter** kosten so viel wie im goldlager (0,85 $), bozeman zahlt 68 cent. ein voller wagen (125 bretter) bringt beim ersten mal etwa 70 $.
+- **testhilfe:** `esc` → "testhilfe" → "100 Dollar geben".
 - wer viel auf einmal verkauft, drückt den preis; er erholt sich in ein paar tagen.
 
 ## test von phase 4, zweite hälfte
@@ -117,7 +118,7 @@ bitte sag mir zu jedem punkt kurz, wie es aussieht und sich anfühlt.
 
 1. **leute herholen:** `esc` → "testhilfe" → "10 Bewohner herbeirufen". bewegen sie sich glaubwürdig? laufen sie irgendwo hängen oder durch wände?
 2. **reden:** jemanden ansehen, `e`. frag "wie geht es dir?" und "was fehlt hier?".
-3. **anheuern:** erst eine blockhütte abstecken (`b`). dann vier leute "Bäume fällen", vier "Material holen", zwei "Bauen" geben. lohn: 1,50 $ am abend (du hast 180 $). angeheuert wird bis 17 uhr, jeden siebten tag gar nicht. mit `t` (halten) kannst du zusehen, wie die hütte wächst.
+3. **anheuern:** erst eine blockhütte abstecken (`b`). dann vier leute "Bäume fällen", vier "Material holen", zwei "Bauen" geben. lohn: 1,48 $ am abend (du hast 180 $). angeheuert wird bis 17 uhr, jeden siebten tag gar nicht. mit `t` (halten) kannst du zusehen, wie die hütte wächst.
 4. **zuzug (ohne testhilfe, neues spiel):** ein zelt aufbauen und schlafen. am morgen um 8 uhr sollte jemand im tal ankommen. weitere kommen, wenn betten frei sind und es den leuten gut geht.
 5. **tagesablauf:** folge jemandem: 12 uhr essen am lager, 19–22 uhr am feuer, ab 22 uhr schlafen.
 6. **anliegen:** manchmal bittet jemand um verpflegung oder bretter. geben oder ablehnen ändert seine meinung über dich.

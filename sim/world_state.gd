@@ -716,11 +716,14 @@ func year() -> int:
 
 ## preisstand gegenüber 1865. nach dem letzten jahr der tabelle bleibt er stehen.
 func price_index() -> float:
-	var table: Dictionary = catalog.price_index
-	if table.is_empty():
+	if catalog.price_index.is_empty():
 		return 1.0
-	var last := catalog.start_year + table.size() - 1
-	return float(table[str(mini(year(), last))]) / float(table[str(catalog.start_year)])
+	return _of_year(catalog.price_index, year()) / _of_year(catalog.price_index, catalog.start_year)
+
+
+## tabellen je jahr; nach dem letzten eintrag bleibt der wert stehen.
+func _of_year(table: Dictionary, which: int) -> float:
+	return float(table[str(mini(which, catalog.start_year + table.size() - 1))])
 
 
 ## ein betrag von 1865 im geld von heute, auf cent.
@@ -728,9 +731,9 @@ func indexed(amount: float) -> float:
 	return Economy.cents(amount * price_index())
 
 
-## tagelohn für ungelernte.
+## tagelohn für ungelernte, historisch: er fiel weniger als die preise.
 func wage() -> float:
-	return indexed(catalog.wage)
+	return 0.0 if catalog.daily_wage.is_empty() else _of_year(catalog.daily_wage, year())
 
 func pay(kind: String, amount: float) -> void:
 	money = Economy.cents(money + amount)

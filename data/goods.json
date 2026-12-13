@@ -1,7 +1,7 @@
 {
 "goods": [
 	{"id": "stamm", "kg": 120, "max": 1, "shoulder": true, "price": 0.4, "depth": 40},
-	{"id": "brett", "kg": 8, "max": 3, "price": 0.15, "depth": 100},
+	{"id": "brett", "kg": 8, "max": 3, "price": 0.85, "depth": 100},
 	{"id": "stein", "kg": 25, "max": 1, "price": 0.15, "depth": 40},
 	{"id": "nagelpaket", "kg": 1, "max": 10, "price": 0.5, "depth": 50, "import": true},
 	{"id": "verpflegung", "kg": 0.5, "max": 20, "food": 50, "ne": 2, "price": 0.3, "depth": 40, "import": true},
@@ -14,6 +14,6 @@
 	{"id": "roheisen", "kg": 10, "max": 2, "price": 2.0, "depth": 20, "import": true},
 	{"id": "kohle", "kg": 10, "max": 2, "price": 0.5, "depth": 40, "import": true},
 	{"id": "werkzeug", "kg": 3, "max": 2, "price": 5.0, "depth": 6, "import": true},
-	{"id": "moebel", "kg": 25, "max": 1, "price": 3.0, "depth": 8}
+	{"id": "moebel", "kg": 25, "max": 1, "price": 7.0, "depth": 8}
 ]
 }

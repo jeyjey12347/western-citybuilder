@@ -55,9 +55,9 @@ func test_wages_become_savings() -> void:
 	var r := people.add_resident(Vector2(0, 0))
 	eq(people.hire(r.id, "faellen"), "")
 	_run_until(state, people, 0, 19.0)
-	eq(r.money, 1.5, "erspartes")
-	eq(state.money, 178.5)
-	eq(state.ledger.today.lohn, -1.5)
+	eq(r.money, 1.48, "erspartes")
+	eq(state.money, 178.52)
+	eq(state.ledger.today.lohn, -1.48)
 
 
 func test_tenants_pay_rent_for_their_bed() -> void:
@@ -119,7 +119,7 @@ func test_prices_follow_supply_and_demand() -> void:
 	state.storage_of(shed).add("brett", 200)
 	for day in range(2, 30):
 		state.new_day(day)
-	near(state.price("brett"), 0.075, 0.002, "schwemme: halber preis")
+	near(state.price("brett"), 0.425, 0.002, "schwemme: halber preis")
 
 
 func test_demand_is_what_was_used_in_five_days() -> void:

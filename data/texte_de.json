@@ -265,7 +265,7 @@
 	"PANEL_TODAY": "Heute",
 	"PANEL_YESTERDAY": "Gestern",
 	"PANEL_NOTHING": "Noch nichts",
-	"PANEL_INDEX": "Preise und Löhne {year}: {percent} % vom Stand 1865",
+	"PANEL_INDEX": "Preise {year}: {percent} % vom Stand 1865 · Tagelohn: {wage} $",
 	"LEDGER_lohn": "Löhne {money} $",
 	"LEDGER_miete": "Miete {money} $",
 	"LEDGER_laden": "Laden {money} $",
@@ -303,5 +303,8 @@
 	"PANEL_SHOP_SALES": "Eingenommen: heute {today} $, gestern {yesterday} $",
 	"PANEL_SHOP_NOTE": "Deine Leute kaufen hier, wenn sie Geld haben. Träger halten einen Tagesvorrat bereit.",
 	"TALK_SAVINGS": "Erspartes: {money} $",
-	"TEST_merchant": "Händler rufen"
+	"TEST_merchant": "Händler rufen",
+	"TEST_money": "100 Dollar geben",
+	"LEDGER_test": "Testhilfe {money} $",
+	"MSG_TEST_MONEY": "100 $ erhalten. In der Kasse sind {money} $."
 }

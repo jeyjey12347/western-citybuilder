@@ -524,7 +524,7 @@ func _fill_goods() -> void:
 	if people.eaters() > 0 and not _state.has_meal():
 		_text(tr("PANEL_NOTHING_TO_EAT"))
 	_line(tr("PANEL_CASH").format({"money": Economy.text(_state.money)}))
-	_line(tr("PANEL_INDEX").format({"year": _state.year(), "percent": roundi(_state.price_index() * 100.0)}))
+	_line(tr("PANEL_INDEX").format({"year": _state.year(), "percent": roundi(_state.price_index() * 100.0), "wage": Economy.text(_state.wage())}))
 	for entry: Array in [["PANEL_TODAY", _state.ledger.today], ["PANEL_YESTERDAY", _state.ledger.yesterday]]:
 		var list: Array[String] = []
 		for kind: String in entry[1]:

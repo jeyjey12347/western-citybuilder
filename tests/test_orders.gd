@@ -41,7 +41,7 @@ func test_a_standing_order_starts_again_every_workday() -> void:
 	people.hire(r.id, "faellen")
 	people.set_standing(r.id, true)
 	_until(people, 0, 20.0)
-	eq([r.order, state.money], ["", 178.5], "feierabend, bezahlt")
+	eq([r.order, state.money], ["", 178.52], "feierabend, bezahlt")
 	_until(people, 1, 10.0)
 	eq(r.order, "faellen", "am nächsten tag wieder")
 	_until(people, 6, 10.0)
