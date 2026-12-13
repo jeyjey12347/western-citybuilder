@@ -7,9 +7,10 @@
 - grafik-schritt G1 (landschaft) ist **abgenommen** ("es ist gut so erstmal"). G2/G3 (wagen, häuser, lagerfeuer, figuren) sind auf später verschoben.
 - einstellung "Sichtweite" (50–400 %) gegen aufpoppen ergänzt.
 - phase 4, erste hälfte (4.1 sägemühle, 4.2 lager, träger, handkarren) ist **abgenommen** ("alles funktioniert").
-- **phase 4, zweite hälfte (4.3 nahrung, 4.4 steinbruch, schmiede, schreinerei, 4.5 daueraufträge, vorratsziele, übersicht) ist gebaut und wartet auf rückmeldung.** testanleitung in `README.md`, plan: `docs/superpowers/plans/2026-12-12-phase-4b.md`. danach ist phase 4 fertig.
+- **phase 4, zweite hälfte (4.3 nahrung, 4.4 steinbruch, schmiede, schreinerei, 4.5 daueraufträge, vorratsziele, übersicht) ist getestet.** rückmeldung: fenster "geht so" (werden mit der grafik schöner), niemand läuft fest, feldarbeit zu lang: pflügen, pflegen und ernten dauern jetzt je 210 spielminuten, säen 150. plan: `docs/superpowers/plans/2026-12-12-phase-4b.md`.
+- gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 240 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 241 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 4 kurz
 - betriebe sind daten (`station` in `data/buildings.json`), transport in `sim/hauling.gd` (beförderung `{from, to, good, amount}`, unterwegs befindliches zählt mit).
@@ -27,7 +28,7 @@
 - abweichungen vom design: anheuern geht schon im lager; tagelöhner bringen eigenes werkzeug mit.
 
 ## noch nicht geprüft (braucht den zielrechner)
-spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf der rx 6750 xt, fsr, vollbild und auflösungswechsel unter wayland, deutsche tastatur.
+spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im lasttest mit 500 bewohnern, fsr, vollbild und auflösungswechsel unter wayland, deutsche tastatur.
 
 ## bekannte lücken
 - bewohner: keine arbeitsbewegung (sie stehen neben baum oder baustelle, bis das teil fertig ist), keine kollision (man geht durch sie durch, sie durcheinander), kein reiten, keine eigenen häuser, keine familien.
@@ -45,9 +46,8 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps auf 
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zur zweiten hälfte von phase 4 abwarten.
-2. phase 5 (wirtschaft und handel) laut `roadmap.md`, erst nach dem ok.
-3. später: restliche grafik (wagen, häuser, lagerfeuer, figuren).
+1. ok für phase 5 (wirtschaft und handel, laut `roadmap.md`) abwarten.
+2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung
 - lies: diese datei, `design.md`, `roadmap.md`, `docs/superpowers/plans/`.

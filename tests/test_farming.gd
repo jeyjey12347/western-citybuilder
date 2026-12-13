@@ -217,3 +217,10 @@ func test_farmers_plough_sow_and_tend_with_seed_from_the_shed() -> void:
 	_day(people)
 	eq(state.sites[field].field.stage, "gesaet", "gesät")
 	eq(state.storage_of(shed).count("saatgut"), 0, "saatgut verbraucht")
+
+
+func test_no_field_job_takes_longer_than_three_and_a_half_minutes() -> void:
+	# bei 24 minuten je tag ist eine spielminute eine sekunde
+	var jobs: Dictionary = _state().catalog.jobs
+	eq([jobs.pfluegen.minutes, jobs.pflegen.minutes, jobs.ernten.minutes], [210.0, 210.0, 210.0])
+	eq(jobs.saeen.minutes, 150.0, "säen bleibt")
