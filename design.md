@@ -334,7 +334,7 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 
 ### 8.3 landwirtschaft
 - ein feld (400 m², grössere felder rechnen mit der fläche): aussaat im frühling, ernte im herbst, einmal je jahr.
-- arbeit je jahr: pflügen 210 (mit ochsen), säen 150, pflegen 210, ernten 210 AM (nach dem test von phase 4 verkürzt). so schaffst du das erste feld neben dem bauen selbst.
+- arbeit je jahr: pflügen 210 (mit ochsen), säen 150, pflegen 210, ernten 300 AM (nach dem test von phase 4 verkürzt). so schaffst du das erste feld neben dem bauen selbst.
 - ertrag: 8 getreide oder 8 gemüse, saatgutbedarf 1.
 - dürre −50 %, hagel −30 %, fruchtwechsel +10 %, ohne wechsel −10 % je jahr (höchstens −30 %).
 

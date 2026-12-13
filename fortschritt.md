@@ -7,7 +7,7 @@
 - grafik-schritt G1 (landschaft) ist **abgenommen** ("es ist gut so erstmal"). G2/G3 (wagen, häuser, lagerfeuer, figuren) sind auf später verschoben.
 - einstellung "Sichtweite" (50–400 %) gegen aufpoppen ergänzt.
 - phase 4, erste hälfte (4.1 sägemühle, 4.2 lager, träger, handkarren) ist **abgenommen** ("alles funktioniert").
-- **phase 4, zweite hälfte (4.3 nahrung, 4.4 steinbruch, schmiede, schreinerei, 4.5 daueraufträge, vorratsziele, übersicht) ist getestet.** rückmeldung: fenster "geht so" (werden mit der grafik schöner), niemand läuft fest, feldarbeit zu lang: pflügen, pflegen und ernten dauern jetzt je 210 spielminuten, säen 150. plan: `docs/superpowers/plans/2026-12-12-phase-4b.md`.
+- **phase 4, zweite hälfte (4.3 nahrung, 4.4 steinbruch, schmiede, schreinerei, 4.5 daueraufträge, vorratsziele, übersicht) ist getestet.** rückmeldung: fenster "geht so" (werden mit der grafik schöner), niemand läuft fest, feldarbeit zu lang: pflügen und pflegen dauern jetzt je 210 spielminuten, ernten 300, säen 150. plan: `docs/superpowers/plans/2026-12-12-phase-4b.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
 - 241 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.

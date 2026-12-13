@@ -55,7 +55,7 @@ erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand l
 **wichtig:** deine leute bedienen sich nie aus dem planwagen. essen, saatgut, roheisen und kohle musst du selbst in ein lager (oder direkt ins feld oder in den betrieb) bringen.
 
 1. **abkürzungen:** `esc` → "testhilfe": "Baumaterial hinlegen", "10 Bewohner herbeirufen", "Zur nächsten Jahreszeit springen". mit `t` (halten) läuft die zeit 30-mal so schnell.
-2. **feld (im frühling):** `b` → "Feld 20 × 20 m" abstecken (kostet nichts). pflügen: linke maustaste halten. danach saatgut in die hände, feld ansehen, `e`, und wieder linke maustaste. selbst dauert pflügen 3½ minuten und säen 2½ (pflegen und ernten je 3½); du kannst auch jemandem "Feldarbeit" geben. im fenster des felds (`e`) wählst du getreide oder gemüse.
+2. **feld (im frühling):** `b` → "Feld 20 × 20 m" abstecken (kostet nichts). pflügen: linke maustaste halten. danach saatgut in die hände, feld ansehen, `e`, und wieder linke maustaste. selbst dauert pflügen 3½ minuten und säen 2½ (pflegen 3½, ernten 5); du kannst auch jemandem "Feldarbeit" geben. im fenster des felds (`e`) wählst du getreide oder gemüse.
 3. **ernte:** zweimal "zur nächsten jahreszeit springen" (sommer, herbst), dann ernten oder ernten lassen. wer im winter nicht geerntet hat, verliert alles. ungepflegt gibt es nur die halbe ernte.
 4. **brot:** mühle und bäckerei bauen, je einem "Mahlen" und "Backen" geben, einen vorratsschuppen mit träger dazu. ohne vorgabe backt der bäcker nur so viel, wie am tag gebraucht wird.
 5. **steinbruch, schmiede, schreinerei:** der steinbruch muss nah an einem fels stehen. in der schmiede wählst du zwischen nägeln und werkzeug. mit einem werkzeug in der hand: `i` → "Neues Werkzeug einsetzen".

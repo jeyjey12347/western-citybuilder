@@ -12,7 +12,7 @@
 	{"id": "pfluegen", "tool": "schaufel", "minutes": 210, "outputs": {}},
 	{"id": "saeen", "tool": "", "minutes": 150, "inputs": {"saatgut": 1}, "outputs": {}},
 	{"id": "pflegen", "tool": "schaufel", "minutes": 210, "outputs": {}},
-	{"id": "ernten", "tool": "", "minutes": 210, "outputs": {}}
+	{"id": "ernten", "tool": "", "minutes": 300, "outputs": {}}
 ],
 "tools": ["axt", "hammer", "saege", "schaufel", "spitzhacke"],
 "start_wagon": {"verpflegung": 60, "nagelpaket": 10, "saatgut": 4, "plane": 1, "roheisen": 6, "kohle": 12}
