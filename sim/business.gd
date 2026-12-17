@@ -113,9 +113,14 @@ static func best_trade(state: RefCounted, people: RefCounted, forced: bool = fal
 	return best
 
 
-## material fürs haus und ein paar tage lohn und pacht.
+## tage, die ein besitzer allein für sein haus braucht.
+static func build_days(state: RefCounted, trade: String) -> float:
+	return state.catalog.buildings[trade].parts.size() / _data(state, "build_parts_per_day")
+
+
+## material fürs haus, lohn und pacht bis es steht, und ein paar tage danach.
 static func capital(state: RefCounted, trade: String) -> float:
-	var total: float = _data(state, "reserve_days") * (state.wage() + rent(state))
+	var total: float = (build_days(state, trade) + _data(state, "reserve_days")) * (state.wage() + rent(state))
 	var needed: Dictionary = state.catalog.materials(trade)
 	for good: String in needed:
 		total += needed[good] * state.price(good)
@@ -246,8 +251,13 @@ static func _order(state: RefCounted, people: RefCounted, site: RefCounted) -> v
 	else:
 		target = site.input
 		var inputs: Dictionary = state.station_inputs(site.id)
+		# so viel, wie für die durchgänge reicht, die der platz für das größte teil zulässt
+		var biggest := 1
 		for good: String in inputs:
-			needed[good] = state.input_max(site.id) - target.count(good)
+			biggest = maxi(biggest, int(inputs[good]))
+		var cycles: int = state.input_max(site.id) / biggest
+		for good: String in inputs:
+			needed[good] = cycles * int(inputs[good]) - target.count(good)
 	for good: String in needed:
 		if not state.catalog.goods[good].get("import", false) or state.stock(good) > 0:
 			continue

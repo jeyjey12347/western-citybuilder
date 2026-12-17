@@ -10,11 +10,12 @@
 - **phase 4, zweite hälfte (4.3 nahrung, 4.4 steinbruch, schmiede, schreinerei, 4.5 daueraufträge, vorratsziele, übersicht) ist getestet.** rückmeldung: fenster "geht so" (werden mit der grafik schöner), niemand läuft fest, feldarbeit zu lang: pflügen und pflegen dauern jetzt je 210 spielminuten, ernten 300, säen 150. plan: `docs/superpowers/plans/2026-12-12-phase-4b.md`.
 - **phase 5, erste hälfte (5.1 geld, haushalte, general store, preise; 5.2 handel, markttiefe, händler, träger am wagen) ist gebaut.** plan: `docs/superpowers/plans/2026-12-13-phase-5a.md`. testanleitung in `README.md`. rückmeldungen eingearbeitet.
 - **phase 5.3 (grundstücke, bewohner mit eigenem betrieb) ist abgenommen** ("es funktioniert").
-- **phase 5.4 (stadtkasse, steuern, bank) ist gebaut und wartet auf den test.** plan: `docs/superpowers/plans/2026-12-17-phase-5-4.md`.
+- **phase 5.4 (stadtkasse, steuern, bank) ist abgenommen** („geht alles“). plan: `docs/superpowers/plans/2026-12-17-phase-5-4.md`.
+- **phase 5.5 (balancing-schnelllauf) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-17-phase-5-5.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 319 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 322 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -22,7 +23,12 @@
 - abweichungen vom design: marktlohn bewegt sich noch nicht (braucht offene stellen, 5.3); haushalte zahlen nur essen und miete (kein heizen, kleidung, saloon); händler nur als wagen, ohne figur.
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
-- noch offen in phase 5: 5.5 balance im schnelllauf.
+- noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 5.5 kurz
+- werkzeug: `tools/schnelllauf.gd` (bürgermeister-bot, csv je 60 tage). läufe: **vorsichtig** über alle 2 460 tage (1865–1905); **ehrgeizig** (viel wachstum) nur 240 tage, weil es ab 50 bewohnern etwa 4 s je spieltag braucht (ganze 2 460 tage wären mehrere stunden).
+- behoben: (1) träger suchten bei vielen herumliegenden stapeln 20 ms je minute vergeblich → 1,5 ms (`sim/hauling.gd`, suche je ware nur einmal); (2) startgeld der betriebe reichte nie bis zum fertigen haus → bau (4 teile am tag) kommt dazu (`business.build_parts_per_day`); (3) betriebe bestellten rohstoffe in zu großer menge (12 nagelpakete für 2 möbel) → bestellmenge nach platz für das größte teil.
+- offen, nicht geändert (entscheidung beim auftraggeber): geld sammelt sich bei den bewohnern, das fällen hat keine obergrenze (hunderte stämme liegen herum), mühlen und schreinereien gehen auch mit dem größeren startgeld pleite, der wagen bremst die einnahmen. details im bericht.
 
 ## phase 5.4 kurz
 - regeln: `sim/town.gd` (sätze, einziehen, löhne aus der stadtkasse), `sim/bank.gd` (einlage, kredit, pfändung), werte unter `town` und `bank` in `data/economy.json`, speicherstand in `state.town` und `state.bank` (alte stände starten leer). das gebäude "bank" hat `bank: true` in `data/buildings.json`.

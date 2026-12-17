@@ -300,13 +300,17 @@ static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 	var best := ""
 	var target := ""
 	var gap := INF
+	# wohin eine ware gehört, ist für alle stücke gleich: nur einmal je ware suchen
+	var stores := {}
 	for id: int in state.items:
 		var item: Dictionary = state.items[id]
 		var distance: float = r.position.distance_squared_to(Vector2(item.x, item.z))
-		if distance >= gap or available(people, "item:%d" % id, item.good, r) <= 0:
+		if distance >= gap:
 			continue
-		var to := _store_for(people, r, item.good)
-		if to != "":
+		if not stores.has(item.good):
+			stores[item.good] = _store_for(people, r, item.good)
+		var to: String = stores[item.good]
+		if to != "" and available(people, "item:%d" % id, item.good, r) > 0:
 			best = "item:%d" % id
 			target = to
 			gap = distance

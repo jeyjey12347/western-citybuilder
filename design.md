@@ -386,8 +386,8 @@ so ist es gebaut (5.3):
 
 - **grundstück** (9 × 8 m) im baumenü. es kostet nichts und wird nur abgesteckt. auf dem schild wählst du verpachten (0,20 $ je tag, geschätzt) oder verkaufen (10 $ einmal: mindestpreis für ein stadtgrundstück nach dem [gesetz vom 1. juli 1864](https://www.govinfo.gov/content/pkg/STATUTE-13/pdf/STATUTE-13-Pg343-2.pdf)). beide folgen dem preisindex.
 - **gründung:** ab „dorf“ (41 leute, general store, sägemühle) meldet sich morgens ein freier bewohner, wenn es nachfrage gibt: ein betrieb fehlt, seine ware ist knapp, oder ein laden hat mehr als 20 esser. er nimmt das, was am meisten einbringt: sägemühle, schmiede, schreinerei, mühle, bäckerei oder general store.
-- **startgeld:** material plus 5 tage lohn und pacht, zuerst aus seinem ersparten, den rest bringt er von daheim mit (die bank kommt in 5.4).
-- **betrieb:** er kauft material und rohstoffe bei dir zum talpreis (aus lagern, betrieben und was am boden liegt, nie aus wagen oder händen), sonst für 125 % aus bozeman. er baut und arbeitet allein. jeden morgen verkauft er nach bozeman, zahlt die pacht und sich selbst einen tagelohn.
+- **startgeld:** material, lohn und pacht für den bau (vier teile am tag, ein besitzer allein) und 5 tage danach, zuerst aus seinem ersparten, den rest bringt er von daheim mit. (5.5: vorher nur 5 tage, das reichte nie bis zum fertigen haus.)
+- **betrieb:** er bestellt nur so viel, wie für die durchgänge reicht, die sein lagerplatz für das größte teil zulässt (5.5), und kauft material und rohstoffe bei dir zum talpreis (aus lagern, betrieben und was am boden liegt, nie aus wagen oder händen), sonst für 125 % aus bozeman. er baut und arbeitet allein. jeden morgen verkauft er nach bozeman, zahlt die pacht und sich selbst einen tagelohn.
 - **kaufen:** bei ihm kaufst du zum talpreis, deine leute in seinem laden mit 25 % aufschlag. sonst ist sein haus für dich und deine leute tabu.
 - **pleite:** nach 5 tagen ohne pacht oder lohn gibt er auf; haus und bestand gehören dir. ebenso, wenn er wegzieht.
 - abweichungen: der marktlohn bewegt sich nicht (du wolltest historische löhne), „gehört der stadt“ kommt erst mit den öffentlichen ausgaben (phase 7), lieferungen aus bozeman sind für betriebe sofort da.
@@ -725,7 +725,9 @@ assets/      modelle, töne (+ assets.md)
 - fertige gebäude werden aus ihren einzelteilen zu wenigen modellen zusammengefasst, sonst wären es zehntausende objekte.
 
 ### 17.5 tests
-automatische tests je modul (ohne fenster, hier ausführbar). zusätzlich „schnelllauf“: 2 460 tage ohne grafik, um balancing-fehler zu finden. spielgefühl, grafik, ton und fps testest du mit einer kurzen anleitung je schritt.
+automatische tests je modul (ohne fenster, hier ausführbar). zusätzlich „schnelllauf“: 2 460 tage ohne grafik, um balancing-fehler zu finden.
+
+so ist er gebaut (5.5): `tools/schnelllauf.gd` lässt einen „bürgermeister-bot“ die stadt spielen (aufruf im kopf der datei). der bot setzt gebäude sofort und bezahlt das material zu talpreisen (kein echter bau, kein eigenes arbeiten des spielers), verteilt daueraufträge, fährt nach bozeman, stellt kleine steuern ein und schreibt je jahreszeit-paar (60 tage) eine zeile in eine csv-datei. alles andere läuft mit den echten regeln. rechenzeit: etwa 0,2 s je spieltag bei 7 bewohnern, etwa 4 s bei 70. spielgefühl, grafik, ton und fps testest du mit einer kurzen anleitung je schritt.
 
 ---
 

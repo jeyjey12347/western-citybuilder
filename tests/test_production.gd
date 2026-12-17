@@ -205,6 +205,26 @@ func test_a_vanishing_source_does_not_stall_the_porter() -> void:
 	eq(r.carried, 0, "leere hände")
 
 
+func test_a_porter_skips_goods_that_have_no_place_even_among_many_items() -> void:
+	var state := _state()
+	var shed := _build(state, "vorratsschuppen", 14, 0)
+	state.set_accept(shed, "stamm", false)
+	# viele stämme liegen näher als das eine brett, aber sie haben keinen platz
+	for i in 300:
+		state.drop("stamm", 1, -6.0 + (i % 10) * 0.5, -3.0 + (i / 10) * 0.2)
+	state.drop("brett", 1, -30.0, 0.0)
+	var people := _people(state)
+	_hire(people, "tragen")
+	for i in 120:
+		people.advance(1.0)
+	eq(state.storage_of(shed).count("brett"), 1, "das brett kommt ins lager")
+	eq(state.storage_of(shed).count("stamm"), 0, "stämme bleiben liegen")
+	var loose := 0
+	for item: Dictionary in state.items.values():
+		loose += int(item.count) if item.good == "stamm" else 0
+	eq(loose, 300, "alle stämme noch da")
+
+
 func test_the_overview_counts_goods_everywhere() -> void:
 	var state := _state()
 	var mill := _build(state, "saegemuehle", 0, 0)

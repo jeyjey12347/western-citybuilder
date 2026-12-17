@@ -96,8 +96,20 @@ func test_the_founder_takes_the_trade_that_pays() -> void:
 	eq(site.business.owner, t.r.id, "besitzer")
 	eq(site.business.deal, "pacht")
 	ok(not site.complete(), "er muss erst bauen")
-	# 20 stämme 8,00, 4 nägel 2,00, 10 steine 1,50 und 5 tage lohn und pacht
-	near(site.business.cash, 11.5 + 5.0 * (1.48 + 0.2), 0.001, "startkapital")
+	# 20 stämme 8,00, 4 nägel 2,00, 10 steine 1,50, dazu lohn und pacht für den bau
+	# (34 teile, vier am tag) und 5 tage danach
+	near(site.business.cash, 11.5 + (34.0 / 4.0 + 5.0) * (1.48 + 0.2), 0.001, "startkapital")
+
+
+func test_the_start_capital_lasts_until_the_house_is_built() -> void:
+	# schreinerei: 59 teile; ein besitzer allein schafft vier am tag (lauf 5.5)
+	var t := _setup()
+	var material := 0.0
+	var needed: Dictionary = t.state.catalog.materials("schreinerei")
+	for good: String in needed:
+		material += needed[good] * t.state.price(good)
+	var living: float = t.state.wage() + Business.rent(t.state)
+	ok(Business.capital(t.state, "schreinerei") - material >= (59.0 / 4.0) * living, "lohn und pacht reichen bis zum fertigen haus")
 
 
 func test_a_sale_pays_you_once() -> void:
@@ -112,7 +124,7 @@ func test_savings_go_into_the_business() -> void:
 	var t := _setup()
 	t.r.money = 100.0
 	Business.found(t.state, t.people, true)
-	var capital: float = 11.5 + 5.0 * 1.68
+	var capital: float = 11.5 + (34.0 / 4.0 + 5.0) * 1.68
 	near(t.state.sites[t.plot].business.cash, capital, 0.001)
 	near(t.r.money, 100.0 - capital, 0.001, "der rest bleibt ihm")
 
@@ -141,6 +153,17 @@ func test_nails_come_from_bozeman_if_you_have_none() -> void:
 	Business.found(state, t.people, true)
 	_run_until(state, t.people, 4, 17.0)
 	ok(state.sites[t.plot].complete(), "fehlt: %s" % state.sites[t.plot].missing())
+
+
+func test_the_owner_orders_only_what_his_boards_can_use() -> void:
+	# lauf 5.5: die schreinerei kaufte 12 nagelpakete, hatte aber nur platz für bretter für 2 möbel
+	var t := _setup()
+	var state: WorldState = t.state
+	state.convert_site(t.plot, "schreinerei", {"owner": t.r.id, "deal": "pacht", "cash": 50.0, "broke": 0, "sales": 0.0, "season_sales": 0.0})
+	state.finish_site(t.plot)
+	Business._order(state, t.people, state.sites[t.plot])
+	eq(state.sites[t.plot].input.count("nagelpaket"), 2, "nägel für zwei möbel")
+	near(state.sites[t.plot].business.cash, 50.0 - 2 * state.buy_price("nagelpaket"), 0.001, "bezahlt")
 
 
 func test_your_workers_keep_their_hands_off_a_private_business() -> void:

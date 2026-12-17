@@ -48,6 +48,10 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
+## balancing-schnelllauf (phase 5.5, nur für die entwicklung)
+- start: `godot --headless --path . -s res://tools/schnelllauf.gd -- tage=300 csv=/tmp/lauf.csv` (mehr optionen im kopf der datei). ergebnis: eine zeile je 60 spieltage.
+- 300 tage mit sieben bewohnern dauern etwa eine minute, alle 2 460 tage etwa 12 minuten.
+
 ## test von phase 5.4 (stadtkasse, steuern, bank)
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.
