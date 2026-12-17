@@ -16,7 +16,7 @@ elif command -v godot >/dev/null && godot --version 2>/dev/null | grep -q '^4\.8
 	bin=godot
 else
 	read -r -p "godot 4.8 fehlt. jetzt nach .godot-bin/ herunterladen? [j/n] " answer
-	[ "$answer" = "j" ] || exit 1
+	case "$answer" in j|J|y|Y|ja|Ja|JA) ;; *) echo "abgebrochen."; exit 1 ;; esac
 	mkdir -p .godot-bin
 	curl -fL -o .godot-bin/godot.zip "$URL"
 	echo "$SHA512  .godot-bin/godot.zip" | sha512sum -c -
