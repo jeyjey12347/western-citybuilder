@@ -8,6 +8,9 @@ signal paid(resident: RefCounted, amount: float)
 signal unpaid(resident: RefCounted)
 signal founded(resident: RefCounted, building: String)
 signal closed(resident: RefCounted, building: String)
+## die jahreszeit ist um: so viel kam in die stadtkasse
+signal taxes_collected(total: float)
+signal bank_notice(kind: String, amount: float)
 
 const Resident = preload("res://sim/resident.gd")
 const WorldState = preload("res://sim/world_state.gd")
@@ -15,6 +18,8 @@ const Placement = preload("res://sim/placement.gd")
 const Hauling = preload("res://sim/hauling.gd")
 const Economy = preload("res://sim/economy.gd")
 const Business = preload("res://sim/business.gd")
+const Town = preload("res://sim/town.gd")
+const Bank = preload("res://sim/bank.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
 const PATH := "res://data/people.json"
@@ -423,7 +428,7 @@ func _start_standing(r: Resident) -> void:
 	var day := int(r.clock / 1440.0)
 	if r.hired_day == day or is_sunday(r.clock) or fmod(r.clock, 1440.0) >= (WORK_END - 1.0) * 60.0:
 		return
-	if (state.money >= state.wage() or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
+	if (Town.can_pay_wage(state, state.wage()) or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
 		r.order = r.standing
 		r.hired_day = day
 
@@ -436,9 +441,13 @@ func _pay(r: Resident) -> void:
 	if own:
 		return
 	var wage: float = state.wage()
-	if state.money >= wage:
+	var from_town := Town.from_treasury(state, wage)
+	if from_town or state.money >= wage:
 		r.money = Economy.cents(r.money + wage)
-		state.pay("lohn", -wage)
+		if from_town:
+			state.town.cash = Economy.cents(state.town.cash - wage)
+		else:
+			state.pay("lohn", -wage)
 		# pünktlicher lohn hebt die meinung einmal je woche
 		var week := int(r.clock / 1440.0) / 7 + 1
 		if r.paid_week != week:
@@ -724,7 +733,7 @@ func satisfaction_parts(r: Resident) -> Dictionary:
 		"nahrung": food,
 		"wohnen": home,
 		"sicherheit": 80.0 if has_fire else 70.0,
-		"einkommen": 80.0 if day - r.last_worked <= 3 else 45.0,
+		"einkommen": maxf((80.0 if day - r.last_worked <= 3 else 45.0) - float(state.catalog.town.income_penalty) * Town.pressure(state), 0.0),
 		"gesellschaft": company,
 		"sinn": 70.0 if day - r.last_worked <= 1 else 50.0,
 	}
@@ -790,6 +799,11 @@ func _new_day(day: int) -> void:
 	assign_homes()
 	Business.daily(state, self)
 	Business.found(state, self)
+	if day > 0 and day % state.catalog.days_per_season == 0:
+		var taxes := Town.collect(state, self)
+		taxes_collected.emit(taxes.grund + taxes.gewerbe + taxes.kopf)
+	for event: Dictionary in Bank.daily(state, self, day):
+		bank_notice.emit(event.kind, event.amount)
 	for r: Resident in residents.values():
 		if not r.test:
 			_rent(r)

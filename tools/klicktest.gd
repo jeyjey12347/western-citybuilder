@@ -62,6 +62,7 @@ func _run() -> void:
 	await _walkthrough()
 	await _village()
 	await _business()
+	await _town()
 	await _trade()
 
 	# ohne fenster fängt ein klick die maus wieder ein
@@ -282,6 +283,40 @@ func _business() -> void:
 	_main._on_special({"kind": "building", "site": id})
 	await _frames(3)
 	_check(_main.panels.is_open and not _main.panels._buttons.has("offer:pacht"), "fenster vom betrieb")
+	await _click_back()
+
+
+## stadtkasse und bank mit der maus.
+func _town() -> void:
+	var state: RefCounted = _main.state
+	await _action("inventory")
+	await _click_button("goods")
+	await _click_button("town")
+	_check(_main.panels._buttons.has("rate+:kopf"), "stadtkasse aus der übersicht")
+	await _click_button("rate+:kopf")
+	_check(absf(state.town.rates.kopf - 0.1) < 0.0001 and _cursor_free(), "kopfsteuer mit klick erhöhen")
+	await _click_button("rate+:gewerbe")
+	await _click_button("rate-:gewerbe")
+	_check(absf(state.town.rates.gewerbe) < 0.0001, "gewerbesteuer rauf und runter")
+	await _click_button("wages")
+	_check(not state.town.wages, "schalter für die löhne")
+	await _click_back()
+	_check(not _main.panels.is_open, "stadtkasse schließen")
+	var start: Vector3 = _main.player.position
+	var id: int = state.start_site("bank", start.x - 25.0, start.z - 30.0, 0.0)
+	state.finish_site(id)
+	_main._on_special({"kind": "building", "site": id})
+	await _frames(3)
+	_check(_main.panels.is_open and _main.panels._buttons.has("deposit:10"), "bankfenster")
+	var money: float = state.money
+	await _click_button("deposit:10")
+	_check(absf(state.bank.deposit - 10.0) < 0.001 and absf(state.money - (money - 10.0)) < 0.001, "10 $ einzahlen")
+	await _click_button("borrow:10")
+	_check(absf(state.bank.loan - 10.0) < 0.001, "10 $ leihen")
+	await _click_button("repay:all")
+	_check(state.bank.loan == 0.0, "alles zurückzahlen")
+	await _click_button("withdraw:all")
+	_check(state.bank.deposit == 0.0 and _cursor_free(), "alles abheben, zeiger bleibt da")
 	await _click_back()
 
 

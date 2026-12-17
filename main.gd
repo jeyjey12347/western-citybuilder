@@ -25,6 +25,7 @@ const Temperature = preload("res://sim/temperature.gd")
 const TopView = preload("res://player/top_view.gd")
 const Population = preload("res://sim/population.gd")
 const Business = preload("res://sim/business.gd")
+const Town = preload("res://sim/town.gd")
 const Placement = preload("res://sim/placement.gd")
 const Nav = preload("res://sim/nav.gd")
 const Crowd = preload("res://world/crowd.gd")
@@ -207,6 +208,8 @@ func _build_village() -> void:
 	population.paid.connect(func(r: RefCounted, amount: float) -> void: hud.message(tr("MSG_PAID").format({"name": r.first, "money": Economy.text(amount)})))
 	population.founded.connect(func(r: RefCounted, building: String) -> void: hud.message(tr("MSG_FOUNDED").format({"name": r.full_name(), "building": tr("BUILDING_" + building)}), 6.0))
 	population.closed.connect(func(r: RefCounted, building: String) -> void: hud.message(tr("MSG_CLOSED").format({"name": r.full_name(), "building": tr("BUILDING_" + building)}), 6.0))
+	population.taxes_collected.connect(func(total: float) -> void: hud.message(tr("MSG_TAXES").format({"money": Economy.text(total)}), 6.0))
+	population.bank_notice.connect(func(kind: String, amount: float) -> void: hud.message(tr("MSG_BANK_" + kind).format({"money": Economy.text(amount)}), 8.0))
 	population.unpaid.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_UNPAID").format({"name": r.first}), 5.0))
 
 
@@ -299,6 +302,12 @@ func run_test_aid(kind: String) -> void:
 			_call_merchant()
 		"tenant":
 			_call_tenant()
+		"treasury":
+			state.town.cash = Economy.cents(state.town.cash + 50.0)
+			hud.message(tr("MSG_TEST_TREASURY").format({"money": Economy.text(state.town.cash)}), 5.0)
+		"taxes":
+			var got := Town.collect(state, population)
+			hud.message(tr("MSG_TAXES").format({"money": Economy.text(got.grund + got.gewerbe + got.kopf)}), 6.0)
 		"money":
 			state.pay("test", TEST_MONEY)
 			hud.message(tr("MSG_TEST_MONEY").format({"money": Economy.text(state.money)}), 5.0)
@@ -519,6 +528,9 @@ func _on_special(what: Dictionary) -> void:
 			var building: Dictionary = catalog.buildings[state.sites[what.site].building]
 			if building.get("plot", false) or state.is_private(what.site):
 				panels.open_business(what.site)
+			elif building.get("bank", false):
+				if state.sites[what.site].complete():
+					panels.open_bank(what.site)
 			elif state.storage_of(what.site) != null:
 				panels.open_storage(state.storage_of(what.site), "BUILDING_laden" if building.get("shop", false) else "PANEL_SHED", false, what.site)
 			elif not state.sites[what.site].field.is_empty():

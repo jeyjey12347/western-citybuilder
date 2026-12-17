@@ -349,6 +349,8 @@ func _hint(what: Dictionary) -> String:
 			var building: Dictionary = state.catalog.buildings[state.sites[what.site].building]
 			if building.get("plot", false):
 				return tr("HINT_PLOT").format({"key": interact})
+			if building.get("bank", false):
+				return tr("HINT_BANK").format({"key": interact})
 			if building.get("shop", false):
 				return tr("HINT_SHOP").format({"key": interact})
 			if building.has("storage_kg"):

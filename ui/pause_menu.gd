@@ -10,7 +10,7 @@ signal test_requested(kind: String)
 
 const Settings = preload("res://core/settings.gd")
 const Economy = preload("res://sim/economy.gd")
-const TEST_AIDS := ["material", "money", "season", "merchant", "tenant", "residents", "load", "clear"]
+const TEST_AIDS := ["material", "money", "season", "merchant", "tenant", "treasury", "taxes", "residents", "load", "clear"]
 const Bindings = preload("res://core/input_bindings.gd")
 const SaveGame = preload("res://sim/save_game.gd")
 const GameClock = preload("res://sim/game_clock.gd")

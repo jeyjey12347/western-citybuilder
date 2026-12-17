@@ -48,6 +48,23 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
+## test von phase 5.4 (stadtkasse, steuern, bank)
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.
+
+1. **steuern:** `i` → "Übersicht" → "Stadtkasse". dort stellst du grundsteuer, gewerbesteuer und kopfsteuer mit − und + ein. mit dem schalter darunter zahlt die stadtkasse die löhne deiner leute, solange sie reicht.
+2. **einziehen:** am ersten tag jeder jahreszeit von selbst. zum testen: `esc` → "testhilfe" → "Steuern einziehen" (sofort) oder "Stadtkasse füllen" (+50 $ für die kasse). die kopfsteuer zahlen nur richtige bewohner, die schon etwas erspart haben. grund- und gewerbesteuer zahlen betriebe in fremder hand (siehe 5.3: "Pächter rufen").
+3. **meinung:** jede erhöhung kostet die bewohner meinung. sprich jemanden an und vergleiche vor und nach dem erhöhen.
+4. **bank:** `b` → "Bank" (ganz unten) bauen. sie steht aus stein, holz und nägeln. es ist noch ein platzhalter. am fertigen haus `e`: einzahlen, abheben, leihen, zurückzahlen.
+5. **kredit:** wie viel du leihen darfst und zu welchem zins steht im bankfenster. nach 100 tagen ohne rückzahlung kommt eine mahnung, nach 120 tagen pfändet die bank (mit `t` halten oder "Jahreszeit überspringen" in der testhilfe kommst du dahin).
+
+bitte sag mir: ist das einstellen der steuern verständlich? merkst du, was erhöhte steuern bewirken? ist es sinnvoll, dass die stadtkasse die löhne zahlen darf?
+
+gut zu wissen:
+- die steuern sind klein: sehr wenig geld, solange nur wenige betriebe und leute da sind. das ist so gewollt und wird in 5.5 (balance) geprüft.
+- ausgaben der stadt (sheriff, lehrer, wege, bahn) gibt es erst später. bis dahin dienen die einnahmen den löhnen.
+- die bank hängt nur am gebäude. die stufe "boomtown" gibt es noch nicht.
+
 ## test von phase 5.3 (betriebe der bewohner)
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.

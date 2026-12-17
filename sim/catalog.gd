@@ -19,6 +19,9 @@ var start_money := 180.0
 var price_index := {}
 ## grundstücke und betriebe: preise und grenzen
 var business := {}
+## steuern und bank: grenzen, stufen, zinsen
+var town := {}
+var bank := {}
 
 
 static func load_default() -> RefCounted:
@@ -44,6 +47,8 @@ static func load_default() -> RefCounted:
 	result.start_money = float(economy_file.data.start_money)
 	result.price_index = economy_file.data.price_index
 	result.business = economy_file.data.business
+	result.town = economy_file.data.get("town", {})
+	result.bank = economy_file.data.get("bank", {})
 	return result
 
 

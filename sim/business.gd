@@ -141,7 +141,7 @@ static func found(state: RefCounted, people: RefCounted, forced: bool = false) -
 	if deal == "verkauf":
 		cash -= lot_price(state)
 		state.pay("grundstueck", lot_price(state))
-	state.convert_site(site.id, trade, {"owner": founder.id, "deal": deal, "cash": Economy.cents(cash), "broke": 0, "sales": 0.0})
+	state.convert_site(site.id, trade, {"owner": founder.id, "deal": deal, "cash": Economy.cents(cash), "broke": 0, "sales": 0.0, "season_sales": 0.0})
 	people.take_over(founder, trade)
 	return true
 
@@ -224,6 +224,7 @@ static func _sell(state: RefCounted, site: RefCounted) -> void:
 		return
 	site.business.sales = Economy.revenue(state, goods)
 	site.business.cash = Economy.cents(site.business.cash + site.business.sales)
+	site.business.season_sales = Economy.cents(site.business.get("season_sales", 0.0) + site.business.sales)
 	for good: String in goods:
 		state.market[good] = state.market.get(good, 0.0) + goods[good]
 		site.output.remove(good, goods[good])

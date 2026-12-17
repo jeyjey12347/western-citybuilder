@@ -28,6 +28,10 @@ var money := 0.0
 var prices := {}
 var used := {}
 var ledger := {"today": {}, "yesterday": {}}
+## stadtkasse: eigene kasse, steuersätze, ob sie die löhne zahlt, und was zuletzt hereinkam
+var town := {"cash": 0.0, "rates": {"grund": 0.0, "gewerbe": 0.0, "kopf": 0.0}, "wages": true, "last": {"grund": 0.0, "gewerbe": 0.0, "kopf": 0.0}}
+## deine bank: einlage, schuld mit zinssatz (% im jahr), letzte zahlung (tag), gesperrt nach pfändung
+var bank := {"deposit": 0.0, "loan": 0.0, "rate": 0.0, "paid_day": 0, "seized": false, "warned": false}
 ## aussenmarkt: ware -> was du zuletzt verkauft hast
 var market := {}
 ## was träger in den wagen laden, und ob sie den rest ausladen dürfen
@@ -968,12 +972,27 @@ func to_dict() -> Dictionary:
 		"prices": prices.duplicate(), "used": used.duplicate(true), "ledger": ledger.duplicate(true),
 		"market": market.duplicate(), "wagon_load": wagon_load.keys(), "wagon_unload": wagon_unload,
 		"merchant": merchant.duplicate(true),
+		"town": town.duplicate(true), "bank": bank.duplicate(true),
+	}
+
+
+## alte spielstände haben keine stadtkasse und keine bank.
+func _load_town(saved: Dictionary, saved_bank: Dictionary) -> void:
+	town = {"cash": float(saved.get("cash", 0.0)), "rates": {}, "wages": bool(saved.get("wages", true)), "last": {}}
+	for kind: String in ["grund", "gewerbe", "kopf"]:
+		town.rates[kind] = float(saved.get("rates", {}).get(kind, 0.0))
+		town.last[kind] = float(saved.get("last", {}).get(kind, 0.0))
+	bank = {
+		"deposit": float(saved_bank.get("deposit", 0.0)), "loan": float(saved_bank.get("loan", 0.0)),
+		"rate": float(saved_bank.get("rate", 0.0)), "paid_day": int(saved_bank.get("paid_day", 0)),
+		"seized": bool(saved_bank.get("seized", false)), "warned": bool(saved_bank.get("warned", false)),
 	}
 
 
 func from_dict(data: Dictionary) -> void:
 	money = float(data.money)
 	day = int(data.day)
+	_load_town(data.get("town", {}), data.get("bank", {}))
 	next_id = int(data.next_id)
 	for tool: String in data.tools:
 		tools[tool] = float(data.tools[tool])

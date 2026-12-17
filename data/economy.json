@@ -1,5 +1,5 @@
 {
-	"source": "preisindex: Federal Reserve Bank of Minneapolis. tagelohn: NBER über FRED, 1865-1880 arbeiter (A08140), ab 1881 mit dem index der wochenlöhne (A0861A) fortgeschrieben. grundstück: gesetz vom 1. juli 1864 (13 Stat. 343), mindestens 10 $. pacht geschätzt",
+	"source": "preisindex: Federal Reserve Bank of Minneapolis. tagelohn: NBER über FRED, 1865-1880 arbeiter (A08140), ab 1881 mit dem index der wochenlöhne (A0861A) fortgeschrieben. grundstück: gesetz vom 1. juli 1864 (13 Stat. 343), mindestens 10 $. pacht geschätzt. steuersätze, bankzinsen, kreditgrenze: werte aus dem design, nicht historisch belegt",
 	"daily_wage": {
 		"1865": 1.48,
 		"1866": 1.53,
@@ -44,6 +44,8 @@
 		"1905": 1.76
 	},
 	"start_money": 180.0,
+	"town": {"max": {"grund": 2.0, "gewerbe": 15.0, "kopf": 1.0}, "step": {"grund": 0.5, "gewerbe": 1.0, "kopf": 0.1}, "opinion_per_point": 2, "income_penalty": 30.0},
+	"bank": {"deposit_rate": 4.0, "loan_rate_best": 10.0, "loan_rate_worst": 18.0, "loan_share": 0.5, "foreclose_days": 120, "warn_days": 100},
 	"business": {"lot_price": 10.0, "lot_rent": 0.2, "village": 41, "reserve_days": 5, "broke_days": 5, "shop_markup": 1.25},
 	"price_index": {
 		"1865": 46,

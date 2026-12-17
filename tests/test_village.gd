@@ -512,3 +512,82 @@ func test_the_build_list_has_no_empty_brackets() -> void:
 	for label: Node in main.panels.find_children("*", "Label", true, false):
 		ok(not "()" in label.text, label.text)
 	_done(main)
+
+
+func test_the_town_window_sets_taxes_and_wages() -> void:
+	var main := await _setup()
+	main.panels.open_overview()
+	ok(main.panels._buttons.has("town"), "knopf zur stadtkasse in der übersicht")
+	main.panels.press("town")
+	await _frames(2)
+	eq(_untranslated(main.panels), [], "fehlende texte in der stadtkasse")
+	main.panels.press("rate+:kopf")
+	await _frames(2)
+	near(main.state.town.rates.kopf, 0.1, 0.0001, "kopfsteuer +0,10")
+	main.panels.press("rate+:gewerbe")
+	main.panels.press("rate+:grund")
+	await _frames(2)
+	near(main.state.town.rates.gewerbe, 1.0, 0.0001, "gewerbesteuer +1")
+	near(main.state.town.rates.grund, 0.5, 0.0001, "grundsteuer +0,5")
+	main.panels.press("rate-:gewerbe")
+	await _frames(2)
+	near(main.state.town.rates.gewerbe, 0.0, 0.0001, "gewerbesteuer −1")
+	main.panels.press("wages")
+	await _frames(2)
+	eq(main.state.town.wages, false, "löhne aus der stadtkasse aus")
+	_done(main)
+
+
+func test_the_bank_window_moves_money() -> void:
+	var main := await _setup()
+	var p: Vector3 = main.player.position
+	var id: int = main.state.start_site("bank", p.x, p.z - 8.0, 0.0)
+	main._on_special({"kind": "building", "site": id})
+	ok(not main.panels.is_open, "eine baustelle ist keine bank")
+	main.state.finish_site(id)
+	main._on_special({"kind": "building", "site": id})
+	ok(main.panels.is_open, "die fertige bank öffnet ihr fenster")
+	eq(_untranslated(main.panels), [], "fehlende texte in der bank")
+	main.panels.press("deposit:10")
+	await _frames(2)
+	near(main.state.bank.deposit, 10.0, 0.001, "10 $ eingezahlt")
+	main.panels.press("withdraw:all")
+	await _frames(2)
+	near(main.state.bank.deposit, 0.0, 0.001, "alles abgehoben")
+	main.panels.press("borrow:10")
+	await _frames(2)
+	near(main.state.bank.loan, 10.0, 0.001, "10 $ geliehen")
+	eq(_untranslated(main.panels), [], "fehlende texte mit kredit")
+	main.panels.press("repay:all")
+	await _frames(2)
+	near(main.state.bank.loan, 0.0, 0.001, "zurückgezahlt")
+	main.state.money = 0.0
+	main.panels.press("deposit:10")
+	await _frames(2)
+	ok("Geld" in _label_texts(main.panels), "ohne geld meldet das fenster es: " + _label_texts(main.panels))
+	_done(main)
+
+
+func _label_texts(root: Node) -> String:
+	var texts := ""
+	for label: Node in root.find_children("*", "Label", true, false):
+		texts += label.text + "\n"
+	return texts
+
+
+func test_taxes_and_the_bank_have_test_aids_and_messages() -> void:
+	var main := await _setup()
+	ok("taxes" in main.menu.TEST_AIDS and "treasury" in main.menu.TEST_AIDS, "knöpfe im menü")
+	main.run_test_aid("treasury")
+	near(main.state.town.cash, 50.0, 0.001, "50 $ in die stadtkasse")
+	main.state.town.rates.kopf = 1.0
+	var r: RefCounted = main.population.add_resident(Vector2(main.player.position.x + 3.0, main.player.position.z))
+	r.money = 4.0
+	main.run_test_aid("taxes")
+	near(main.state.town.cash, 51.0, 0.001, "sofort eingezogen")
+	ok("Steuern" in main.hud.message_text(), "meldung: " + main.hud.message_text())
+	main.population.bank_notice.emit("warning", 55.0)
+	ok("Bank" in main.hud.message_text(), "mahnung: " + main.hud.message_text())
+	main.population.bank_notice.emit("foreclosed", 55.0)
+	ok("gepfändet" in main.hud.message_text(), "pfändung: " + main.hud.message_text())
+	_done(main)

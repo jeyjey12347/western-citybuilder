@@ -390,15 +390,29 @@ so ist es gebaut (5.3):
 - **betrieb:** er kauft material und rohstoffe bei dir zum talpreis (aus lagern, betrieben und was am boden liegt, nie aus wagen oder händen), sonst für 125 % aus bozeman. er baut und arbeitet allein. jeden morgen verkauft er nach bozeman, zahlt die pacht und sich selbst einen tagelohn.
 - **kaufen:** bei ihm kaufst du zum talpreis, deine leute in seinem laden mit 25 % aufschlag. sonst ist sein haus für dich und deine leute tabu.
 - **pleite:** nach 5 tagen ohne pacht oder lohn gibt er auf; haus und bestand gehören dir. ebenso, wenn er wegzieht.
-- abweichungen: der marktlohn bewegt sich nicht (du wolltest historische löhne), „gehört der stadt“ kommt mit 5.4, lieferungen aus bozeman sind für betriebe sofort da.
+- abweichungen: der marktlohn bewegt sich nicht (du wolltest historische löhne), „gehört der stadt“ kommt erst mit den öffentlichen ausgaben (phase 7), lieferungen aus bozeman sind für betriebe sofort da.
 
 ### 9.5 stadtkasse
 - einnahmen: grundsteuer (0–2 % des bauwerts je jahreszeit), gewerbesteuer (0–15 % vom umsatz), kopfsteuer (0–1 $ je jahreszeit), strafen, landverkauf.
 - ausgaben: sheriff, lehrer, pflege öffentlicher bauten, wege, bahnanleihe.
 - hohe steuern senken zuzug und meinung.
 
+so ist es gebaut (5.4):
+
+- **kasse:** die stadtkasse ist getrennt von deinem geld. als bürgermeister zahlst du keine steuern. ein rathaus gibt es noch nicht, deshalb stellst du die sätze in der übersicht („Stadtkasse“) ein.
+- **einziehen:** am ersten tag jeder jahreszeit. grundsteuer vom bauwert (material zu den preisen von heute) der fertigen häuser in fremder hand, gewerbesteuer vom umsatz der jahreszeit, kopfsteuer je bewohner aus dem ersparten. wer weniger hat, zahlt, was er hat. stufen: 0,5 %, 1 %, 0,10 $.
+- **wirkung:** jede erhöhung kostet jeden bewohner meinung (−2 je prozentpunkt, bei der kopfsteuer je 0,10 $, aus 10.6). alle sätze am anschlag senken „einkommen“ in der zufriedenheit um 30 punkte, damit auch den zuzug (10.3).
+- **ausgaben:** sheriff, lehrer, wege und bahnanleihe gibt es noch nicht. schon jetzt zahlt die stadtkasse auf wunsch (schalter) die löhne deiner leute, solange sie reicht, danach du.
+
 ### 9.6 bank (ab boomtown)
 einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermögens. 2 jahre ohne zahlung: pfändung.
+
+so ist es gebaut (5.4):
+
+- **bank:** neues gebäude aus stein, holz und nägeln (platzhalter für ziegel und glas, die es noch nicht gibt). sobald eine fertig steht, kannst du dort einlegen und leihen. die stufe „boomtown“ gibt es noch nicht (saloon, sheriff, arzt fehlen), deshalb prüft nur das gebäude.
+- **einlagen:** 4 % im jahr (60 spieltage), täglich gutgeschrieben, jederzeit abhebbar.
+- **kredit:** zinssatz bei der aufnahme 10 % (alle bewohner +100 meinung) bis 18 % (−100). höchstens so viel, dass die schulden die hälfte deines reinvermögens bleiben (geld + einlage + bauwert deiner häuser − schulden). die zinsen laufen täglich auf die schuld auf.
+- **pfändung:** 100 tage ohne rückzahlung kommt eine mahnung, nach 120 tagen nimmt die bank deine einlage und dein geld bis zur schuld. der rest bleibt als schuld, neue kredite sind gesperrt, bis sie beglichen ist.
 
 ### 9.7 wann scheitert die stadt
 kein bewohner mehr ausser dir, oder stadtkasse und dein geld sind leer und 4 tage in folge geht die hälfte der bewohner. du bekommst 2 tage vorher eine klare warnung.

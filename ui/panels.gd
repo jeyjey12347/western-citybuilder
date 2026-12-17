@@ -14,6 +14,8 @@ const Talk = preload("res://sim/talk.gd")
 const Economy = preload("res://sim/economy.gd")
 const Farming = preload("res://sim/farming.gd")
 const Business = preload("res://sim/business.gd")
+const Town = preload("res://sim/town.gd")
+const Bank = preload("res://sim/bank.gd")
 
 ## um so viel ändert ein druck die menge beim handeln, sonst um 1
 const TRADE_STEPS := {"brett": 10, "stein": 5, "nagelpaket": 10, "verpflegung": 10, "brot": 8, "kohle": 2}
@@ -117,6 +119,12 @@ func open_business(site_id: int) -> void:
 	_open("business")
 
 
+func open_bank(site_id: int) -> void:
+	_site = site_id
+	_answer = ""
+	_open("bank")
+
+
 func open_trade(from_merchant: bool) -> void:
 	_merchant = from_merchant
 	_sell = {}
@@ -195,6 +203,10 @@ func _refresh() -> void:
 			_fill_trade()
 		"business":
 			_fill_business()
+		"town":
+			_fill_town()
+		"bank":
+			_fill_bank()
 
 
 func _line(text: String) -> HBoxContainer:
@@ -538,6 +550,9 @@ func _fill_goods() -> void:
 		_text(tr("PANEL_NOTHING_TO_EAT"))
 	_line(tr("PANEL_CASH").format({"money": Economy.text(_state.money)}))
 	_line(tr("PANEL_INDEX").format({"year": _state.year(), "percent": roundi(_state.price_index() * 100.0), "wage": Economy.text(_state.wage())}))
+	_button(_row_of_buttons(), "town", "PANEL_TOWN", func() -> void:
+		_kind = "town"
+		_refresh.call_deferred())
 	for entry: Array in [["PANEL_TODAY", _state.ledger.today], ["PANEL_YESTERDAY", _state.ledger.yesterday]]:
 		var list: Array[String] = []
 		for kind: String in entry[1]:
@@ -740,3 +755,67 @@ func _fill_owned(site: RefCounted) -> void:
 				_line(tr("BIZ_CANNOT_BUY"))
 			else:
 				_refresh.call_deferred())
+
+
+## steuern einstellen und sehen, was die stadtkasse hat. ein rathaus gibt es noch nicht.
+func _fill_town() -> void:
+	_title.text = tr("PANEL_TOWN")
+	_text(tr("TOWN_NOTE"))
+	_line(tr("TOWN_CASH").format({"money": Economy.text(_state.town.cash)}))
+	var last: Dictionary = _state.town.last
+	_line(tr("TOWN_LAST").format({"grund": Economy.text(last.grund), "gewerbe": Economy.text(last.gewerbe), "kopf": Economy.text(last.kopf)}))
+	var length: int = _state.catalog.days_per_season
+	_line(tr("TOWN_NEXT").format({"days": length - _state.day % length}))
+	_line(tr("TOWN_RATES"))
+	for kind: String in Town.KINDS:
+		var row := _line("    " + tr("TOWN_RATE_" + kind).format({"rate": Economy.text(Town.rate(_state, kind))}))
+		for side: Array in [["rate-:", "−", -1], ["rate+:", "+", 1]]:
+			_button(row, side[0] + kind, side[1], func() -> void:
+				Town.set_rate(_state, people, kind, Town.rate(_state, kind) + side[2] * Town.step(_state, kind))
+				_refresh.call_deferred())
+			_buttons[side[0] + kind].custom_minimum_size.x = 60
+	_text(tr("TOWN_OPINION"))
+	_button(_row_of_buttons(), "wages", "TOWN_WAGES_ON" if _state.town.wages else "TOWN_WAGES_OFF", func() -> void:
+		_state.town.wages = not _state.town.wages
+		_refresh.call_deferred())
+	_buttons["wages"].custom_minimum_size.x = 520
+
+
+## einlagen und der kredit.
+func _fill_bank() -> void:
+	if not _state.sites.has(_site):
+		close()
+		return
+	_title.text = tr("BUILDING_bank")
+	var bank: Dictionary = _state.bank
+	_line(tr("PANEL_CASH").format({"money": Economy.text(_state.money)}))
+	_line(tr("BANK_DEPOSIT").format({"money": Economy.text(bank.deposit), "rate": Economy.text(float(_state.catalog.bank.deposit_rate))}))
+	var deposits := _row_of_buttons()
+	_bank_button(deposits, "deposit:10", "BANK_IN", func() -> String: return Bank.deposit(_state, 10.0))
+	_bank_button(deposits, "deposit:all", "BANK_IN_ALL", func() -> String: return Bank.deposit(_state, _state.money))
+	_bank_button(deposits, "withdraw:10", "BANK_OUT", func() -> String: return Bank.withdraw(_state, 10.0))
+	_bank_button(deposits, "withdraw:all", "BANK_OUT_ALL", func() -> String: return Bank.withdraw(_state, bank.deposit))
+	if bank.loan > 0.0:
+		_line(tr("BANK_LOAN").format({"money": Economy.text(bank.loan), "rate": Economy.text(bank.rate)}))
+		var left: int = int(_state.catalog.bank.foreclose_days) - (_state.day - int(bank.paid_day))
+		_text(tr("BANK_DUE").format({"days": maxi(left, 0)}))
+	else:
+		_line(tr("BANK_NO_DEBT"))
+	if bank.seized:
+		_text(tr("BANK_LOCKED"))
+	else:
+		_text(tr("BANK_OFFER").format({"rate": Economy.text(Bank.loan_rate(_state, people)), "limit": Economy.text(Bank.limit(_state))}))
+	var loans := _row_of_buttons()
+	_bank_button(loans, "borrow:10", "BANK_BORROW", func() -> String: return Bank.borrow(_state, people, 10.0))
+	_bank_button(loans, "borrow:all", "BANK_BORROW_ALL", func() -> String: return Bank.borrow(_state, people, floorf(Bank.limit(_state) * 100.0) / 100.0))
+	_bank_button(loans, "repay:10", "BANK_REPAY", func() -> String: return Bank.repay(_state, 10.0))
+	_bank_button(loans, "repay:all", "BANK_REPAY_ALL", func() -> String: return Bank.repay(_state, bank.loan))
+	if _answer != "":
+		_text(_answer)
+
+
+func _bank_button(row: Node, key: String, label: String, action: Callable) -> void:
+	_button(row, key, label, func() -> void:
+		var problem: String = action.call()
+		_answer = tr(problem) if problem != "" else ""
+		_refresh.call_deferred())
