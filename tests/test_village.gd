@@ -620,3 +620,24 @@ func test_taxes_and_the_bank_have_test_aids_and_messages() -> void:
 	main.population.bank_notice.emit("foreclosed", 55.0)
 	ok("gepfändet" in main.hud.message_text(), "pfändung: " + main.hud.message_text())
 	_done(main)
+
+
+func test_the_wagon_window_says_when_it_is_away() -> void:
+	var main := await _setup()
+	main.state.wagon_away = true
+	main.state.trip = {"carter": -1, "back": main.state.day + 2, "last": main.state.day}
+	main.panels.open_storage(main.state.wagon_storage, "PANEL_WAGON", true)
+	ok("unterwegs" in _label_texts(main.panels), "hinweis fehlt: " + _label_texts(main.panels))
+	eq(_untranslated(main.panels), [], "fehlende texte")
+	main.state.wagon_away = false
+	_done(main)
+
+
+func test_the_hire_list_offers_the_carter_once_there_is_a_store() -> void:
+	var main := await _setup()
+	var p: Vector3 = main.player.position
+	var id: int = main.state.start_site("vorratsschuppen", p.x, p.z - 8.0, 0.0)
+	main.state.finish_site(id)
+	ok("fuhrmann" in main.population.orders(), "auftrag da")
+	eq(main.tr("ORDER_fuhrmann"), "Fuhrmann nach Bozeman")
+	_done(main)

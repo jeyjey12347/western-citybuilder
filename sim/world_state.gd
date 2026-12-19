@@ -39,6 +39,10 @@ var wagon_load := {}
 var wagon_unload := false
 ## auf dem weg nach bozeman, träger kommen nicht heran
 var wagon_away := false
+## du sitzt gerade auf dem wagen: der fuhrmann lässt ihn stehen (nicht gespeichert)
+var wagon_busy := false
+## wer fährt, wann er zurück ist (tag) und wann die letzte fahrt begann
+var trip := {"carter": -1, "back": -1, "last": -1}
 ## {"day", "stock"}, solange ein händler da ist
 var merchant := {}
 var tools := {}
@@ -290,6 +294,11 @@ func convert_site(site_id: int, building_id: String, business: Dictionary) -> vo
 
 
 ## gehört der betrieb jemand anderem? dann finger weg.
+## gehört einem bewohner, der auf anteil für dich arbeitet (mühle, bäckerei, schmiede, schreinerei)?
+func is_custom(site_id: int) -> bool:
+	return is_private(site_id) and float(catalog.buildings[sites[site_id].building].get("toll", 0.0)) > 0.0
+
+
 func is_private(site_id: int) -> bool:
 	return sites.has(site_id) and sites[site_id].business.has("owner")
 
@@ -686,6 +695,30 @@ func buy_meal(budget: float) -> Dictionary:
 	return _take_food(sites.values().filter(is_shop), budget, true)
 
 
+## eine ware aus dem laden, wenn das geld dafür reicht und sie da ist: der preis oder -1.
+## das geld geht an den, dem der laden gehört, sonst in deine kasse.
+func buy_good(good: String, budget: float) -> float:
+	var best_site: Site = null
+	var best_price := INF
+	for site: Site in sites.values():
+		if not is_shop(site) or site.storage == null or site.storage.count(good) == 0:
+			continue
+		var asked := _meal_price(site, good)
+		if asked <= budget and asked < best_price:
+			best_site = site
+			best_price = asked
+	if best_site == null:
+		return -1.0
+	best_site.storage.remove(good, 1)
+	if best_site.business.has("owner"):
+		best_site.business.cash = Economy.cents(best_site.business.cash + best_price)
+	else:
+		pay("laden", best_price)
+	note_use(good, 1)
+	changed.emit("site", best_site.id)
+	return best_price
+
+
 func is_shop(site: Site) -> bool:
 	return site.complete() and catalog.buildings[site.building].get("shop", false)
 
@@ -988,7 +1021,7 @@ func to_dict() -> Dictionary:
 		"items": _string_keys(items.duplicate(true)), "sites": site_list, "progress": progress.duplicate(),
 		"targets": targets.duplicate(), "rot": rot.duplicate(true), "supplies": 1,
 		"prices": prices.duplicate(), "used": used.duplicate(true), "ledger": ledger.duplicate(true),
-		"market": market.duplicate(), "wagon_load": wagon_load.keys(), "wagon_unload": wagon_unload,
+		"market": market.duplicate(), "wagon_load": wagon_load.keys(), "wagon_unload": wagon_unload, "wagon_away": wagon_away, "trip": trip.duplicate(),
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 	}
@@ -1096,6 +1129,9 @@ func _load_economy(data: Dictionary) -> void:
 	for good: String in data.get("wagon_load", []):
 		wagon_load[good] = true
 	wagon_unload = data.get("wagon_unload", false)
+	wagon_away = data.get("wagon_away", false)
+	var saved_trip: Dictionary = data.get("trip", {})
+	trip = {"carter": int(saved_trip.get("carter", -1)), "back": int(saved_trip.get("back", -1)), "last": int(saved_trip.get("last", -1))}
 	merchant = {}
 	var saved: Dictionary = data.get("merchant", {})
 	if not saved.is_empty():

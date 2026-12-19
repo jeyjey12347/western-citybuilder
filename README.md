@@ -48,7 +48,7 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
-## testliste für ganz phase 5 (stand 5.7)
+## testliste für ganz phase 5 (stand 5.8)
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. am besten mit einem neuen spiel anfangen; alte spielstände laden weiter, haben aber teils alte werte (steuersätze, bank-schalter). `esc` → "testhilfe" hat knöpfe zum abkürzen (100 Dollar geben, Baumaterial hinlegen, Händler rufen, Pächter rufen, Steuern einziehen, Stadtkasse füllen, Jahreszeit überspringen). mit `t` gedrückt läuft die zeit schneller.
 
@@ -69,7 +69,8 @@ erst den neuen stand holen: `git pull`, dann `./start.sh`. am besten mit einem n
 - [ ] `b` → "Grundstück für Bewohner": abstecken, am schild verpachten oder verkaufen.
 - [ ] "Pächter rufen" (testhilfe): er holt dein material, baut selbst, verkauft morgens, zahlt pacht. `e` am haus zeigt kasse und was fehlt.
 - [ ] bei ihm kaufen geht, sein haus kannst du nicht anfassen. ohne geld fünf tage in folge: das haus gehört wieder dir.
-- [ ] neu in 5.7: von selbst eröffnen nur gewerbe, die sich wirklich lohnen (zu den echten einkaufspreisen). bei den jetzigen preisen sind das nur laden und sägemühle, weil mühle, bäckerei, schmiede und schreinerei verlust machen würden. die testhilfe "Pächter rufen" eröffnet trotzdem jedes.
+- [ ] von selbst eröffnen nur gewerbe, die sich wirklich lohnen (5.7). seit 5.8 lohnen sich auch mühle, bäckerei, schmiede und schreinerei, weil sie auf anteil arbeiten (siehe unten).
+- [ ] neu in 5.8: bei mühle, bäckerei, schmiede und schreinerei **kauft der besitzer kein material mehr und verkauft nichts im eigenen namen**: du oder deine träger bringen das material, der besitzer behält einen anteil (mühle ein achtel des mehls, bäckerei 30 % der brote, schmiede 37,5 % der nagelpakete, schreinerei 20 % der möbel), den rest legt er vor die tür für deine träger. `e` am haus zeigt kasse und was fehlt.
 
 **stadtkasse, steuern, bank (5.4, 5.6)**
 - [ ] `i` → "Übersicht" → "Stadtkasse": sätze je jahr (vermögensteuer in %, lizenz in $ je betrieb, straßen-kopfsteuer in $ je bewohner), voreinstellung 1,5 % / 12 $ / 2 $.
@@ -79,6 +80,18 @@ erst den neuen stand holen: `git pull`, dann `./start.sh`. am besten mit einem n
 - [ ] bank bauen, am fertigen haus `e`: einzahlen, abheben, leihen, zurückzahlen, zinsen steigen mit der zeit.
 - [ ] neu in 5.7: schalter "Kredit deckt Löhne bei leerer Kasse". bei leerer kasse und leerer stadtkasse leiht die bank von selbst für ein paar tage lohn, überschüssiges geld geht morgens zurück.
 - [ ] 100 tage ohne rückzahlung: mahnung, 120 tage: pfändung (mit "Jahreszeit überspringen" erreichbar).
+
+**ausgaben der bewohner (5.8)**
+- [ ] bau einen general store. in der übersicht stehen jetzt kleidung, whiskey und kohle. bring sie aus bozeman mit (händler rufen oder fahrt) und leg sie ins lager: träger füllen die regale für gut zehn tage.
+- [ ] bewohner mit geld kaufen kleidung (ein satz alle 45 tage), whiskey (eine flasche alle 5 tage) und im winter kohle (alle 3 tage). `i` → übersicht, kasse: "Laden" steigt. ein bewohner kauft nie, wenn danach weniger als fünf tageslöhne übrig blieben.
+- [ ] ohne ware im laden kauft keiner etwas.
+
+**fuhrmann (5.8)**
+- [ ] im wagenfenster (`e` am wagen) ein paar marktfähige waren zum verkauf markieren, ein lager und einen bewohner haben. ansprechen → "Fuhrmann nach Bozeman" (auch als dauerauftrag).
+- [ ] er geht zum wagen und fährt. der wagen verschwindet für zwei tage; `e` am (unsichtbaren) platz geht nicht, das wagenfenster sagt "Der Wagen ist unterwegs und kommt in … Tagen zurück", handeln geht dann nicht.
+- [ ] nach zwei tagen ist der wagen wieder da, er hat verkauft, was du markiert hast, und gekauft, was fehlte (essen, material, saatgut, laden-ware). sein lohn (zwei tageslöhne) kommt aus deiner kasse.
+- [ ] lohnt sich keine fahrt (kleine ladung, kein hunger), sagt die anheuern-meldung "Eine Fahrt lohnt sich gerade nicht." und ein dauerauftrag ruht.
+- [ ] speichern, während er unterwegs ist, und laden: wagen bleibt weg, er kommt zur selben zeit zurück.
 
 **bäume (5.6)**
 - [ ] baum fällen: stumpf, nach etwa 6 tagen ein setzling, nach 60 tagen (4 jahreszeiten) wieder ein baum. setzlinge sind kein hindernis. unter einem haus wächst nichts.
@@ -101,7 +114,17 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von phase 5.8 (lohnarbeit, ausgaben der bewohner, fuhrmann)
+
+1. **mühle auf anteil:** "Pächter rufen" (testhilfe) → mühle. leg getreide ins lager: träger bringen es zur mühle (der besitzer zahlt dafür nichts), ein achtel des mehls geht an ihn, der rest liegt bei der mühle und wird eingelagert. am nächsten morgen steht sein verkauf in der kasse des hauses (`e`).
+2. **historische ausbeute:** eine bäckerei macht aus 1 mehl jetzt 13 brote (vorher 8).
+3. **laden und ausgaben:** general store bauen, kleidung und whiskey vom händler holen. nach ein paar tagen sinkt das erspartes der bewohner, deine ladenkasse steigt.
+4. **fuhrmann:** siehe testliste.
+
+die werte stehen in `data/buildings.json` (`toll`), `data/goods.json` (`habit`) und `data/economy.json` (`carter`).
+
 ## balancing-schnelllauf (phase 5.5, nur für die entwicklung)
+- neu in 5.8: `fuhrmann=an` (ab zwölf arbeitern fährt ein bewohner statt des bots; der bot fuhr vorher gratis, der fuhrmann kostet zwei tageslöhne je fahrt).
 - start: `godot --headless --path . -s res://tools/schnelllauf.gd -- tage=300 csv=/tmp/lauf.csv` (mehr optionen im kopf der datei). ergebnis: eine zeile je 60 spieltage.
 - 300 tage mit sieben bewohnern dauern etwa eine minute, alle 2 460 tage etwa 12 minuten.
 

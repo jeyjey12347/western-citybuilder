@@ -105,7 +105,7 @@ func test_hiring_needs_something_to_do() -> void:
 	eq(people.hire(r.id, "tragen"), "HIRE_NO_STORE", "weder lager noch betrieb")
 	eq(people.orders(), ["faellen", "holen", "bauen"], "angebot ohne gebäude")
 	_build(state, "saegemuehle", 0, 8)
-	eq(people.orders(), ["faellen", "holen", "bauen", "saegen", "tragen"], "angebot mit sägemühle")
+	eq(people.orders(), ["faellen", "holen", "bauen", "saegen", "tragen", "fuhrmann"], "angebot mit sägemühle")
 
 
 func test_a_porter_clears_loose_goods_into_the_shed() -> void:

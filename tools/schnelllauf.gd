@@ -25,6 +25,12 @@ var bank_on := false
 var ambitious := false
 ## zum vergleichen mit 5.5: die zuzugsbremse (design 9.9) ausschalten
 var free_growth := false
+## der fuhrmann fährt statt des bots (design 9.10); aufruf mit `fuhrmann=an`
+## `betriebe=privat`: der bot baut mühle, bäckerei, schmiede und schreinerei nicht selbst, das überlässt er den bewohnern
+var leave_trades := false
+var use_carter := false
+var carter_id := -1
+var seen_trip := -1
 var back_day := -1
 var last_trip := -100
 var year_sum := {}
@@ -44,6 +50,8 @@ func _initialize() -> void:
 			"bank": bank_on = parts[1] == "an"
 			"wachstum": ambitious = parts[1] == "ehrgeizig"
 			"zuzug": free_growth = parts[1] == "frei"
+			"fuhrmann": use_carter = parts[1] == "an"
+			"betriebe": leave_trades = parts.size() > 1 and parts[1] == "privat"
 	_run.call_deferred()
 
 
@@ -95,9 +103,15 @@ func _expand() -> void:
 	var n: int = people.eaters()
 	# mindestens das lohnpolster, das der zuzug verlangt, plus einen tag
 	var reserve: float = (float(state.catalog.growth.wage_days) + 1.0) * (n + 1) * state.wage()
+	# etwas kasse bleibt für waren, die die bewohner im laden kaufen
+	if _count("laden") > 0:
+		reserve += 25.0
 	# neue wohnungen nur, wenn die kasse mehrere tage löhne trägt und alle satt sind
 	var healthy: bool = ambitious or (state.money > 10.0 * n * state.wage() and _fed(state.day) > 0.8)
 	if people.free_beds() < 2 and (healthy or n < 6) and _buy("blockhuette", 0.0):
+		return
+	# der laden zuerst und ohne lohnpolster: ohne ihn gibt es keine ausgaben der bewohner und keine betriebe
+	if n >= 4 and _count("laden") < 1 + n / 30 and _buy("laden", 0.0):
 		return
 	var wanted := [
 		["vorratsschuppen", 1 + n / 14],
@@ -112,6 +126,8 @@ func _expand() -> void:
 		["schmiede", 1 if n >= 20 else 0],
 	]
 	for entry: Array in wanted:
+		if leave_trades and entry[0] in ["muehle", "baeckerei", "schmiede", "schreinerei"]:
+			continue
 		if _count(entry[0]) < int(entry[1]):
 			if _buy(entry[0], reserve):
 				return
@@ -155,7 +171,13 @@ func _targets(n: int) -> Array:
 
 
 func _assign() -> void:
-	var workers: Array = people.residents.values().filter(func(r: RefCounted) -> bool: return not r.test and not people.owns_business(r))
+	if use_carter and not people.residents.has(carter_id):
+		carter_id = -1
+	var workers: Array = people.residents.values().filter(func(r: RefCounted) -> bool: return not r.test and not people.owns_business(r) and r.id != carter_id)
+	if use_carter and carter_id < 0 and workers.size() >= 12:
+		var driver: RefCounted = workers.pop_back()
+		carter_id = driver.id
+		people.set_standing(driver.id, true, "fuhrmann")
 	var targets := _targets(workers.size())
 	var have := {}
 	for r: RefCounted in workers:
@@ -201,6 +223,16 @@ func _imports() -> Dictionary:
 	if fields > 0 and seed_stock + state.wagon_storage.count("saatgut") < fields:
 		want["saatgut"] = fields - seed_stock
 	var eaters: int = people.eaters()
+	# was die dörfler im laden kaufen (kleidung, whiskey, im winter kohle), für gut zwanzig tage
+	var shop := false
+	for site: RefCounted in state.sites.values():
+		shop = shop or state.is_shop(site)
+	if shop:
+		for good: String in state.catalog.goods:
+			var habit: Dictionary = state.catalog.goods[good].get("habit", {})
+			if habit.is_empty() or (habit.has("season") and state.season() != int(habit.season)):
+				continue
+			want[good] = maxi(int(want.get(good, 0)), ceili(eaters * 20.0 / float(habit.every)))
 	var food: int = state.stock("verpflegung") + state.stock("brot") * 1 + state.stock("gemuese") * 4
 	if food < eaters * 3:
 		want["verpflegung"] = eaters * 4
@@ -224,6 +256,17 @@ func _trip(day: int) -> void:
 			buy.verpflegung = meals
 			budget -= meals * state.buy_price("verpflegung")
 		want.erase("verpflegung")
+	# waren für den laden: ein dritel der kasse ist dafür da, auch wenn danach der lohnpuffer fehlt
+	var shop_budget: float = cash * 0.34
+	for good: String in want.keys():
+		if not state.catalog.goods[good].has("habit"):
+			continue
+		var amount: int = mini(int(want[good]) - int(state.stock(good)), int(shop_budget / maxf(float(state.buy_price(good)), 0.01)))
+		if amount > 0:
+			buy[good] = amount
+			shop_budget -= amount * state.buy_price(good)
+			budget -= amount * state.buy_price(good)
+		want.erase(good)
 	for good: String in want:
 		var amount: int = int(want[good]) - int(state.stock(good))
 		if good == "saatgut" or good == "verpflegung":
@@ -262,6 +305,8 @@ func _daily(day: int) -> void:
 	if back_day >= 0 and day >= back_day:
 		state.wagon_away = false
 		back_day = -1
+	if use_carter:
+		state.wagon_unload = true
 	if OS.get_cmdline_user_args().has("betriebe") and day >= 100:
 		for id: int in state.sites.keys():
 			if state.is_private(id):
@@ -274,7 +319,12 @@ func _daily(day: int) -> void:
 	_assign()
 	_expand()
 	_wagon_marks()
-	if back_day < 0 and day - last_trip >= 2:
+	if use_carter and carter_id >= 0:
+		# erst ab zwölf arbeitern lohnt sich ein eigener fuhrmann, vorher fährt der bot selbst
+		if int(state.trip.last) != seen_trip:
+			seen_trip = int(state.trip.last)
+			counters.trips += 1
+	elif back_day < 0 and day - last_trip >= 2:
 		var load := 0.0
 		for good: String in EXPORTS:
 			load += state.wagon_storage.count(good) * Economy.sell_price(state, good)
@@ -293,6 +343,18 @@ func _bank() -> void:
 		Bank.deposit(state, spare)
 	elif state.money < 2.0 * people.eaters() * state.wage() and state.bank.deposit > 0.0:
 		Bank.withdraw(state, minf(state.bank.deposit, 5.0 * people.eaters() * state.wage()))
+
+
+## warum gründet keiner? (nur bei `gruendung`)
+func _why_no_founding() -> String:
+	var parts: Array = []
+	parts.append("hindernisse %s" % [Business.obstacles(state, people)])
+	parts.append("plätze %d" % Business.plots(state).size())
+	var founder: RefCounted = people.founder()
+	parts.append("gründer %.1f $" % (founder.money if founder != null else -1.0))
+	for trade: String in Business.trades(state):
+		parts.append("%s[gew=%s offen=%s vers=%s gew.=%.2f kap=%.1f]" % [trade, Business._wanted(state, people, trade), Business._market_open(state, trade), Business.supplied(state, trade), Business.day_profit(state, people, trade), Business.capital(state, trade)])
+	return "; ".join(parts)
 
 
 func _savings() -> float:
@@ -326,6 +388,8 @@ func _mood() -> float:
 
 
 func _report(day: int, final: bool) -> void:
+	if OS.get_cmdline_user_args().has("gruendung") and people.eaters() >= 41:
+		print("  gründung tag %d: %s" % [day, _why_no_founding()])
 	var line := "%d;%d;%d;%.2f;%.2f;%.2f;%.2f;%.0f;%.2f;%.2f;%d;%d;%d;%d;%d;%d;%d;%.0f;%.2f;%s" % [
 		state.year(), day, people.eaters(), state.money, state.town.cash, state.bank.deposit - state.bank.loan, _savings(),
 		sample.mood / maxi(sample.n, 1), state.wage(), state.price_index(), counters.arrived, counters.left, counters.closed, counters.founded,

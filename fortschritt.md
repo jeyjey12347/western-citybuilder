@@ -13,11 +13,12 @@
 - **phase 5.4 (stadtkasse, steuern, bank) ist abgenommen** („geht alles“). plan: `docs/superpowers/plans/2026-12-17-phase-5-4.md`.
 - **phase 5.5 (balancing-schnelllauf) ist abgenommen** (antworten vom 19.12.). plan: `docs/superpowers/plans/2026-12-17-phase-5-5.md`.
 - **phase 5.6 (historische steuern, bäume wachsen nach) ist abgenommen** ("passt so", 19.12.). plan: `docs/superpowers/plans/2026-12-19-phase-5-6.md`.
-- **phase 5.7 (wachstum und betriebe) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-7.md`.
+- **phase 5.7 (wachstum und betriebe) ist abgenommen** (19.12., mit aufträgen für 5.8). plan: `docs/superpowers/plans/2026-12-19-phase-5-7.md`.
+- **phase 5.8 (lohnarbeit, ausgaben der bewohner, fuhrmann) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-8.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 349 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 390 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -26,6 +27,15 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 5.8 kurz
+- betriebe auf anteil (`toll` in `data/buildings.json`): mühle 1/8 (belegt), bäckerei 30 %, schmiede 37,5 %, schreinerei 20 % (schätzungen). `Business.toll/_return_to_customers`, `WorldState.is_custom`; der besitzer zahlt kein material (`Hauling._deliver`) und kauft nichts (`_order`). brot 13 je mehl; ausgang der mühle 16, der bäckerei 64.
+- ausgaben der bewohner: `habit` an den waren (kleidung alle 45 tage, whiskey alle 5, kohle im winter alle 3), `Population._spend`, `WorldState.buy_good`; laden-regale füllen träger (`Hauling._shop_wants`) oder der besitzer (`Business._order`); der händler führt kleidung und whiskey.
+- fuhrmann: `sim/carter.gd` (`plan`, `depart`, `daily`), auftrag "fuhrmann", `Resident.away`, `state.trip` und `wagon_away` gespeichert, wagen unterwegs unsichtbar. fahrt lohnt, wenn die ladung 25 $ bringt, hunger herrscht, 20 tage nichts fuhr oder ein dringender einkauf ≥ 12,50 $ kostet **und** der wert mindestens den doppelten fahrtlohn ausmacht.
+- bot: `fuhrmann=an`, kauft nun auch laden-waren.
+- schnelllauf über 1200 tage (details design 9.10): normale zuzugsregeln → dorf bleibt bei 6 bewohnern; freier zuzug → 72 bewohner nach 300 tagen, der laden zieht das ersparte zurück (170–200 $ statt 560 $ ohne ausgaben); vier gründungen und vier pleiten (läden, schreinerei); mühle liegt knapp unter der gründungsschwelle (2,29 $ von 2,52 $).
+- zwei fehler im lauf gefunden und behoben: (1) der gründer wurde unter den mittellosen arbeitslosen gesucht, so gründete nie jemand (`Population.founder(min_money)`); (2) regalware (whiskey, kleidung) ließ die essensrechnung des ladens abstürzen (`ne` fehlt).
+- befund aus dem schnelllauf: der alte bot fuhr gratis. mit echtem fuhrmann (2 tageslöhne je fahrt) rutscht ein kleines dorf von etwa 15 bewohnern in eine armutsfalle (kasse ≈ 0, nichts zu verkaufen). der fuhrmann lohnt erst bei größerer ladung.
 
 ## phase 5.7 kurz
 - zuzug gebremst (`Population.growth_held`): 70 % satt, lohnpolster 3 tage, essen für 3 tage; meldung in der übersicht. bank-schalter `bank.auto` (`Bank.cover`, `Bank.can_cover`, automatische rückzahlung in `Bank.daily`).
@@ -90,7 +100,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu 5.7 abwarten. offen: wie das geld wieder vom ersparten der leute zum bürgermeister fließt (ausgaben der leute), preise für mühle/bäckerei/schreinerei, fuhrmann.
+1. rückmeldung zu 5.8 abwarten. offen: saloon (ausgaben der bewohner, später), ob der fuhrmann bei kleinen dörfern anders bezahlt werden soll, phase 5 abschließen und mit phase 6 (tiere, jagd, natur) weitermachen.
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung

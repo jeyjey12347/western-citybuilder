@@ -118,12 +118,22 @@ static func _fits(people: RefCounted, place: String, good: String, storage: RefC
 static func _shop_wants(people: RefCounted, place: String, good: String) -> int:
 	var state: RefCounted = people.state
 	var storage: RefCounted = state.sites[_number(place)].storage
+	var habit: Dictionary = state.catalog.goods[good].get("habit", {})
+	if not habit.is_empty():
+		# kleidung, whiskey, heizkohle: für gut zehn tage, kohle nur im winter
+		if habit.has("season") and state.season() != int(habit.season):
+			return 0
+		var held: int = storage.count(good)
+		for other: RefCounted in people.residents.values():
+			if other.haul.get("to", "") == place and other.haul.good == good:
+				held += int(other.haul.amount)
+		return maxi(ceili(people.eaters() * 10.0 / float(habit.every)) - held, 0)
 	var units: float = people.eaters()
 	for food: String in storage.counts:
-		units -= storage.count(food) * float(state.catalog.goods[food].ne)
+		units -= storage.count(food) * float(state.catalog.goods[food].get("ne", 0))
 	for other: RefCounted in people.residents.values():
 		if other.haul.get("to", "") == place:
-			units -= int(other.haul.amount) * float(state.catalog.goods[other.haul.good].ne)
+			units -= int(other.haul.amount) * float(state.catalog.goods[other.haul.good].get("ne", 0))
 	return maxi(ceili(units / float(state.catalog.goods[good].ne)), 0)
 
 
@@ -163,7 +173,7 @@ static func _start(people: RefCounted, r: RefCounted, from: String, to: String, 
 	var state: RefCounted = people.state
 	var limit := mini(available(people, from, good, r), room(people, to, good))
 	var private := _private(state, to)
-	if private and state.price(good) > 0.0:
+	if private and not state.is_custom(_number(to)) and state.price(good) > 0.0:
 		# nur so viel, wie er bezahlen kann
 		limit = mini(limit, int(state.sites[_number(to)].business.cash / state.price(good) + 0.0001))
 	if limit <= 0:
@@ -403,7 +413,7 @@ static func _deliver(people: RefCounted, r: RefCounted) -> void:
 	var state: RefCounted = people.state
 	var to: String = r.haul.to
 	var id := _number(to)
-	if _private(state, to):
+	if _private(state, to) and not state.is_custom(id):
 		# bezahlt wird bei lieferung; was unterwegs liegen bleibt, gehört noch dir
 		var business: Dictionary = state.sites[id].business
 		var cost: float = minf(Economy.cents(state.price(r.carrying) * r.carried), business.cash)

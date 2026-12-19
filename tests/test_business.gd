@@ -6,6 +6,7 @@ const WorldState = preload("res://sim/world_state.gd")
 const Population = preload("res://sim/population.gd")
 const Business = preload("res://sim/business.gd")
 const Economy = preload("res://sim/economy.gd")
+const Hauling = preload("res://sim/hauling.gd")
 
 
 func _state() -> WorldState:
@@ -159,15 +160,15 @@ func test_nails_come_from_bozeman_if_you_have_none() -> void:
 	ok(state.sites[t.plot].complete(), "fehlt: %s" % state.sites[t.plot].missing())
 
 
-func test_the_owner_orders_only_what_his_boards_can_use() -> void:
-	# lauf 5.5: die schreinerei kaufte 12 nagelpakete, hatte aber nur platz für bretter für 2 möbel
+func test_a_commission_owner_orders_nothing_himself() -> void:
+	# auf anteil bringen die kunden das material, auch die nägel kommen aus deinem lager
 	var t := _setup()
 	var state: WorldState = t.state
 	state.convert_site(t.plot, "schreinerei", {"owner": t.r.id, "deal": "pacht", "cash": 50.0, "broke": 0, "sales": 0.0, "season_sales": 0.0})
 	state.finish_site(t.plot)
 	Business._order(state, t.people, state.sites[t.plot])
-	eq(state.sites[t.plot].input.count("nagelpaket"), 2, "nägel für zwei möbel")
-	near(state.sites[t.plot].business.cash, 50.0 - 2 * state.buy_price("nagelpaket"), 0.001, "bezahlt")
+	eq(state.sites[t.plot].input.count("nagelpaket"), 0, "er kauft keine nägel")
+	eq(state.sites[t.plot].business.cash, 50.0, "und gibt nichts aus")
 
 
 func test_your_workers_keep_their_hands_off_a_private_business() -> void:
@@ -290,15 +291,12 @@ func test_business_is_saved() -> void:
 
 # --- 5.7: warum betriebe nicht pleitegehen sollen ---
 
-func test_the_profit_counts_imports_at_the_bozeman_price_with_markup() -> void:
+func test_the_profit_of_a_miller_is_his_share() -> void:
 	var t := _setup()
 	var state: WorldState = t.state
-	# mühle: acht durchgänge am tag, je 1 getreide (eingeführt, mit aufschlag) zu 1 mehl
-	var expected: float = Economy.revenue(state, {"mehl": 8}) - 8.0 * Economy.buy_price(state, "getreide")
-	near(Business.day_profit(state, t.people, "muehle"), expected, 0.001, "gewinn der mühle")
-	ok(Business.day_profit(state, t.people, "muehle") < state.wage() + Business.rent(state), "lohnt sich nicht")
-	# sägemühle: stämme kauft man im tal, nicht in bozeman
-	# sechs durchgänge (platz für 36 bretter), 6 stämme im tal zu 0,40
+	# mühle: so viele durchgänge wie ein werktag hergibt, je 1 mehl; ihm bleibt ein achtel
+	near(Business.day_profit(state, t.people, "muehle"), Economy.revenue(state, {"mehl": int(Business._cycles(state, "muehle"))}) * 0.125, 0.001, "gewinn der mühle")
+	# sägemühle: stämme kauft man im tal, bretter verkauft er selbst
 	near(Business.day_profit(state, t.people, "saegemuehle"), Economy.revenue(state, {"brett": 36}) - 6.0 * state.price("stamm"), 0.001, "gewinn der sägemühle")
 
 
@@ -314,7 +312,6 @@ func test_a_trade_must_earn_clearly_more_than_it_costs_to_live() -> void:
 		var chosen := Business.best_trade(state, t.people)
 		if chosen == trade:
 			ok(profit >= float(state.catalog.business.margin) * living, "%s: gewinn %.2f ist zu knapp" % [trade, profit])
-	ok(Business.best_trade(state, t.people) != "muehle", "die mühle lohnt nicht")
 
 
 func test_a_trade_needs_its_wood_or_boards_in_stock() -> void:
@@ -362,6 +359,31 @@ func test_the_founder_must_bring_part_of_the_money_himself() -> void:
 	ok(Business.found(state, t.people), "mit der hälfte des kapitals schon")
 
 
+func test_the_founder_is_one_who_can_pay_even_if_the_unemployed_are_broke() -> void:
+	# lauf 5.8: die arbeitslosen neuen hatten nie geld, also gründete im ganzen lauf keiner
+	var t := _setup()
+	var state: WorldState = t.state
+	for i in 41:
+		t.people.add_resident(Vector2(i % 8, 10 + i / 8))
+	_build(state, "laden", -15, 0)
+	_build(state, "saegemuehle", -15, 15)
+	_stock(state, t.store, {"stamm": 200, "brett": 200, "nagelpaket": 50})
+	var broke: RefCounted = null
+	var rich: RefCounted = null
+	for r: RefCounted in t.people.residents.values():
+		r.money = 0.0
+		r.standing = "feld"
+		r.order = "feld"
+	broke = t.people.residents.values()[0]
+	broke.standing = ""
+	broke.order = ""
+	rich = t.people.residents.values()[1]
+	rich.money = Business.capital(state, "schreinerei")
+	eq(t.people.founder(0.5 * Business.capital(state, "schreinerei")), rich, "der mit dem geld, auch wenn er arbeitet")
+	eq(t.people.founder(0.0), broke, "ohne mindestgeld ist der arbeitslose dran")
+	ok(Business.found(state, t.people), "es wird gegründet")
+
+
 func test_a_bankruptcy_closes_that_trade_for_thirty_days() -> void:
 	var t := _setup()
 	var state: WorldState = t.state
@@ -390,3 +412,89 @@ func test_the_lockout_is_saved() -> void:
 	copy.from_dict(JSON.parse_string(JSON.stringify(t.state.to_dict())))
 	eq(copy.lockout, t.state.lockout, "sperrfrist")
 	ok(copy.lockout.has("saegemuehle"), "gemerkt")
+
+
+# --- 5.7: lohnarbeit wie damals (mühlenabgabe, handwerkerlohn) ---
+
+func test_every_trade_pays_at_1865_prices() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	for i in 44:
+		t.people.add_resident(Vector2(i % 8, 10 + i / 8))
+	var need: float = float(state.catalog.business.margin) * (state.wage() + Business.rent(state))
+	for trade: String in Business.trades(state):
+		var profit := Business.day_profit(state, t.people, trade)
+		ok(profit >= need, "%s lohnt sich nicht: %.2f < %.2f" % [trade, profit, need])
+
+
+func test_millers_smiths_and_joiners_work_for_a_share() -> void:
+	var state := _state()
+	eq(Business.toll(state, "muehle"), 0.125, "ein achtel mehl als mühlenabgabe")
+	for trade: String in ["baeckerei", "schmiede", "schreinerei"]:
+		ok(Business.toll(state, trade) > 0.0 and Business.toll(state, trade) < 0.5, trade + ": anteil")
+	eq(Business.toll(state, "saegemuehle"), 0.0, "die sägemühle kauft und verkauft selbst")
+	eq(Business.toll(state, "laden"), 0.0, "der laden auch")
+
+
+func test_a_commission_owner_does_not_pay_for_the_material_you_bring() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	var mill := _build(state, "muehle", 40, 0)
+	state.sites[mill].business = {"owner": t.r.id, "deal": "pacht", "cash": 5.0, "broke": 0, "sales": 0.0, "season_sales": 0.0}
+	var money: float = state.money
+	var porter: RefCounted = t.people.add_resident(Vector2(40, 3))
+	porter.carrying = "getreide"
+	porter.carried = 2
+	porter.haul = {"to": "in:%d" % mill, "from": "store:%d" % t.store, "good": "getreide", "amount": 2}
+	Hauling._deliver(t.people, porter)
+	eq(state.sites[mill].input.count("getreide"), 2, "geliefert")
+	eq(state.sites[mill].business.cash, 5.0, "er zahlt nichts, es ist dein getreide")
+	eq(state.money, money, "und du bekommst nichts dafür")
+
+
+func test_a_miller_keeps_one_eighth_and_you_get_the_rest_back() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	var mill := _build(state, "muehle", 40, 0)
+	state.sites[mill].business = {"owner": t.r.id, "deal": "pacht", "cash": 5.0, "broke": 0, "sales": 0.0, "season_sales": 0.0}
+	state.sites[mill].output.add("mehl", 16)
+	var before: float = state.sites[mill].business.cash
+	Business.daily(state, t.people)
+	ok(state.sites[mill].business.sales > 0.0, "zwei von sechzehn verkauft")
+	ok(state.sites[mill].business.sales < Economy.revenue(state, {"mehl": 3}), "nicht mehr als zwei")
+	eq(state.sites[mill].output.count("mehl"), 0, "alles ist aus der mühle")
+	eq(state.stock("mehl"), 14, "vierzehn liegen vor der tür für dich")
+	ok(state.sites[mill].business.cash > before - 3.0, "einnahmen aus dem anteil")
+
+
+func test_a_miller_does_not_lose_a_fraction_of_a_sack() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	var mill := _build(state, "muehle", 40, 0)
+	state.sites[mill].business = {"owner": t.r.id, "deal": "pacht", "cash": 50.0, "broke": 0, "sales": 0.0, "season_sales": 0.0}
+	var sold := 0
+	var returned := 0
+	for day in 8:
+		state.sites[mill].output.add("mehl", 1)
+		Business.daily(state, t.people)
+	returned = state.stock("mehl")
+	sold = 8 - returned
+	eq(sold, 1, "acht einzelne säcke ergeben genau eine abgabe")
+
+
+func test_a_commission_trade_needs_only_two_rounds_of_material_to_start() -> void:
+	# auf anteil kommt das material von den kunden nach bedarf, nicht für zwei volle arbeitstage
+	var t := _setup()
+	var state: WorldState = t.state
+	_stock(state, t.store, {"getreide": 1})
+	ok(not Business.supplied(state, "muehle"), "ein sack ist zu wenig")
+	_stock(state, t.store, {"getreide": 1})
+	ok(Business.supplied(state, "muehle"), "zwei säcke reichen für den anfang")
+
+
+func test_a_commission_trade_needs_all_the_material_in_town() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	ok(not Business.supplied(state, "muehle"), "kein getreide")
+	_stock(state, t.store, {"getreide": 40})
+	ok(Business.supplied(state, "muehle"), "getreide da, auch wenn es aus bozeman kommt")

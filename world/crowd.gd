@@ -97,6 +97,11 @@ func shown_position(r: RefCounted) -> Vector2:
 	return r.previous.lerp(r.position, clampf(people.total_minutes - r.clock, 0.0, 1.0))
 
 
+## wer als fuhrmann unterwegs ist, ist nicht im dorf.
+static func hidden(r: RefCounted) -> bool:
+	return r.away >= 0
+
+
 ## wer im haus schläft, ist nicht zu sehen.
 func indoors(r: RefCounted) -> bool:
 	return r.activity == "schlafen" and r.home >= 0 and r.position.distance_to(r.previous) < 0.05 and r.position.distance_to(people.door(r)) < 0.5
@@ -107,7 +112,7 @@ func _sort(eye: Vector2) -> void:
 	var mid := []
 	for r: RefCounted in people.residents.values():
 		var gap: float = eye.distance_squared_to(r.position)
-		if gap > pow(MID_RANGE * range_factor, 2.0) or indoors(r):
+		if gap > pow(MID_RANGE * range_factor, 2.0) or hidden(r) or indoors(r):
 			continue
 		(near if gap <= NEAR_RANGE * NEAR_RANGE else mid).append([gap, r])
 	var closest := func(a: Array, b: Array) -> bool: return a[0] < b[0]

@@ -59,6 +59,11 @@ static func obstacles(state: RefCounted, people: RefCounted) -> Array:
 	return result
 
 
+## anteil, den der besitzer behält, wenn er für dich arbeitet (mühlenabgabe, handwerkerlohn); 0 = kauft und verkauft selbst.
+static func toll(state: RefCounted, trade: String) -> float:
+	return float(state.catalog.buildings[trade].get("toll", 0.0))
+
+
 static func trades(state: RefCounted) -> Array:
 	return state.catalog.buildings.keys().filter(func(id: String) -> bool: return state.catalog.buildings[id].get("business", false))
 
@@ -105,6 +110,9 @@ static func day_profit(state: RefCounted, people: RefCounted, trade: String) -> 
 	var sales := {}
 	for good: String in job.outputs:
 		sales[good] = int(cycles * int(job.outputs[good]))
+	if toll(state, trade) > 0.0:
+		# auf anteil: material und fertiges gehören den kunden, ihm bleibt sein anteil
+		return Economy.revenue(state, sales) * toll(state, trade)
 	var costs := 0.0
 	for good: String in job.get("inputs", {}):
 		costs += cycles * int(job.inputs[good]) * input_cost(state, good)
@@ -127,10 +135,14 @@ static func supplied(state: RefCounted, trade: String) -> bool:
 	if _is_shop(state, trade):
 		return true
 	var job: Dictionary = state.catalog.jobs[state.catalog.buildings[trade].station.recipes[0].job]
+	var on_share := toll(state, trade) > 0.0
 	for good: String in job.get("inputs", {}):
-		if state.catalog.goods[good].get("import", false):
+		# auf anteil liegt auch das eingeführte schon bei dir, sonst gibt es nichts zu tun
+		if state.catalog.goods[good].get("import", false) and not on_share:
 			continue
-		if state.stock(good) < ceili(_data(state, "supply_days") * _cycles(state, trade) * int(job.inputs[good])):
+		# auf anteil kommt das material von den kunden, nach bedarf: zwei durchgänge genügen als anfang
+		var rounds: float = float(_data(state, "supply_days")) if on_share else _data(state, "supply_days") * _cycles(state, trade)
+		if state.stock(good) < ceili(rounds * int(job.inputs[good])):
 			return false
 	return true
 
@@ -173,15 +185,15 @@ static func found(state: RefCounted, people: RefCounted, forced: bool = false) -
 	if free.is_empty() or (not forced and not obstacles(state, people).is_empty()):
 		return false
 	var trade := best_trade(state, people, forced)
-	var founder: RefCounted = people.founder()
-	if trade == "" or founder == null:
+	if trade == "":
+		return false
+	var cash := capital(state, trade)
+	# ein teil des geldes muss er selbst mitbringen, sonst ist es kein betrieb, sondern ein geschenk
+	var founder: RefCounted = people.founder(0.0 if forced else _data(state, "own_share") * cash)
+	if founder == null:
 		return false
 	var site: RefCounted = state.sites[free[0]]
 	var deal: String = site.business.offer
-	var cash := capital(state, trade)
-	# ein teil des geldes muss er selbst mitbringen, sonst ist es kein betrieb, sondern ein geschenk
-	if not forced and founder.money < _data(state, "own_share") * cash:
-		return false
 	if deal == "verkauf":
 		cash += lot_price(state)
 	# erst das ersparte, den rest bringt man von zu hause mit
@@ -270,6 +282,11 @@ static func _sell(state: RefCounted, site: RefCounted) -> void:
 			goods[good] = site.output.count(good)
 	if goods.is_empty():
 		return
+	var share := toll(state, site.building)
+	if share > 0.0:
+		goods = _return_to_customers(state, site, goods, share)
+		if goods.is_empty():
+			return
 	site.business.sales = Economy.revenue(state, goods)
 	site.business.cash = Economy.cents(site.business.cash + site.business.sales)
 	site.business.season_sales = Economy.cents(site.business.get("season_sales", 0.0) + site.business.sales)
@@ -277,6 +294,24 @@ static func _sell(state: RefCounted, site: RefCounted) -> void:
 		state.market[good] = state.market.get(good, 0.0) + goods[good]
 		site.output.remove(good, goods[good])
 	state.changed.emit("station", site.id)
+
+
+## auf anteil: der besitzer behält seinen anteil, der rest liegt vor der tür für dich.
+## angebrochene säcke merkt er sich bis zum nächsten tag.
+static func _return_to_customers(state: RefCounted, site: RefCounted, goods: Dictionary, share: float) -> Dictionary:
+	var rest: Dictionary = site.business.get_or_add("rest", {})
+	var kept := {}
+	for good: String in goods:
+		var owed: float = float(rest.get(good, 0.0)) + goods[good] * share
+		var mine := mini(int(owed + 0.0001), goods[good])
+		rest[good] = owed - mine
+		if mine > 0:
+			kept[good] = mine
+		if goods[good] - mine > 0:
+			state.drop(good, goods[good] - mine, site.position.x + 3.5, site.position.y)
+		site.output.remove(good, goods[good] - mine)
+	state.changed.emit("station", site.id)
+	return kept
 
 
 ## was es bei dir nicht gibt, aber in bozeman, kommt von dort.
@@ -289,8 +324,17 @@ static func _order(state: RefCounted, people: RefCounted, site: RefCounted) -> v
 		target = site.storage
 		var portions: int = people.eaters()
 		for food: String in target.counts:
-			portions -= target.count(food) * int(state.catalog.goods[food].get("ne", 1))
+			portions -= target.count(food) * int(state.catalog.goods[food].get("ne", 0))
 		needed = {"verpflegung": portions}
+		# was die dörfler sonst noch kaufen: für gut zehn tage
+		for good: String in state.catalog.goods:
+			var habit: Dictionary = state.catalog.goods[good].get("habit", {})
+			if habit.is_empty() or (habit.has("season") and state.season() != int(habit.season)):
+				continue
+			needed[good] = ceili(people.eaters() * 10.0 / float(habit.every)) - target.count(good)
+	elif toll(state, site.building) > 0.0:
+		# das material bringen die kunden
+		return
 	else:
 		target = site.input
 		var inputs: Dictionary = state.station_inputs(site.id)

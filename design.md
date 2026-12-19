@@ -305,9 +305,9 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 | sattel | 12 | 8,00 | – | sattlerei |
 | wolle | 5 | 0,80 | – | ranch |
 | stoff | 5 | 1,60 | – | schneiderei |
-| kleidung | 2 | 3,00 | – | schneiderei, import |
+| kleidung | 3 | 7,00 | – | schneiderei, import (ein arbeitsanzug samt stiefeln; schätzung) |
 | heu | 20 | 0,15 | 2 jahre | wiese |
-| whiskey | 1 | 0,25 | – | brennerei, import |
+| whiskey | 1 | 0,40 | – | brennerei, import (eine flasche; schätzung) |
 | medizin | 1 | 1,00 | – | nur import |
 | kaffee, zucker | 1 | 0,50 | – | nur import |
 | gold (unze) | 0,03 | 20,00 | – | stollen, bach |
@@ -323,7 +323,7 @@ alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (
 | fleisch trocknen | lagerfeuer, rauchhaus | 1 frischfleisch | 1 trockenfleisch | 30 |
 | möbel bauen | schreinerei | 6 bretter, 1 nagelpaket | 1 möbel | 120 |
 | mahlen | mühle (von hand: 90) | 1 getreide | 1 mehl | 30 |
-| backen | bäckerei (lagerfeuer: 150) | 1 mehl | 8 brote | 60 |
+| backen | bäckerei (lagerfeuer: 150) | 1 mehl (10 kg) | 13 brote (je 1 kg) | 60 |
 | gerben | gerberei | 1 haut | 1 leder | 90 |
 | sattel nähen | sattlerei | 3 leder, 1 nagelpaket | 1 sattel | 300 |
 | weben | schneiderei | 1 wolle | 1 stoff | 90 |
@@ -415,8 +415,55 @@ beschlossen am 19.12. nach dem schnelllauf von 5.5 (schnelles wachstum bricht ei
 - **zuzug** (`growth`): ab 6 bewohnern kommt nur jemand, wenn mindestens 70 % satt sind (`min_fed`), dein geld plus stadtkasse (plus kreditspielraum bei eingeschaltetem bank-schalter) drei tage lohn für alle samt dem neuen trägt (`wage_days`) und für drei tage essen im lager liegt (`food_days`). warum es gerade stockt, steht in der übersicht.
 - **bank als puffer:** schalter „Kredit deckt Löhne bei leerer Kasse“ (standard aus, weil schulden zinsen kosten und nach 120 tagen gepfändet wird). dann leiht die bank bei leerer kasse und stadtkasse von selbst ein paar tage lohn, im rahmen der kreditgrenze, und nimmt überschuss jeden morgen zurück.
 - **betriebe:** der gewinn rechnet mit dem ertrag eines ganzen tages (die preise fallen beim verkaufen) und dem echten einkauf (eingeführtes zu bozeman-preisen mit aufschlag). nötig sind: gewinn mindestens das 1,5-fache von lohn und pacht (`margin`), ein nicht zugeschütteter markt (`min_demand`), stämme und bretter für zwei arbeitstage vor ort (`supply_days`), die hälfte des startkapitals aus eigenem ersparten (`own_share`) und keine pleite des gleichen gewerbes in den letzten 30 tagen (`lockout_days`).
-- **was das für die preise heißt:** zu den preisen von 1865 lohnen sich für einen privaten besitzer nur laden und sägemühle. mühle (−1,60 $ am tag), bäckerei (−4,35 $), schmiede (+1,68 $, zu wenig) und schreinerei (−2,40 $) würden verlust machen; das war auch der grund für die vielen pleiten in 5.5. wer sie will, muss die preise anpassen (zum beispiel möbel; der preis ist eine schätzung) oder sie selbst betreiben.
-- **export:** der bot fährt jetzt alle zwei tage und ab 25 $ ladung. ein fuhrmann, der fahrten ohne dich macht, ist noch nicht gebaut.
+- **was das für die preise hieß:** in 5.7 lohnten sich zu den preisen von 1865 nur laden und sägemühle. mühle (−1,60 $ am tag), bäckerei (−4,35 $), schmiede (+1,68 $) und schreinerei (−2,40 $) machten verlust; das war auch der grund für die vielen pleiten in 5.5. die lösung steht in 9.10 (lohnarbeit).
+- **export:** der bot fährt alle zwei tage und ab 25 $ ladung. den fuhrmann, der fahrten ohne dich macht, gibt es seit 5.8 (9.10).
+
+### 9.10 lohnarbeit, ausgaben der bewohner, fuhrmann (5.8)
+beschlossen am 19.12. nach dem bericht zu 5.7. leitlinie des spielers: **der historische fokus steht vor dem balancing.** werte in `data/buildings.json` (`toll`), `data/goods.json` (`habit`) und `data/economy.json` (`carter`).
+
+**1. lohnarbeit statt ein- und verkauf.** im 19. jahrhundert arbeiteten müller, bäcker, schmiede und tischler überwiegend für kunden: man brachte sein getreide, sein eisen oder sein holz und zahlte mit einem anteil oder einem lohn. so stand es auch in den quellen:
+
+- müller nahmen als mühlenabgabe ein achtel des getreides ([nebraska state historical society](https://usgennet.org/usa/ne/topic/resources/NSHS/EDLFT/edlft17.html)). eine kleine montana-mühle mahlte etwa ein dutzend bushel am tag (museumstafel, svcalt.mt.gov). im gallatin-tal gab es 1866 schon drei mühlen für etwa 20 000 bushel weizen der ernte von 1865 (bozeman magazine, „gallatin agricultural history“).
+- der preisrahmen der goldlager: 1863 in bannack mehl 25 $ je 100 pfund, tagelohn 5 $ (arbeiter) und 6–8 $ (handwerker), bauholz 150–400 $ je 1000 brettfuß (sammlung der university of utah library, id 308856). mehlsäcke zu 98 pfund kosteten im winter 1864/65 in virginia city 22–26,50 $ (washington historical quarterly, „historic bread riot in virginia city“). weizen kostete in walla walla 5 $ je bushel (trexler, [„flour and wheat in the montana gold camps 1862–1870“](https://archive.org/details/cu31924013918218)).
+
+so ist es gebaut: mühle, bäckerei, schmiede und schreinerei sind betriebe **auf anteil** (`toll`). der besitzer kauft nichts und verkauft nichts im eigenen namen: das material bringst du oder deine träger, es kostet den besitzer nichts, und aus dem fertigen behält er seinen anteil (verkauft in bozeman). den rest legt er für dich vor die tür.
+
+| betrieb | anteil des besitzers | herkunft |
+|---|---|---|
+| mühle | 1/8 des mehls | belegt (siehe oben) |
+| bäckerei | 30 % der brote | schätzung |
+| schmiede | 37,5 % der nagelpakete | schätzung (viel arbeit, wenig material) |
+| schreinerei | 20 % der möbel | schätzung |
+| sägemühle, laden | – | kaufen und verkaufen selbst |
+
+die sägemühle verkauft ihre bretter selbst (im tal und nach bozeman) und bleibt deshalb bei kauf und verkauf. die anteile sind so gewählt, dass jeder betrieb mindestens das anderthalbfache von lohn und pacht bringt (test `test_every_trade_pays_at_1865_prices`).
+
+dazu zwei korrekturen an den rezepten: 10 kg mehl geben **13 brote zu 1 kg** (statt 8; schätzung nach der üblichen bäckerregel, dass aus mehl etwa ein drittel mehr brot wird). die ausbeute der mühle (in wirklichkeit etwa 72 %) haben wir **nicht** nachgebildet, weil es kein abfallprodukt (kleie, viehfutter) im spiel gibt; der müller bekommt sein achtel, das ist die abgabe.
+
+**2. ausgaben der bewohner.** das gesparte floss bisher nicht zurück. jetzt gehen bewohner in den laden:
+
+| ware | wann | preis | herkunft |
+|---|---|---|---|
+| kleidung | alle 45 tage ein satz | 7,00 $ | schätzung. arbeitskleidung war in den lagern sehr teuer ([old missoula, hell gate store](https://oldmissoula.com/?p=1863)), im osten viel billiger |
+| whiskey | alle 5 tage eine flasche | 0,40 $ | schätzung. in den goldlagern kostete er 10–20 $ je gallone (hell gate store) |
+| heizkohle | im winter alle 3 tage | 0,50 $ | wie die kohle im spiel |
+
+die regeln: ein bewohner kauft nur, wenn nach dem kauf noch fünf tageslöhne bleiben (`spend_cushion_days`); der laden verkauft zum ladenpreis (besitzer: mit aufschlag, sonst in deine kasse, ledger „laden“). ist nichts da, kauft er nichts und wartet. träger füllen die regale aus deinen lagern (für zehn tage), ein privater ladenbesitzer bestellt selbst. der händler in bozeman führt kleidung und whiskey.
+
+**3. der fuhrmann.** auftrag „fuhrmann nach bozeman“ (wie fällen oder tragen, auch als dauerauftrag). der bewohner geht zum wagen, handelt dort und fährt **zwei tage**; der wagen ist weg (nicht zu sehen, nicht im weg, nicht benutzbar). bei der rückkehr bekommt er zwei tageslöhne aus deiner kasse (`wage_factor` 1,0).
+
+- verkauft wird nur, was du im wagenfenster zum verkauf markiert hast.
+- gekauft wird, was fehlt: verpflegung für vier tage je esser, material für die betriebe (zwanzig einheiten), saatgut für die felder und waren für den laden (für zwanzig tage), nie mehr als 60 % der kasse für essen und nie unter sechs tageslöhne für alle.
+- eine fahrt lohnt sich (`Carter.plan`), wenn die ladung 25 $ bringt, die leute hungern (essen für mindestens einen tag für alle), lange nichts gefahren wurde (20 tage) oder ein dringender einkauf mindestens 12,50 $ kostet, **und** ladung plus einkauf mindestens das doppelte seines lohns ausmachen. sonst fährt er nicht und der dauerauftrag ruht.
+- du kannst den wagen selbst fahren, solange du auf ihm sitzt (der fuhrmann lässt ihn dann stehen). ist er unterwegs, kann niemand handeln.
+- gespeichert werden die abwesenheit des fuhrmanns, die rückkehr und der wagenzustand.
+
+**ergebnisse des schnelllaufs (19.12., bot `tools/schnelllauf.gd`, ehrgeizig, bank an):**
+
+- **1200 tage mit den normalen zuzugsregeln, handwerke den bewohnern überlassen (`betriebe=privat`):** das dorf bleibt bei 6 bewohnern (die zuzugsbremse verlangt ein lohnpolster, das die bot-kasse nie erreicht). der laden bringt im ersten jahr 180 $ je 60 tage (die bewohner geben ihr erspartes aus), dann sinkt es auf etwa 8 $ je 60 tage, weil die löhne mangels verkäufen schrumpfen. keine gründungen (unter 41 bewohnern). das ersparte steht bei 270 $, es wächst nicht mehr.
+- **mit freiem zuzug (`zuzug=frei`), gleiche einstellung:** 30 bewohner nach 119 tagen, 63 nach 239, 72 nach 299 (dann nur noch 11 % satt, weil die stadt schneller wächst als essen und löhne). der laden nimmt 110–175 $ je 60 tage ein, das ersparte bleibt trotz 63–72 bewohnern bei 170–200 $ (ohne ausgaben wuchs es mit 27 bewohnern in 239 tagen auf 560 $): die ausgaben der bewohner ziehen das geld wirklich zurück. betriebe: in 300 tagen vier gründungen (drei läden, eine schreinerei) und vier pleiten.
+- **warum keine mühle, bäckerei, schmiede:** bei 72 bewohnern bringt die mühle 2,29 $ am tag (nötig 2,52 $, weil der lohn gestiegen ist), bäckerei, schmiede und schreinerei haben kein material im lager (mehl, roheisen, kohle, bretter müssten erst dort liegen).
+- **fuhrmann im bot:** mit echtem fahrtlohn (zwei tageslöhne) und kleinen dörfern (unter etwa 15 bewohnern, wenig zu verkaufen) fährt der fuhrmann kaum und das dorf gerät in eine armutsfalle. er lohnt erst, wenn der wagen voll wird.
 
 ### 9.6 bank (ab boomtown)
 einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermögens. 2 jahre ohne zahlung: pfändung.

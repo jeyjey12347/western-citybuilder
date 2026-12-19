@@ -16,6 +16,7 @@ const Catalog = preload("res://sim/catalog.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const StateView = preload("res://world/state_view.gd")
 const Wagon = preload("res://world/wagon.gd")
+const Shapes = preload("res://world/shapes.gd")
 const Economy = preload("res://sim/economy.gd")
 const Interaction = preload("res://player/interaction.gd")
 const Panels = preload("res://ui/panels.gd")
@@ -590,6 +591,10 @@ func _process(delta: float) -> void:
 		state.new_day(clock.day_index())
 		save_to_slot(SaveGame.next_auto_slot(save_folder))
 	_show_merchant()
+	# fährt der fuhrmann, ist der wagen weg: nicht zu sehen und nicht im weg
+	state.wagon_busy = driving
+	wagon.visible = not state.wagon_away
+	wagon.collision_layer = 0 if state.wagon_away else Shapes.WORLD
 	interaction.minutes_per_second = 24.0 / settings.day_length * (FAST_TIME_FACTOR if fast else 1.0)
 	hud.show_carry(_carry_text())
 	sky.update(clock.hour_float(), clock.season())

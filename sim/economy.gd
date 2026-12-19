@@ -13,7 +13,7 @@ const RECOVERY := 0.3
 const MERCHANT_DAYS := 4
 const MERCHANT_OPENS := 8.0
 const MERCHANT_CLOSES := 18.0
-const MERCHANT_STOCK := {"nagelpaket": 40, "kohle": 10, "roheisen": 6, "saatgut": 4, "werkzeug": 2, "verpflegung": 30, "mehl": 6}
+const MERCHANT_STOCK := {"nagelpaket": 40, "kohle": 10, "roheisen": 6, "saatgut": 4, "werkzeug": 2, "verpflegung": 30, "mehl": 6, "kleidung": 12, "whiskey": 24}
 
 
 static func cents(amount: float) -> float:
@@ -56,6 +56,8 @@ static func cost(state: RefCounted, buy: Dictionary) -> float:
 
 ## prüft ein geschäft: verkauft wird aus dem wagen, gekauftes kommt hinein.
 static func problem(state: RefCounted, sell: Dictionary, buy: Dictionary, merchant: bool) -> String:
+	if state.wagon_away and not merchant:
+		return "TRADE_WAGON_AWAY"
 	var weight: float = state.wagon_storage.weight()
 	var any := false
 	for good: String in sell:

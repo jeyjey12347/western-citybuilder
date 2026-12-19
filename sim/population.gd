@@ -20,6 +20,7 @@ const Economy = preload("res://sim/economy.gd")
 const Business = preload("res://sim/business.gd")
 const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
+const Carter = preload("res://sim/carter.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
 const PATH := "res://data/people.json"
@@ -161,12 +162,13 @@ func owns_business(r: Resident) -> bool:
 
 
 ## wer als nächstes einen betrieb aufmachen würde: am liebsten jemand ohne
-## arbeit, und von denen der mit dem meisten ersparten.
-func founder() -> Resident:
+## arbeit, und von denen der mit dem meisten ersparten. wer weniger als `min_money`
+## hat, kommt nicht in frage (er kann seinen anteil nicht bezahlen).
+func founder(min_money: float = 0.0) -> Resident:
 	var best: Resident = null
 	var best_score := -INF
 	for r: Resident in residents.values():
-		if r.test or owns_business(r):
+		if r.test or owns_business(r) or r.money < min_money:
 			continue
 		var score := r.money + (0.0 if r.order != "" or r.standing != "" else 100000.0)
 		if score > best_score:
@@ -302,6 +304,8 @@ func _hourly() -> void:
 
 
 func _step(r: Resident) -> void:
+	if r.away >= 0:
+		return
 	var now := plan(r, r.clock)
 	if r.order != "" and fmod(r.clock, 1440.0) >= WORK_END * 60.0:
 		_pay(r)
@@ -378,6 +382,7 @@ func orders() -> Array:
 		result.append("feld")
 	if _has_stores():
 		result.append("tragen")
+		result.append("fuhrmann")
 	return result
 
 
@@ -393,6 +398,10 @@ func _fields() -> Array:
 func _missing_for(order: String) -> String:
 	if order == "tragen":
 		return "" if _has_stores() else "HIRE_NO_STORE"
+	if order == "fuhrmann":
+		if state.wagon_away:
+			return "HIRE_WAGON_AWAY"
+		return "" if not Carter.plan(state, self).is_empty() else "HIRE_NO_TRIP"
 	if order == "saegen" and _stations(order).is_empty():
 		return "HIRE_NO_SAWMILL"
 	if order in STATION_ORDERS and _stations(order).is_empty():
@@ -512,12 +521,27 @@ func _work(r: Resident) -> void:
 			busy = _work_station(r, order)
 		"tragen":
 			busy = _work_carry(r)
+		"fuhrmann":
+			busy = _work_wagon(r)
 		"betrieb":
 			busy = _work_business(r)
 	if busy:
 		r.last_worked = int(r.clock / 1440.0)
 	else:
 		_stroll(r, 10.0)
+
+
+## zum wagen gehen und losfahren, wenn sich die fahrt noch lohnt.
+func _work_wagon(r: Resident) -> bool:
+	if not _walk_to(r, state.wagon_position + Vector2(3.0, 0.0), 1.5):
+		return true
+	if Carter.depart(state, self, r) != "":
+		return false
+	r.order = ""
+	r.activity = ""
+	_release(r)
+	_drop_load(r)
+	return true
 
 
 func _work_fell(r: Resident) -> bool:
@@ -788,6 +812,24 @@ func _eat(r: Resident, day: int) -> void:
 		r.fed_day = day
 
 
+## was man sich im laden leistet: kleidung, whiskey, im winter heizkohle. es muss genug fürs essen bleiben.
+func _spend(r: Resident, day: int) -> void:
+	var cushion: float = state.wage() * float(state.catalog.business.get("spend_cushion_days", 5))
+	for good: String in state.catalog.goods:
+		var habit: Dictionary = state.catalog.goods[good].get("habit", {})
+		if habit.is_empty():
+			continue
+		if habit.has("season") and state.season() != int(habit.season):
+			continue
+		if day - int(r.bought.get(good, -100000)) < int(habit.every):
+			continue
+		var paid := state.buy_good(good, r.money - cushion)
+		if paid < 0.0:
+			continue
+		r.money = Economy.cents(r.money - paid)
+		r.bought[good] = day
+
+
 ## zeitsprung (testhilfe): niemand arbeitet, isst oder geht in der zwischenzeit.
 func skip_to(minutes: float) -> void:
 	total_minutes = minutes
@@ -831,6 +873,7 @@ func growth_held(day: int) -> String:
 
 func _new_day(day: int) -> void:
 	assign_homes()
+	Carter.daily(state, self, day)
 	Business.daily(state, self)
 	Business.found(state, self)
 	if day > 0 and day % state.catalog.days_per_season == 0:
@@ -839,9 +882,10 @@ func _new_day(day: int) -> void:
 	for event: Dictionary in Bank.daily(state, self, day):
 		bank_notice.emit(event.kind, event.amount)
 	for r: Resident in residents.values():
-		if not r.test:
+		if not r.test and r.away < 0:
 			_rent(r)
 			_eat(r, day)
+			_spend(r, day)
 	var total := 0.0
 	var real := 0
 	for r: Resident in residents.values():

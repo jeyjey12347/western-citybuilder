@@ -386,6 +386,8 @@ func _fill_shop() -> void:
 
 ## am planwagen: nach bozeman fahren und festlegen, was die träger tun.
 func _fill_wagon_trade() -> void:
+	if _state.wagon_away:
+		_line(tr("PANEL_WAGON_AWAY").format({"days": maxi(int(_state.trip.back) - _state.day, 1)}))
 	_button(_row_of_buttons(), "unload", "PANEL_UNLOAD_ON" if _state.wagon_unload else "PANEL_UNLOAD_OFF", func() -> void:
 		_state.wagon_unload = not _state.wagon_unload
 		_refresh.call_deferred())

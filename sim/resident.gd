@@ -1,7 +1,7 @@
 extends RefCounted
 ## eine person. nur daten; das verhalten steht in population.gd.
 
-const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock", "haul", "cart", "standing", "hired_day", "food_ne", "fed_day", "variety", "last_food", "money"]
+const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock", "haul", "cart", "standing", "hired_day", "food_ne", "fed_day", "variety", "last_food", "money", "bought", "away"]
 
 var id := 0
 var first := ""
@@ -28,6 +28,10 @@ var food_ne := 0.0
 ## erspartes aus dem lohn
 var money := 0.0
 var fed_day := -10
+## seit welchem tag als fuhrmann unterwegs, -1 = im dorf
+var away := -1
+## wann (tag) zuletzt gekauft wurde: kleidung, whiskey, heizkohle
+var bought := {}
 var variety := false
 var last_food := ""
 ## laufende beförderung, siehe hauling.gd
@@ -73,6 +77,8 @@ func from_dict(data: Dictionary) -> void:
 				set(key, float(value))
 			_:
 				set(key, value)
+	for key: String in bought.keys():
+		bought[key] = int(bought[key])
 	if request.has("amount"):
 		request.amount = int(request.amount)
 	if haul.has("amount"):

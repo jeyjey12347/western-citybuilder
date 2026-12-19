@@ -68,7 +68,7 @@ func test_mill_and_bakery_turn_grain_into_bread() -> void:
 	eq(state.inventory.count("mehl"), 1, "mehl")
 	state.supply(bakery)
 	ok(state.produce(bakery, 60.0), "gebacken")
-	eq(state.sites[bakery].output.count("brot"), 8, "acht brote")
+	eq(state.sites[bakery].output.count("brot"), 13, "dreizehn brote aus zehn kilo mehl")
 
 
 func test_a_quarry_needs_a_rock_nearby() -> void:
