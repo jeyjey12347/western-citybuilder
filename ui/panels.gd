@@ -16,6 +16,7 @@ const Farming = preload("res://sim/farming.gd")
 const Business = preload("res://sim/business.gd")
 const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
+const Saloon = preload("res://sim/saloon.gd")
 
 ## um so viel ändert ein druck die menge beim handeln, sonst um 1
 const TRADE_STEPS := {"brett": 10, "stein": 5, "nagelpaket": 10, "verpflegung": 10, "brot": 8, "kohle": 2}
@@ -376,6 +377,12 @@ func _fill_accept() -> void:
 
 
 func _fill_shop() -> void:
+	var data: Dictionary = _state.catalog.buildings[_state.sites[_site].building]
+	if data.has("pour"):
+		_text(tr("PANEL_SALOON_NOTE"))
+		_text(tr("PANEL_SALOON_PRICES").format({"price": Economy.text(Saloon.glass_price(_state))}))
+		_line(tr("PANEL_SHOP_SALES").format({"today": Economy.text(_state.ledger.today.get("saloon", 0.0)), "yesterday": Economy.text(_state.ledger.yesterday.get("saloon", 0.0))}))
+		return
 	_text(tr("PANEL_SHOP_NOTE"))
 	var list: Array[String] = []
 	for good: String in _state.catalog.buildings[_state.sites[_site].building].sells:

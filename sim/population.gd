@@ -11,6 +11,8 @@ signal closed(resident: RefCounted, building: String)
 ## die jahreszeit ist um: so viel kam in die stadtkasse
 signal taxes_collected(total: float)
 signal bank_notice(kind: String, amount: float)
+## eine schlägerei oder ein schuss im saloon: {"names": [..], "shot": bool, "dead": bool}
+signal fight(event: Dictionary)
 
 const Resident = preload("res://sim/resident.gd")
 const WorldState = preload("res://sim/world_state.gd")
@@ -20,6 +22,7 @@ const Economy = preload("res://sim/economy.gd")
 const Business = preload("res://sim/business.gd")
 const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
+const Saloon = preload("res://sim/saloon.gd")
 const Carter = preload("res://sim/carter.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
@@ -34,7 +37,7 @@ const LEAVE_DAYS := 8
 const MAX_BUILDERS := 4
 const MAX_FARMERS := 4
 ## aufträge, die an einem bestimmten betrieb hängen
-const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern"]
+const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern", "schneidern"]
 const PATHS_PER_CALL := 4
 ## so weit weg braucht niemand einen richtigen weg
 const PATH_RANGE := 200.0
@@ -45,6 +48,8 @@ var residents := {}
 var total_minutes := 0.0
 var next_id := 1
 var rng := RandomNumberGenerator.new()
+## der saloon, in den heute abend gegangen wird (-1 = keiner), einmal je stunde nachgesehen
+var _bar_id := -1
 ## fn(von, nach) -> wegpunkte; ohne funktion geht es geradeaus
 var find_path: Callable
 ## von wo aus zugeschaut wird (für die detailstufen)
@@ -139,6 +144,17 @@ func clear_test() -> void:
 
 func count() -> int:
 	return residents.size()
+
+
+## testhilfe: so viele echte bewohner herbeirufen, dass es 45 sind (ein dorf), alle mit ersparnissen für eine gründung.
+func fill_village(size: int) -> void:
+	var angle := 0.0
+	while count() < size:
+		angle += TAU / 7.0
+		add_resident(camp() + Vector2(cos(angle), sin(angle)) * 8.0)
+	for r: Resident in residents.values():
+		if not r.test:
+			r.money = maxf(r.money, 30.0)
 
 
 func trait_data(id: String) -> Dictionary:
@@ -267,6 +283,9 @@ func plan(_r: Resident, minutes: float) -> String:
 		return "aufstehen"
 	if hour >= 19.0:
 		return "feuer"
+	# nach einer schlägerei oder einem schuss sitzt man am lager
+	if _r.hurt_until > int(minutes / 1440.0):
+		return "feuer"
 	if is_sunday(minutes):
 		return "frei"
 	if hour >= 12.0 and hour < 13.0:
@@ -296,6 +315,8 @@ func advance(minutes: float) -> void:
 
 
 func _hourly() -> void:
+	var bar := Saloon.site(state)
+	_bar_id = bar.id if bar != null else -1
 	var day := int(total_minutes / 1440.0)
 	var hour := fmod(total_minutes, 1440.0) / 60.0
 	if hour >= ARRIVAL_HOUR and _arrival_day != day:
@@ -323,8 +344,13 @@ func _step(r: Resident) -> void:
 	match now:
 		"schlafen", "aufstehen":
 			_walk_to(r, door(r))
-		"essen", "feuer":
+		"essen":
 			_walk_to(r, camp() + _seat(r, 2.2))
+		"feuer":
+			if _bar_id >= 0 and state.sites.has(_bar_id) and r.hurt_until <= int(r.clock / 1440.0) and Saloon.visits(self, r, int(r.clock / 1440.0)):
+				_walk_to(r, _beside(state.sites[_bar_id]) + _seat(r, 1.4))
+			else:
+				_walk_to(r, camp() + _seat(r, 2.2))
 		"arbeiten":
 			if r.order == "":
 				_stroll(r, 14.0)
@@ -477,6 +503,8 @@ func _work_speed(r: Resident) -> float:
 	var speed := 1.0
 	for id: String in r.traits:
 		speed *= float(trait_data(id).get("work", 1.0))
+	if r.hangover == int(r.clock / 1440.0):
+		speed *= Saloon.HANGOVER_SPEED
 	return speed
 
 
@@ -823,11 +851,24 @@ func _spend(r: Resident, day: int) -> void:
 			continue
 		if day - int(r.bought.get(good, -100000)) < int(habit.every):
 			continue
+		if not _wants(r, good, habit):
+			continue
 		var paid := state.buy_good(good, r.money - cushion)
 		if paid < 0.0:
 			continue
 		r.money = Economy.cents(r.money - paid)
 		r.bought[good] = day
+
+
+## kauft diese person die ware überhaupt? nur ein teil der leute trägt eine waffe (anteil, je person fest),
+## munition kauft nur, wer eine waffe hat.
+func _wants(r: Resident, good: String, habit: Dictionary) -> bool:
+	# bei munition ist der anteil nur die schätzung für das regal; wer eine waffe hat, kauft sie
+	if habit.has("needs"):
+		return habit.needs.any(func(need: String) -> bool: return r.bought.has(need))
+	if habit.has("share"):
+		return posmod(r.id * 37 + good.hash(), 100) < int(float(habit.share) * 100.0)
+	return true
 
 
 ## zeitsprung (testhilfe): niemand arbeitet, isst oder geht in der zwischenzeit.
@@ -876,6 +917,9 @@ func _new_day(day: int) -> void:
 	Carter.daily(state, self, day)
 	Business.daily(state, self)
 	Business.found(state, self)
+	if day > 0:
+		for event: Dictionary in Saloon.evening(state, self, day - 1).fights:
+			fight.emit(event)
 	if day > 0 and day % state.catalog.days_per_season == 0:
 		var taxes := Town.collect(state, self)
 		taxes_collected.emit(taxes.grund + taxes.gewerbe + taxes.kopf)

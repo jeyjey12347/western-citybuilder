@@ -1,7 +1,7 @@
 extends RefCounted
 ## eine person. nur daten; das verhalten steht in population.gd.
 
-const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock", "haul", "cart", "standing", "hired_day", "food_ne", "fed_day", "variety", "last_food", "money", "bought", "away"]
+const SAVED := ["id", "first", "last", "female", "age", "origin", "traits", "story", "home", "opinion", "order", "activity", "job_key", "carrying", "carried", "low_days", "paid_week", "last_worked", "last_talk", "request", "clock", "haul", "cart", "standing", "hired_day", "food_ne", "fed_day", "variety", "last_food", "money", "bought", "away", "hangover", "hurt_until"]
 
 var id := 0
 var first := ""
@@ -32,6 +32,9 @@ var fed_day := -10
 var away := -1
 ## wann (tag) zuletzt gekauft wurde: kleidung, whiskey, heizkohle
 var bought := {}
+## tag, an dem er einen kater hat, und der tag, bis zu dem er nach einer schlägerei oder einem schuss lädiert ist
+var hangover := -10
+var hurt_until := -10
 var variety := false
 var last_food := ""
 ## laufende beförderung, siehe hauling.gd

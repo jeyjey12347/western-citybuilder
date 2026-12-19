@@ -16,6 +16,11 @@
 	{"id": "werkzeug", "kg": 3, "max": 2, "price": 5.0, "depth": 6, "import": true},
 	{"id": "moebel", "kg": 25, "max": 1, "price": 7.0, "depth": 8},
 	{"id": "kleidung", "kg": 3, "max": 3, "price": 7.0, "depth": 10, "import": true, "habit": {"every": 45}},
-	{"id": "whiskey", "kg": 1, "max": 10, "price": 0.4, "depth": 30, "import": true, "habit": {"every": 5}}
+	{"id": "whiskey", "kg": 1, "max": 10, "price": 0.4, "depth": 30, "import": true, "habit": {"every": 5}},
+	{"id": "wolle", "kg": 5, "max": 2, "price": 2.2, "depth": 20, "import": true},
+	{"id": "baumwolle", "kg": 3, "max": 3, "price": 5.3, "depth": 20, "import": true},
+	{"id": "revolver", "kg": 1.2, "max": 5, "price": 14.5, "depth": 10, "import": true, "habit": {"every": 3000, "share": 0.5}},
+	{"id": "gewehr", "kg": 4, "max": 2, "price": 25.0, "depth": 10, "import": true, "habit": {"every": 3000, "share": 0.3}},
+	{"id": "patronen", "kg": 1, "max": 10, "price": 0.5, "depth": 30, "import": true, "habit": {"every": 30, "share": 0.5, "needs": ["revolver", "gewehr"]}}
 ]
 }

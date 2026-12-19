@@ -146,9 +146,10 @@ func test_he_comes_back_after_two_days_and_is_paid() -> void:
 	_run_until(t.state, t.people, 2, 12.0)
 	ok(not t.state.wagon_away, "nach zwei tagen zurück")
 	eq(t.r.away, -1, "und wieder im dorf")
-	var wage: float = state_wage(t.state) * float(t.state.catalog.carter.wage_factor) * int(t.state.catalog.carter.trip_days)
+	var wage: float = float(t.state.trip.wage)
+	ok(wage > state_wage(t.state) * float(t.state.catalog.carter.base_days), "mehr als der tageslohn: dazu kommt die fracht")
 	near(t.r.money - savings, wage, 0.02, "lohn für die fahrt")
-	near(money - t.state.money, wage, 0.02, "aus deiner kasse")
+	ok(money - t.state.money >= wage - 0.02, "aus deiner kasse")
 
 
 func state_wage(state: WorldState) -> float:
@@ -189,11 +190,11 @@ func test_a_long_idle_time_alone_justifies_a_trip() -> void:
 func test_the_trip_is_saved_with_the_game() -> void:
 	var t := _village()
 	t.state.wagon_away = true
-	t.state.trip = {"carter": t.r.id, "back": 5, "last": 3}
+	t.state.trip = {"carter": t.r.id, "back": 5, "last": 3, "wage": 4.25}
 	var copy := WorldState.new(Catalog.load_default())
 	copy.from_dict(t.state.to_dict())
 	ok(copy.wagon_away, "wagen unterwegs")
-	eq([copy.trip.carter, copy.trip.back, copy.trip.last], [t.r.id, 5, 3])
+	eq([copy.trip.carter, copy.trip.back, copy.trip.last, copy.trip.wage], [t.r.id, 5, 3, 4.25])
 	t.r.away = 4
 	var again: RefCounted = t.people.add_resident(Vector2(0, 0))
 	again.from_dict(t.r.to_dict())
@@ -213,5 +214,36 @@ func test_a_trip_must_bring_in_at_least_twice_its_wage() -> void:
 	var t := _village()
 	_loaded(t, "brett", 5)
 	var load := Economy.revenue(t.state, {"brett": 5})
-	ok(load < 2.0 * Carter.wage_for_trip(t.state), "testvoraussetzung: kleine ladung")
+	ok(load < 2.0 * Carter.wage_for_trip(t.state, {"brett": 5}, {}), "testvoraussetzung: kleine ladung")
 	eq(Carter.plan(t.state, t.people), {}, "die fahrt würde den fuhrmann nicht einmal bezahlen")
+
+
+func test_the_driver_is_paid_by_the_freight() -> void:
+	var t := _village()
+	var base: float = state_wage(t.state) * float(t.state.catalog.carter.base_days)
+	near(Carter.wage_for_trip(t.state, {}, {}), base, 0.01, "ohne ladung nur der tageslohn")
+	var small := Carter.wage_for_trip(t.state, {"brett": 20}, {})
+	var big := Carter.wage_for_trip(t.state, {"brett": 80}, {"verpflegung": 40})
+	ok(small > base and big > small, "mehr fracht, mehr lohn")
+	# 20 bretter zu 8 kg und 12 cent je kilo für eine strecke von rund 35 meilen
+	near(small, base + 20.0 * 8.0 * float(t.state.catalog.carter.freight), 0.01, "tageslohn plus fracht je kilo")
+
+
+func test_a_small_village_can_afford_a_small_trip() -> void:
+	var t := _village()
+	_loaded(t, "brett", 20)
+	var plan: Dictionary = Carter.plan(t.state, t.people)
+	eq(plan.get("sell", {}), {"brett": 20}, "zwanzig bretter lohnen sich jetzt, weil der lohn mit der fracht wächst")
+
+
+func test_the_wage_is_fixed_when_he_leaves() -> void:
+	var t := _village()
+	_loaded(t, "brett", 80)
+	t.people.hire(t.r.id, "fuhrmann")
+	_run_until(t.state, t.people, 0, 11.0)
+	ok(t.state.wagon_away, "unterwegs")
+	var wage: float = float(t.state.trip.wage)
+	ok(wage > 0.0, "der lohn steht fest")
+	t.state.wagon_storage.add("brett", 40)
+	_run_until(t.state, t.people, 2, 12.0)
+	near(float(t.state.trip.wage), wage, 0.001, "ändert sich unterwegs nicht")

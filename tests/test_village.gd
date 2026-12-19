@@ -622,6 +622,21 @@ func test_taxes_and_the_bank_have_test_aids_and_messages() -> void:
 	_done(main)
 
 
+func test_a_test_aid_calls_a_village_of_45() -> void:
+	var main := await _setup()
+	ok("village" in main.menu.TEST_AIDS, "knopf im menü")
+	main.run_test_aid("village")
+	eq(main.population.count(), 45, "ein dorf mit 45 bewohnern")
+	var with_money := 0
+	for r: RefCounted in main.population.residents.values():
+		with_money += 1 if r.money >= 20.0 else 0
+	eq(with_money, 45, "alle haben etwas erspartes, damit gegründet werden kann")
+	ok("45" in main.hud.message_text(), "meldung: " + main.hud.message_text())
+	main.run_test_aid("village")
+	eq(main.population.count(), 45, "ein zweites mal kommt niemand dazu")
+	_done(main)
+
+
 func test_the_wagon_window_says_when_it_is_away() -> void:
 	var main := await _setup()
 	main.state.wagon_away = true

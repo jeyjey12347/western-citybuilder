@@ -266,6 +266,7 @@ func test_a_private_store_sells_at_a_markup() -> void:
 	_build(state, "schreinerei", 0, 20)
 	_build(state, "muehle", 0, -20)
 	_build(state, "baeckerei", -30, 0)
+	_build(state, "schneiderei", 30, 0)
 	Business.found(state, t.people, true)
 	var site: RefCounted = state.sites[t.plot]
 	eq(site.building, "laden")
@@ -355,7 +356,7 @@ func test_the_founder_must_bring_part_of_the_money_himself() -> void:
 		r.money = 0.0
 	ok(not Business.found(state, t.people), "ohne erspartes gründet keiner")
 	var rich: RefCounted = t.people.founder()
-	rich.money = 0.5 * Business.capital(state, "schreinerei") + 1.0
+	rich.money = 0.5 * Business.capital(state, Business.best_trade(state, t.people)) + 1.0
 	ok(Business.found(state, t.people), "mit der hälfte des kapitals schon")
 
 

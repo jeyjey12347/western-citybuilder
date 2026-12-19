@@ -3,6 +3,7 @@ extends RefCounted
 ## ein betrieb steht an seinem gebäude: site.business = {"owner", "deal", "cash", "broke", "sales"}.
 
 const Economy = preload("res://sim/economy.gd")
+const Saloon = preload("res://sim/saloon.gd")
 
 const PLOT := "grundstueck"
 const DEALS := ["pacht", "verkauf"]
@@ -76,11 +77,13 @@ static func _is_shop(state: RefCounted, building: String) -> bool:
 static func _wanted(state: RefCounted, people: RefCounted, trade: String) -> bool:
 	if int(state.lockout.get(trade, -1)) > state.day:
 		return false
+	if people.eaters() < int(state.catalog.buildings[trade].get("min_eaters", 0)):
+		return false
 	var there := _count(state, trade)
 	if there == 0:
 		return true
 	if _is_shop(state, trade):
-		return people.eaters() > SHOP_CROWD * there
+		return people.eaters() > int(state.catalog.buildings[trade].get("crowd", SHOP_CROWD)) * there
 	var job: Dictionary = state.catalog.jobs[state.catalog.buildings[trade].station.recipes[0].job]
 	return job.outputs.keys().any(func(good: String) -> bool: return state.price(good) >= SCARCE * Economy.base(state, good))
 
@@ -104,7 +107,7 @@ static func _cycles(state: RefCounted, trade: String) -> float:
 ## was ein werktag ungefähr abwirft: der erlös eines ganzen tages (die preise fallen beim verkaufen) minus den echten einkauf.
 static func day_profit(state: RefCounted, people: RefCounted, trade: String) -> float:
 	if _is_shop(state, trade):
-		return people.eaters() * state.price("verpflegung") * (_data(state, "shop_markup") - 1.0)
+		return _shop_profit(state, people, trade)
 	var cycles := _cycles(state, trade)
 	var job: Dictionary = state.catalog.jobs[state.catalog.buildings[trade].station.recipes[0].job]
 	var sales := {}
@@ -117,6 +120,22 @@ static func day_profit(state: RefCounted, people: RefCounted, trade: String) -> 
 	for good: String in job.get("inputs", {}):
 		costs += cycles * int(job.inputs[good]) * input_cost(state, good)
 	return Economy.revenue(state, sales) - costs
+
+
+## was ein laden an einem tag ungefähr abwirft: aufschlag auf das, was die dörfler dort kaufen.
+static func _shop_profit(state: RefCounted, people: RefCounted, trade: String) -> float:
+	var data: Dictionary = state.catalog.buildings[trade]
+	if data.has("pour"):
+		return Saloon.day_profit(state, people)
+	var markup := _data(state, "shop_markup") - 1.0
+	if "verpflegung" in data.sells:
+		return people.eaters() * state.price("verpflegung") * markup
+	var profit := float(data.get("service", 0.0))
+	for good: String in data.sells:
+		var habit: Dictionary = state.catalog.goods[good].get("habit", {})
+		if not habit.is_empty():
+			profit += people.eaters() * float(habit.get("share", 1.0)) / float(habit.every) * state.price(good) * markup
+	return profit
 
 
 ## ist der markt für die waren noch nicht zugeschüttet?
@@ -326,12 +345,15 @@ static func _order(state: RefCounted, people: RefCounted, site: RefCounted) -> v
 		for food: String in target.counts:
 			portions -= target.count(food) * int(state.catalog.goods[food].get("ne", 0))
 		needed = {"verpflegung": portions}
-		# was die dörfler sonst noch kaufen: für gut zehn tage
-		for good: String in state.catalog.goods:
+		# was die dörfler sonst noch kaufen: für gut zehn tage, nur was dieser laden führt
+		var sells: Array = state.catalog.buildings[site.building].sells
+		if not "verpflegung" in sells:
+			needed = {}
+		for good: String in sells:
 			var habit: Dictionary = state.catalog.goods[good].get("habit", {})
-			if habit.is_empty() or (habit.has("season") and state.season() != int(habit.season)):
+			if (habit.is_empty() and not state.catalog.buildings[site.building].has("pour")) or (habit.has("season") and state.season() != int(habit.season)):
 				continue
-			needed[good] = ceili(people.eaters() * 10.0 / float(habit.every)) - target.count(good)
+			needed[good] = Economy.shelf_goal(state, site.building, good, people.eaters(), 10.0) - target.count(good)
 	elif toll(state, site.building) > 0.0:
 		# das material bringen die kunden
 		return

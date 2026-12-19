@@ -8,6 +8,8 @@
 	{"id": "brechen", "tool": "", "minutes": 60, "outputs": {"stein": 1}},
 	{"id": "naegel_schmieden", "tool": "", "minutes": 120, "inputs": {"roheisen": 1, "kohle": 1}, "outputs": {"nagelpaket": 10}},
 	{"id": "werkzeug_schmieden", "tool": "", "minutes": 150, "inputs": {"roheisen": 1, "kohle": 2}, "outputs": {"werkzeug": 1}},
+	{"id": "schneidern_wolle", "tool": "", "minutes": 180, "inputs": {"wolle": 1}, "outputs": {"kleidung": 1}},
+	{"id": "schneidern_baumwolle", "tool": "", "minutes": 180, "inputs": {"baumwolle": 1}, "outputs": {"kleidung": 1}},
 	{"id": "moebel_bauen", "tool": "", "minutes": 120, "inputs": {"brett": 6, "nagelpaket": 1}, "outputs": {"moebel": 1}},
 	{"id": "pfluegen", "tool": "schaufel", "minutes": 210, "outputs": {}},
 	{"id": "saeen", "tool": "", "minutes": 150, "inputs": {"saatgut": 1}, "outputs": {}},

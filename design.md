@@ -465,6 +465,46 @@ die regeln: ein bewohner kauft nur, wenn nach dem kauf noch fünf tageslöhne bl
 - **warum keine mühle, bäckerei, schmiede:** bei 72 bewohnern bringt die mühle 2,29 $ am tag (nötig 2,52 $, weil der lohn gestiegen ist), bäckerei, schmiede und schreinerei haben kein material im lager (mehl, roheisen, kohle, bretter müssten erst dort liegen).
 - **fuhrmann im bot:** mit echtem fahrtlohn (zwei tageslöhne) und kleinen dörfern (unter etwa 15 bewohnern, wenig zu verkaufen) fährt der fuhrmann kaum und das dorf gerät in eine armutsfalle. er lohnt erst, wenn der wagen voll wird.
 
+### 9.11 schneiderei, saloon, waffenschmiede, fuhrmann nach fracht (5.9)
+beschlossen am 19.12. abends nach dem bericht zu 5.8. leitlinie bleibt: **der historische fokus steht vor dem balancing.** wo es keine belegte zahl gibt, steht „schätzung“. werte in `data/goods.json`, `data/buildings.json`, `data/jobs.json`, `data/economy.json` und in den konstanten von `sim/saloon.gd`.
+
+**1. kleidung selbst herstellen (schneiderei).** auftrag des spielers: kleidung soll sich aus wolle oder aus eingeführter baumwolle herstellen lassen. die schneiderei ist ein betrieb auf anteil (`toll` 0,3, schätzung) mit zwei rezepten: 1 wolle → 1 satz kleidung oder 1 baumwolle → 1 satz kleidung (je 180 spielminuten, schätzung; die arbeitsschritte vom sortieren bis zum walken beschreibt [eine studie zur wollverarbeitung](https://core.ac.uk/download/232566044.pdf)). der fuhrmann kauft nur für das gewählte rezept ein.
+
+| ware | preis je einheit | herkunft |
+|---|---|---|
+| wolle (5 kg) | 2,20 $ | schätzung: etwa 0,20 $ je pfund; eingeführte wolle kostete 1864 im ausland 15–20 cent je pfund (zolltarif-unterlagen). für 1865 in montana habe ich keinen preis gefunden |
+| baumwolle (3 kg) | 5,30 $ | etwa 0,80 $ je pfund: der preis stieg im bürgerkrieg von rund 10 cent (1860) auf über 1,50 $ (1863/64) und blieb bis zum winter 1865 hoch ([mississippi historical society](https://mshistory.mdah.ms.gov), [wyohistory](https://www.wyohistory.org/node/2105)) |
+
+wolle ist deshalb die erste wahl. schafe der bauern als wollquelle kommen mit phase 6. der händler führt wolle (12) und baumwolle (6).
+
+**2. der saloon.** der spieler wollte einen ort, „wo sich leute nach der arbeit besaufen“. historisch gehörten saloons zu den ersten betrieben der lager; ein glas („bit“) kostete 12,5 cent, ein „two-bit“-getränk 25 cent ([mark twain project](https://marktwain.netlify.app/boomtown-saloons)); virginia city hatte auf dem höhepunkt rund hundert saloons. ein gesetz von 1866 verbot sonntags spiel- und tanzlokale, nicht den ausschank ([missoula current](https://missoulacurrent.com)).
+
+so ist es gebaut (`sim/saloon.gd`, gebäude `saloon`, ein laden mit `pour: 15` gläsern je flasche):
+- **abends** (im „feuer“-block, 19 bis 22 uhr) gehen die bewohner hin: werktags etwa 70 %, samstags 90 %; geselligkeit erhöht das (gesellig 1,4, fröhlich und großzügig 1,2), fromme (0,4), eigenbrötler (0,5) und sparsame (0,6) gehen seltener. wer nach abzug des polsters (fünf tageslöhne) kein glas mehr bezahlen kann, bleibt weg.
+- **gläser:** werktags 1–5, sonntags 2–5, samstags 3–8 (schätzung). ein glas kostet ein bit, 0,13 $ (ab 1865 mit dem preisindex). der schnaps kommt aus den flaschen im regal des saloons; das geld geht an den wirt, sonst in deine kasse (`LEDGER_saloon`). der saloon verkauft keine flaschen zum mitnehmen, das bleibt beim general store.
+- **kater:** ab 5 gläsern hat man am nächsten morgen einen kater und arbeitet 15 % langsamer (schätzung).
+- **schlägereien:** nur wenn mindestens zwei sich betrunken haben. samstags kracht es mit 35 % je abend, sonst mit 3 %; jähzornige erhöhen es, gut ein sheriff (`law`, gibt es noch nicht) senkt es auf 30 %. beide verlieren 8 meinung und sind zwei tage lädiert (sitzen am lager).
+- **schüsse, ganz selten:** nur wenn einer der beiden eine waffe hat (revolver oder gewehr gekauft). in 4 % der schlägereien fällt ein schuss; der getroffene liegt zehn tage, mit 20 % stirbt er und zieht nicht mehr mit. der schütze verliert 10 meinung. meldung im spiel.
+- ein bewohner macht einen saloon auf, wenn mindestens 30 leute da sind (`min_eaters`) und der ausschank mehr als anderthalb tageslöhne plus pacht bringt (`Saloon.day_profit`).
+
+**3. die waffenschmiede.** ein laden (auf wunsch des spielers „als shop, mit historischen preisen“) für revolver, gewehre und patronen; der general store führt sie nicht.
+
+| ware | preis | wer kauft | herkunft |
+|---|---|---|---|
+| revolver | 14,50 $ | etwa die hälfte, einmal | belegt: der colt „1860 army“ kostete das heer 1865 14,50 $, zuvor bis 25 $ ([wikipedia](https://en.wikipedia.org/wiki/Colt_1860_Army), [college hill arsenal](https://collegehillarsenal.com)). im laden mit aufschlag (1,25), also etwa 18 $ |
+| gewehr | 25,00 $ | knapp ein drittel, einmal | schätzung zwischen einem gebrauchten vorderlader (8 $) und einem repetierer (50 $) im [versandkatalog von 1872](https://www.washington.edu) |
+| patronen (schachtel) | 0,50 $ | wer eine waffe hat, alle 30 tage | belegt: 50 cent je schachtel im katalog von 1872 |
+
+wer kauft, steht fest je bewohner (`share`, aus der id berechnet) und hängt am geld: ein revolver wird nur gekauft, wenn danach noch das polster bleibt. munition kaufen nur leute mit waffe (`needs`). die waffenschmiede lohnt sich als betrieb ab 40 leuten (`min_eaters`; zusätzlich 3 $ je tag reparaturen, `service`, schätzung, damit sie in einem kleinen laden nicht vom handel allein leben muss). grafik ist ein platzhalter (die form der schmiede).
+
+**4. fuhrmann nach fracht.** auftrag des spielers: bei kleinen dörfern soll er anders bezahlt werden, damit sich fahrten lohnen. neu: ein tageslohn (`base_days` 1,0) plus fracht je kilo (`freight` 0,012 $), festgelegt bei der abfahrt für alles, was er hin und her fährt (verkauft plus gekauft), bezahlt bei der rückkehr. die frachtrate folgt den heeressätzen von 1866: 1,38–1,79 $ je 100 pfund und 100 meilen ([kansas historical society](https://www.kansashistory.gov)), umgerechnet auf etwa 35 meilen nach bozeman (schätzung der strecke). eine fahrt lohnt sich ab 12 $ ladung (vorher 25 $) und weiterhin nur, wenn der wert mindestens das doppelte des fahrtlohns ausmacht. kleine dörfer zahlen damit für kleine ladungen weniger (20 bretter: etwa 3,40 $ statt 2,96 $ für jede fahrt, 5 bretter 1,96 $).
+
+**5. testhilfe** „Dorf mit 45 Bewohnern“: ruft so viele echte bewohner, dass es 45 sind, jeder mit mindestens 30 $ erspartem, damit gleich gegründet werden kann (gründungsschwelle 41, siehe 9.9).
+
+**ergebnisse des schnelllaufs (19.12., bot, freier zuzug, 300 tage, handwerke den bewohnern überlassen):** 46 bewohner nach 179 tagen, dann gründen sich saloon und waffenschmiede von selbst (der saloon ab 30 bewohnern, die waffenschmiede ab 40; je einer, nachdem anfangs mehrere gleichzeitig entstanden, bis `crowd` auf 60 und 120 gesetzt wurde). der saloon und die waffenschmiede stocken lange beim bau, weil dem bot-dorf der stein ausgeht (der saloon braucht 14, die waffenschmiede 20 stein), bis die besitzer pleite gehen (4 pleiten bis tag 239, wie schon bei den läden in 5.8; nur 20 % satt). das ist ein befund über die bot-wirtschaft, nicht über den saloon; die abendlichen besuche selbst sind in den tests belegt (`tests/test_saloon.gd`), im schnelllauf ist der saloon nie fertig geworden.
+
+**offen / nicht gebaut:** schafe und wolle von den bauern (phase 6); sheriff und gesetz (`law`); spielhalle und tanz; die gestalt der drei gebäude (alle drei sind platzhalter aus laden und schmiede, saloon mit höherer vorderfront).
+
 ### 9.6 bank (ab boomtown)
 einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermögens. 2 jahre ohne zahlung: pfändung.
 

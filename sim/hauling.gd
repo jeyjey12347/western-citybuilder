@@ -119,15 +119,15 @@ static func _shop_wants(people: RefCounted, place: String, good: String) -> int:
 	var state: RefCounted = people.state
 	var storage: RefCounted = state.sites[_number(place)].storage
 	var habit: Dictionary = state.catalog.goods[good].get("habit", {})
-	if not habit.is_empty():
-		# kleidung, whiskey, heizkohle: für gut zehn tage, kohle nur im winter
+	if not habit.is_empty() or state.catalog.buildings[state.sites[_number(place)].building].has("pour"):
+		# kleidung, whiskey, heizkohle, waffen: für gut zehn tage, kohle nur im winter
 		if habit.has("season") and state.season() != int(habit.season):
 			return 0
 		var held: int = storage.count(good)
 		for other: RefCounted in people.residents.values():
 			if other.haul.get("to", "") == place and other.haul.good == good:
 				held += int(other.haul.amount)
-		return maxi(ceili(people.eaters() * 10.0 / float(habit.every)) - held, 0)
+		return maxi(Economy.shelf_goal(state, state.sites[_number(place)].building, good, people.eaters(), 10.0) - held, 0)
 	var units: float = people.eaters()
 	for food: String in storage.counts:
 		units -= storage.count(food) * float(state.catalog.goods[food].get("ne", 0))

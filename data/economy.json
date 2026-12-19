@@ -48,7 +48,7 @@
 	"bank": {"deposit_rate": 4.0, "loan_rate_best": 10.0, "loan_rate_worst": 18.0, "loan_share": 0.5, "foreclose_days": 120, "warn_days": 100},
 	"business": {"lot_price": 10.0, "lot_rent": 0.2, "village": 41, "reserve_days": 5, "build_parts_per_day": 4, "broke_days": 5, "shop_markup": 1.25, "margin": 1.5, "min_demand": 0.7, "own_share": 0.5, "supply_days": 2, "lockout_days": 30},
 	"growth": {"gate_from": 6, "min_fed": 0.7, "wage_days": 3, "food_days": 3},
-	"carter": {"wage_factor": 1.0, "trip_days": 2, "min_load": 25.0, "idle_days": 20, "reserve_days": 6, "food_days": 4, "stock_days": 20},
+	"carter": {"base_days": 1.0, "freight": 0.012, "trip_days": 2, "min_load": 12.0, "idle_days": 20, "reserve_days": 6, "food_days": 4, "stock_days": 20},
 	"price_index": {
 		"1865": 46,
 		"1866": 44,

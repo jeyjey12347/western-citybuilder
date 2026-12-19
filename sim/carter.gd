@@ -50,7 +50,7 @@ static func plan(state: RefCounted, people: RefCounted) -> Dictionary:
 	# und er muss mindestens das doppelte seines lohns einbringen oder sparen
 	# (wer hungert, fährt auch dann, wenn es für mindestens einen tag essen für alle reicht)
 	var feeds: bool = need.hungry and int(buy.get("verpflegung", 0)) >= people.eaters()
-	if not worth or not idle and not feeds and load + spend < 2.0 * wage_for_trip(state):
+	if not worth or not idle and not feeds and load + spend < 2.0 * wage_for_trip(state, sell, buy):
 		return {}
 	buy = _fit(state, sell, buy)
 	if sell.is_empty() and buy.is_empty():
@@ -59,8 +59,14 @@ static func plan(state: RefCounted, people: RefCounted) -> Dictionary:
 
 
 ## was eine fahrt an lohn kostet.
-static func wage_for_trip(state: RefCounted) -> float:
-	return Economy.cents(state.wage() * _data(state, "wage_factor") * _data(state, "trip_days"))
+## ein tageslohn für das anspannen und zurückkommen, dazu fracht je kilo (rund 1,2 cent: etwa 35 meilen nach
+## den heeres-frachtsätzen von 1866) für alles, was er hin- und herfährt.
+static func wage_for_trip(state: RefCounted, sell: Dictionary = {}, buy: Dictionary = {}) -> float:
+	var kg := 0.0
+	for goods: Dictionary in [sell, buy]:
+		for good: String in goods:
+			kg += int(goods[good]) * float(state.catalog.goods[good].kg)
+	return Economy.cents(state.wage() * _data(state, "base_days") + kg * _data(state, "freight"))
 
 
 ## so lange verkleinern, bis es auf den wagen passt und das geld reicht.
@@ -84,20 +90,25 @@ static func _needs(state: RefCounted, people: RefCounted) -> Dictionary:
 	var hungry := false
 	var days := _data(state, "stock_days")
 	var eaters: int = people.eaters()
-	var shop := false
+	# was die läden führen und für wie viel sie reichen soll: je ware die summe der läden
+	var goals := {}
 	for site: RefCounted in state.sites.values():
 		if state.is_shop(site):
-			shop = true
+			var building: Dictionary = state.catalog.buildings[site.building]
+			for good: String in building.sells:
+				var habit: Dictionary = state.catalog.goods[good].get("habit", {})
+				if (habit.is_empty() and not building.has("pour")) or (habit.has("season") and state.season() != int(habit.season)):
+					continue
+				goals[good] = int(goals.get(good, 0)) + Economy.shelf_goal(state, site.building, good, eaters, days)
 		if site.input == null or not site.complete():
 			continue
-		var station: Dictionary = state.catalog.buildings[site.building].get("station", {})
-		for recipe: Dictionary in station.get("recipes", []):
-			for good: String in state.catalog.jobs[recipe.job].get("inputs", {}):
-				if good == "saatgut" or not state.catalog.goods[good].get("import", false):
-					continue
-				wants[good] = int(days)
-				if state.stock(good) == 0:
-					urgent = true
+		# nur die gewählte rezeptur zählt (schneiderei: wolle oder baumwolle)
+		for good: String in state.station_inputs(site.id):
+			if good == "saatgut" or not state.catalog.goods[good].get("import", false):
+				continue
+			wants[good] = int(days)
+			if state.stock(good) == 0:
+				urgent = true
 	var fields: int = people._fields().size()
 	var seeds: int = state.stock("saatgut") + state.wagon_storage.count("saatgut")
 	if fields > 0 and seeds < fields:
@@ -107,17 +118,12 @@ static func _needs(state: RefCounted, people: RefCounted) -> Dictionary:
 	if eaters > 0 and food < eaters * 3:
 		wants["verpflegung"] = eaters * int(_data(state, "food_days"))
 		hungry = true
-	if shop:
-		for good: String in state.catalog.goods:
-			var habit: Dictionary = state.catalog.goods[good].get("habit", {})
-			if habit.is_empty() or (habit.has("season") and state.season() != int(habit.season)):
-				continue
-			var goal := ceili(eaters * days / float(habit.every))
-			var have: int = state.stock(good) + _on_shelves(state, good)
-			if have == 0 and eaters > 0:
-				urgent = true
-			if goal > have:
-				wants[good] = maxi(int(wants.get(good, 0)), goal - have)
+	for good: String in goals:
+		var have: int = state.stock(good) + _on_shelves(state, good)
+		if have == 0 and eaters > 0 and goals[good] > 0:
+			urgent = true
+		if goals[good] > have:
+			wants[good] = maxi(int(wants.get(good, 0)), int(goals[good]) - have)
 	# was schon im lager liegt, muss nicht noch einmal gekauft werden
 	for good: String in wants.keys():
 		if good in ["verpflegung", "saatgut"] or good in state.catalog.goods and state.catalog.goods[good].has("habit"):
@@ -147,7 +153,7 @@ static func depart(state: RefCounted, people: RefCounted, r: RefCounted) -> Stri
 	if trouble != "":
 		return trouble
 	state.wagon_away = true
-	state.trip = {"carter": r.id, "back": state.day + int(_data(state, "trip_days")), "last": state.day}
+	state.trip = {"carter": r.id, "back": state.day + int(_data(state, "trip_days")), "last": state.day, "wage": wage_for_trip(state, trip.sell, trip.buy)}
 	r.away = state.day
 	return ""
 
@@ -167,7 +173,9 @@ static func daily(state: RefCounted, people: RefCounted, day: int) -> void:
 	r.previous = r.position
 	r.path = PackedVector2Array()
 	r.clock = maxf(r.clock, people.total_minutes)
-	var wage := wage_for_trip(state)
+	var wage := float(state.trip.get("wage", 0.0))
+	if wage <= 0.0:
+		wage = wage_for_trip(state)
 	if state.money < wage:
 		Bank.cover(state, people, wage - state.money)
 	if state.money >= wage:

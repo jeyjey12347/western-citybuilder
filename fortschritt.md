@@ -14,11 +14,12 @@
 - **phase 5.5 (balancing-schnelllauf) ist abgenommen** (antworten vom 19.12.). plan: `docs/superpowers/plans/2026-12-17-phase-5-5.md`.
 - **phase 5.6 (historische steuern, bäume wachsen nach) ist abgenommen** ("passt so", 19.12.). plan: `docs/superpowers/plans/2026-12-19-phase-5-6.md`.
 - **phase 5.7 (wachstum und betriebe) ist abgenommen** (19.12., mit aufträgen für 5.8). plan: `docs/superpowers/plans/2026-12-19-phase-5-7.md`.
-- **phase 5.8 (lohnarbeit, ausgaben der bewohner, fuhrmann) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-8.md`.
+- **phase 5.8 (lohnarbeit, ausgaben der bewohner, fuhrmann) ist abgenommen** (19.12. abends, mit aufträgen für 5.9). plan: `docs/superpowers/plans/2026-12-19-phase-5-8.md`.
+- **phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht, testoption dorf) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-9.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 390 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 437 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -27,6 +28,14 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 5.9 kurz
+- spec design.md 9.11. neue waren: wolle, baumwolle, revolver, gewehr, patronen (`data/goods.json`, preise teils belegt, teils schätzung); neue gebäude `schneiderei` (auftrag "schneidern", zwei rezepte), `saloon` (`pour`, `min_eaters`), `waffenschmiede` (`crowd`, `min_eaters`, `service`); gebäude sind platzhalter aus laden/schmiede (erzeugt mit einem wegwerf-skript, nicht im repo).
+- `sim/saloon.gd`: `evening` (täglich morgens für den vorabend aus `Population._new_day`), `drink`, `brawl`, `shoot`, `brawl_chance`, `visits`; bewohner-felder `hangover`, `hurt_until` (gespeichert); `Population.fight` signal → hud-meldung. abends laufen besucher zum saloon (`_bar_id` je stunde).
+- läden führen nur ihre `sells`: `Economy.shelf_goal` ersetzt die drei kopien der regalformel (`Business._order`, `Hauling._shop_wants`, `Carter._needs`); `habit` kennt `share` und `needs` (`Population._wants`); `WorldState.buy_good` überspringt saloons.
+- fuhrmann nach fracht: `Carter.wage_for_trip(state, sell, buy)`, `state.trip.wage` gespeichert; `carter` in `data/economy.json`: `base_days` 1,0, `freight` 0,012 $/kg, `min_load` 12.
+- testhilfe "Dorf mit 45 Bewohnern" (`Population.fill_village`).
+- bekannt: kein sheriff (`law`) → saloon-streit wird nicht gedämpft; die schüsse sind nur mit gekaufter waffe möglich; wolle von schafen erst phase 6.
 
 ## phase 5.8 kurz
 - betriebe auf anteil (`toll` in `data/buildings.json`): mühle 1/8 (belegt), bäckerei 30 %, schmiede 37,5 %, schreinerei 20 % (schätzungen). `Business.toll/_return_to_customers`, `WorldState.is_custom`; der besitzer zahlt kein material (`Hauling._deliver`) und kauft nichts (`_order`). brot 13 je mehl; ausgang der mühle 16, der bäckerei 64.
@@ -100,7 +109,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu 5.8 abwarten. offen: saloon (ausgaben der bewohner, später), ob der fuhrmann bei kleinen dörfern anders bezahlt werden soll, phase 5 abschließen und mit phase 6 (tiere, jagd, natur) weitermachen.
+1. rückmeldung zu 5.9 abwarten. danach 5.10: goldmine (seifengold an einem festen, großen fundort, stollen später), dann phase 6 (tiere, jagd, natur, schafe als wollquelle).
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung

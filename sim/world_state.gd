@@ -42,7 +42,7 @@ var wagon_away := false
 ## du sitzt gerade auf dem wagen: der fuhrmann lässt ihn stehen (nicht gespeichert)
 var wagon_busy := false
 ## wer fährt, wann er zurück ist (tag) und wann die letzte fahrt begann
-var trip := {"carter": -1, "back": -1, "last": -1}
+var trip := {"carter": -1, "back": -1, "last": -1, "wage": 0.0}
 ## {"day", "stock"}, solange ein händler da ist
 var merchant := {}
 var tools := {}
@@ -701,7 +701,7 @@ func buy_good(good: String, budget: float) -> float:
 	var best_site: Site = null
 	var best_price := INF
 	for site: Site in sites.values():
-		if not is_shop(site) or site.storage == null or site.storage.count(good) == 0:
+		if not is_shop(site) or site.storage == null or site.storage.count(good) == 0 or catalog.buildings[site.building].has("pour"):
 			continue
 		var asked := _meal_price(site, good)
 		if asked <= budget and asked < best_price:
@@ -1131,7 +1131,7 @@ func _load_economy(data: Dictionary) -> void:
 	wagon_unload = data.get("wagon_unload", false)
 	wagon_away = data.get("wagon_away", false)
 	var saved_trip: Dictionary = data.get("trip", {})
-	trip = {"carter": int(saved_trip.get("carter", -1)), "back": int(saved_trip.get("back", -1)), "last": int(saved_trip.get("last", -1))}
+	trip = {"carter": int(saved_trip.get("carter", -1)), "back": int(saved_trip.get("back", -1)), "last": int(saved_trip.get("last", -1)), "wage": float(saved_trip.get("wage", 0.0))}
 	merchant = {}
 	var saved: Dictionary = data.get("merchant", {})
 	if not saved.is_empty():

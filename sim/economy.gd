@@ -13,7 +13,22 @@ const RECOVERY := 0.3
 const MERCHANT_DAYS := 4
 const MERCHANT_OPENS := 8.0
 const MERCHANT_CLOSES := 18.0
-const MERCHANT_STOCK := {"nagelpaket": 40, "kohle": 10, "roheisen": 6, "saatgut": 4, "werkzeug": 2, "verpflegung": 30, "mehl": 6, "kleidung": 12, "whiskey": 24}
+const MERCHANT_STOCK := {"nagelpaket": 40, "kohle": 10, "roheisen": 6, "saatgut": 4, "werkzeug": 2, "verpflegung": 30, "mehl": 6, "kleidung": 12, "whiskey": 24, "wolle": 12, "baumwolle": 6, "revolver": 2, "gewehr": 2, "patronen": 20}
+
+
+## flaschen je einwohner und tag, die ein saloon ausschenkt (gläser, besuch und kater eingerechnet).
+const PUB_BOTTLES := 0.1
+
+
+## wie viel von einer ware ein laden für `days` tage vorrätig haben soll.
+## gewohnheitswaren: einwohner × anteil ÷ abstand; im saloon zählt der ausschank.
+static func shelf_goal(state: RefCounted, building: String, good: String, eaters: int, days: float) -> int:
+	if state.catalog.buildings[building].has("pour") and good == "whiskey":
+		return ceili(eaters * PUB_BOTTLES * days)
+	var habit: Dictionary = state.catalog.goods[good].get("habit", {})
+	if habit.is_empty():
+		return 0
+	return ceili(eaters * float(habit.get("share", 1.0)) * days / float(habit.every))
 
 
 static func cents(amount: float) -> float:

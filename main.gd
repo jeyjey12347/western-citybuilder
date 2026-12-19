@@ -32,6 +32,7 @@ const Nav = preload("res://sim/nav.gd")
 const Crowd = preload("res://world/crowd.gd")
 
 const SUMMONED := 10
+const VILLAGE_SIZE := 45
 const LOAD_TEST := 500
 
 const WARM_DISTANCE := 5.0
@@ -211,6 +212,11 @@ func _build_village() -> void:
 	population.founded.connect(func(r: RefCounted, building: String) -> void: hud.message(tr("MSG_FOUNDED").format({"name": r.full_name(), "building": tr("BUILDING_" + building)}), 6.0))
 	population.closed.connect(func(r: RefCounted, building: String) -> void: hud.message(tr("MSG_CLOSED").format({"name": r.full_name(), "building": tr("BUILDING_" + building)}), 6.0))
 	population.taxes_collected.connect(func(total: float) -> void: hud.message(tr("MSG_TAXES").format({"money": Economy.text(total)}), 6.0))
+	population.fight.connect(func(event: Dictionary) -> void:
+		var key := "MSG_BRAWL"
+		if event.shot:
+			key = "MSG_SHOT_DEAD" if event.dead else "MSG_SHOT"
+		hud.message(tr(key).format({"a": event.names[0], "b": event.names[1]}), 9.0))
 	population.bank_notice.connect(func(kind: String, amount: float) -> void: hud.message(tr("MSG_BANK_" + kind).format({"money": Economy.text(amount)}), 8.0))
 	population.unpaid.connect(func(r: RefCounted) -> void: hud.message(tr("MSG_UNPAID").format({"name": r.first}), 5.0))
 
@@ -291,6 +297,9 @@ func run_test_aid(kind: String) -> void:
 			for i in SUMMONED:
 				var angle := i * TAU / SUMMONED
 				population.add_resident(population.camp() + Vector2(cos(angle), sin(angle)) * 7.0)
+		"village":
+			population.fill_village(VILLAGE_SIZE)
+			hud.message(tr("MSG_TEST_VILLAGE").format({"count": population.count()}), 5.0)
 		"load":
 			population.clear_test()
 			population.spawn_test(LOAD_TEST)
