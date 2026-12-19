@@ -11,6 +11,7 @@ const Placement = preload("res://sim/placement.gd")
 const Needs = preload("res://sim/needs.gd")
 const Farming = preload("res://sim/farming.gd")
 const Economy = preload("res://sim/economy.gd")
+const Placer = preload("res://sim/placer.gd")
 
 const STONES_PER_ROCK := 10
 const TOOL_WEAR := 0.2
@@ -50,6 +51,8 @@ var day := 0
 ## feste lage von bäumen und felsen, kommt von der karte und wird nicht gespeichert
 var trees: Array = []
 var rocks: Array = []
+## fundorte für seifengold: {"name", "at", "radius", "grade", "total", "left"}; die karte liefert sie
+var gold_fields: Array = []
 var felled := {}
 ## gewerbe, die nach einer pleite bis zu diesem tag nicht neu aufgemacht werden: {gebäude: tag}
 var lockout := {}
@@ -255,6 +258,8 @@ func placement_problem(building_id: String, x: float, z: float, yaw: float) -> S
 		return "PLACE_OCCUPIED"
 	if building.get("near", "") == "rock" and not _rock_within(center, float(building.near_distance)):
 		return "PLACE_NEEDS_ROCK"
+	if building.get("near", "") == "gold" and Placer.field_at(self, center) < 0:
+		return "PLACE_NEEDS_GOLD"
 	return ""
 
 
@@ -515,6 +520,8 @@ func set_recipe(site_id: int, job_id: String) -> void:
 ## ruht der betrieb, weil das vorratsziel erreicht ist?
 func paused(site_id: int) -> bool:
 	var active := recipe(site_id)
+	if Placer.halted(self, site_id):
+		return true
 	return not active.is_empty() and not is_private(site_id) and _goal_reached(active.job)
 
 
@@ -570,7 +577,7 @@ func input_max(site_id: int) -> int:
 
 func station_ready(site_id: int) -> bool:
 	var active := recipe(site_id)
-	if active.is_empty():
+	if active.is_empty() or Placer.halted(self, site_id):
 		return false
 	var site: Site = sites[site_id]
 	var needed := station_inputs(site_id)
@@ -592,6 +599,10 @@ func produce(site_id: int, minutes: float) -> bool:
 	if not station_ready(site_id):
 		return false
 	var active := recipe(site_id)
+	# am goldfund zählt die ausbeute: wasser und restgold bestimmen, wie schnell eine unze fertig wird
+	var bound := Placer.bound(self, site_id)
+	if bound:
+		minutes *= Placer.factor(self, site_id)
 	if not _advance("station:%d" % site_id, minutes, float(active.minutes)):
 		return false
 	var site: Site = sites[site_id]
@@ -602,6 +613,8 @@ func produce(site_id: int, minutes: float) -> bool:
 	var made: Dictionary = catalog.jobs[active.job].outputs
 	for good: String in made:
 		site.output.add(good, int(made[good]))
+	if bound:
+		Placer.record(self, site_id, int(made.get("goldstaub", 0)))
 	changed.emit("station", site_id)
 	return true
 
@@ -1024,6 +1037,7 @@ func to_dict() -> Dictionary:
 		"market": market.duplicate(), "wagon_load": wagon_load.keys(), "wagon_unload": wagon_unload, "wagon_away": wagon_away, "trip": trip.duplicate(),
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
+		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
 	}
 
 
@@ -1130,6 +1144,9 @@ func _load_economy(data: Dictionary) -> void:
 		wagon_load[good] = true
 	wagon_unload = data.get("wagon_unload", false)
 	wagon_away = data.get("wagon_away", false)
+	var saved_gold: Array = data.get("gold_left", [])
+	for i in mini(saved_gold.size(), gold_fields.size()):
+		gold_fields[i].left = int(saved_gold[i])
 	var saved_trip: Dictionary = data.get("trip", {})
 	trip = {"carter": int(saved_trip.get("carter", -1)), "back": int(saved_trip.get("back", -1)), "last": int(saved_trip.get("last", -1)), "wage": float(saved_trip.get("wage", 0.0))}
 	merchant = {}

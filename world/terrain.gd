@@ -21,6 +21,13 @@ static func creek_x(z: float) -> float:
 	return 40.0 * sin(z / 50.0)
 
 
+## der fundort für seifengold: ein stück bachkies im norden der karte (der einzige im ganzen tal).
+## der kies im ufer ist reich; nach dem tatsächlichen vorbild reicht er fünf jahre für eine mannschaft.
+static func gold_field() -> Dictionary:
+	var z := -100.0
+	return {"name": "Larkspur-Kies", "at": Vector2(creek_x(z), z), "radius": 40.0, "grade": 1.0, "total": 4000, "left": 4000}
+
+
 func height_at(x: float, z: float) -> float:
 	var from_creek := absf(x - creek_x(z))
 	var hills := _noise.get_noise_2d(x, z) * 2.5 * smoothstep(4.0, 30.0, from_creek)

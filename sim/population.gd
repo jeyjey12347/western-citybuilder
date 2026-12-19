@@ -37,7 +37,7 @@ const LEAVE_DAYS := 8
 const MAX_BUILDERS := 4
 const MAX_FARMERS := 4
 ## aufträge, die an einem bestimmten betrieb hängen
-const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern", "schneidern"]
+const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern", "schneidern", "waschen"]
 const PATHS_PER_CALL := 4
 ## so weit weg braucht niemand einen richtigen weg
 const PATH_RANGE := 200.0
@@ -624,6 +624,16 @@ func _stations(order: String) -> Array:
 	return state.sites.keys().filter(func(id: int) -> bool: return _is_station(id, order))
 
 
+## ein freier arbeitsplatz am betrieb: die meisten haben einen, ein großes werk hat mehrere (crew).
+func _free_slot(site_id: int, r: Resident) -> String:
+	var crew: int = int(state.catalog.buildings[state.sites[site_id].building].get("crew", 1))
+	for slot in crew:
+		var key := "station:%d" % site_id if slot == 0 else "station:%d:%d" % [site_id, slot]
+		if not _taken(key, r):
+			return key
+	return ""
+
+
 func _work_station(r: Resident, order: String) -> bool:
 	var site_id := int(r.job_key.get_slice(":", 1)) if r.job_key.begins_with("station:") else -1
 	# was man trägt, bringt man erst hin
@@ -632,16 +642,21 @@ func _work_station(r: Resident, order: String) -> bool:
 	if not _is_station(site_id, order) or state.paused(site_id):
 		site_id = -1
 		var best := INF
+		var slot_key := ""
 		for id: int in _stations(order):
 			var gap := r.position.distance_squared_to(state.sites[id].position)
-			if gap < best and not state.paused(id) and not _taken("station:%d" % id, r):
+			if gap >= best or state.paused(id):
+				continue
+			var key := _free_slot(id, r)
+			if key != "":
 				best = gap
 				site_id = id
+				slot_key = key
 		if site_id < 0:
 			_release(r)
 			return false
 		_drop_load(r)
-		_reserve(r, "station:%d" % site_id)
+		_reserve(r, slot_key)
 	if Hauling.step(self, r):
 		return true
 	if state.station_ready(site_id):

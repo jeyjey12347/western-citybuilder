@@ -15,7 +15,8 @@
 - **phase 5.6 (historische steuern, bäume wachsen nach) ist abgenommen** ("passt so", 19.12.). plan: `docs/superpowers/plans/2026-12-19-phase-5-6.md`.
 - **phase 5.7 (wachstum und betriebe) ist abgenommen** (19.12., mit aufträgen für 5.8). plan: `docs/superpowers/plans/2026-12-19-phase-5-7.md`.
 - **phase 5.8 (lohnarbeit, ausgaben der bewohner, fuhrmann) ist abgenommen** (19.12. abends, mit aufträgen für 5.9). plan: `docs/superpowers/plans/2026-12-19-phase-5-8.md`.
-- **phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht, testoption dorf) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-9.md`.
+- **phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht, testoption dorf) ist abgenommen** (19.12. abends: saloon bis 23 uhr, schlägereien und kater "ja"). plan: `docs/superpowers/plans/2026-12-19-phase-5-9.md`.
+- **phase 5.10 (goldmine, seifengold) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-10.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
@@ -28,6 +29,13 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 5.10 kurz
+- spec design.md 9.12. `sim/placer.gd`: fundort (`state.gold_fields`, aus `Terrain.gold_field()`), `field_at`, `factor` (güte × jahreszeit × reichtum), `halted` (winter oder erschöpft), `record`, `per_day`. `WorldState.produce` skaliert die arbeitszeit mit dem faktor und bucht jede unze aus dem boden; `paused` und `station_ready` fragen `Placer.halted`; `gold_left` wird gespeichert.
+- gebäude `goldwaesche` (`near: "gold"`, `max_slope` 1,6, `crew` 5, auftrag "waschen", arbeit `gold_waschen` 710 minuten); `Population._free_slot` vergibt mehrere arbeitsplätze je betrieb.
+- ware `goldstaub` (17 $, `fixed`, `sell` 0,95); `Economy.base` und `sell_price` lesen das.
+- `tools/gold_lauf.gd` (siehe readme). hinweis beim betreten des fundes in `main.gd`, markierung in `world/test_map.gd`.
+- bekannt: kein stollen, kein schürfen neuer fundorte, gold ist im vergleich zum tageslohn fast sechsmal so lohnend (siehe design.md 9.12); gestalt ist platzhalter.
 
 ## phase 5.9 kurz
 - spec design.md 9.11. neue waren: wolle, baumwolle, revolver, gewehr, patronen (`data/goods.json`, preise teils belegt, teils schätzung); neue gebäude `schneiderei` (auftrag "schneidern", zwei rezepte), `saloon` (`pour`, `min_eaters`), `waffenschmiede` (`crowd`, `min_eaters`, `service`); gebäude sind platzhalter aus laden/schmiede (erzeugt mit einem wegwerf-skript, nicht im repo).
@@ -109,7 +117,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu 5.9 abwarten. danach 5.10: goldmine (seifengold an einem festen, großen fundort, stollen später), dann phase 6 (tiere, jagd, natur, schafe als wollquelle).
+1. rückmeldung zu 5.10 (goldmine, seifengold) abwarten. danach phase 6 (tiere, jagd, natur, schafe als wollquelle); stollen und pochwerk später in der boomtown-stufe.
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung

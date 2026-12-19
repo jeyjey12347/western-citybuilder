@@ -17,6 +17,7 @@
 	{"id": "moebel", "kg": 25, "max": 1, "price": 7.0, "depth": 8},
 	{"id": "kleidung", "kg": 3, "max": 3, "price": 7.0, "depth": 10, "import": true, "habit": {"every": 45}},
 	{"id": "whiskey", "kg": 1, "max": 10, "price": 0.4, "depth": 30, "import": true, "habit": {"every": 5}},
+	{"id": "goldstaub", "kg": 0.031, "max": 100, "price": 17.0, "fixed": true, "sell": 0.95, "depth": 400},
 	{"id": "wolle", "kg": 5, "max": 2, "price": 2.2, "depth": 20, "import": true},
 	{"id": "baumwolle", "kg": 3, "max": 3, "price": 5.3, "depth": 20, "import": true},
 	{"id": "revolver", "kg": 1.2, "max": 5, "price": 14.5, "depth": 10, "import": true, "habit": {"every": 3000, "share": 0.5}},

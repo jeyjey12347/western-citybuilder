@@ -114,6 +114,22 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von phase 5.10 (goldmine: seifengold)
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. alte spielstände laden weiter.
+
+1. **der fund:** geh vom start den bach entlang nach norden (etwa 110 m, der gelb-weiße pfahl steht am ufer). beim betreten kommt der hinweis "Hier schimmert Gold im Bachkies".
+2. **bauen:** im bau-menü (`b`) die "Goldwäsche" wählen. im tal geht es nicht ("braucht den Goldfund am Bach"), im fund schon. sie ist groß (24 × 12 m): bretter, stämme und steine kommen wie bei anderen bauten. teile mit `e` setzen oder bewohner bauen lassen.
+3. **arbeiten:** `e` am bewohner → "Gold waschen". bis zu fünf mann arbeiten zusammen an der schleuse. im werk-fenster (`e` am werk) stehen restgold, ertrag je mann und tag und der frost.
+4. **jahreszeiten:** im frühjahr geht es am besten (schmelzwasser), im sommer schlechter, im herbst normal, **im winter ruht die arbeit** (gefroren). mit `esc` → "testhilfe" → "Jahreszeit überspringen" oder `t` (zeitraffer) siehst du das.
+5. **verkaufen:** goldstaub holst du mit "Einsammeln" aus dem werk und verkaufst ihn am händler-wagen (etwa 16 $ je unze, kaum preisverfall, der preis folgt der inflation nicht).
+6. **speichern und laden:** das restgold im kies bleibt erhalten.
+
+die plätze und die gestalt sind platzhalter. werte stehen in `data/jobs.json` (`gold_waschen`), `data/goods.json` (`goldstaub`), `data/buildings.json` (`goldwaesche`) und in `sim/placer.gd` (jahreszeiten).
+
+## goldwäsche-simulation (phase 5.10, nur für die entwicklung)
+- `godot --headless --path . -s res://tools/gold_lauf.gd -- jahre=5 mann=5`: eine mannschaft arbeitet jahrelang am fund; gibt unzen je jahreszeit, restgold, umsatz und unzen je mann und werktag aus (rund 20 sekunden).
+
 ## test von phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht)
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. alte spielstände laden weiter.

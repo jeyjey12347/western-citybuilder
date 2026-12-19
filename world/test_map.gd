@@ -86,6 +86,7 @@ func build() -> void:
 	add_child(scenery)
 	scenery.build(terrain, _ground_color)
 	_build_post(Vector2(SPAWN_X + 4.0, SPAWN_Z - 3.0))
+	_build_gold_marker()
 
 
 func _build_ground() -> void:
@@ -462,6 +463,24 @@ func _build_post(at: Vector2) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(0.15, 2.5, 0.15)
 	_add_body(shape, base + Vector3(0.0, 1.25, 0.0))
+
+
+## platzhalter: ein gelb-weiß gestrichener pfahl und helle kiesflecken im ufer des goldfundes.
+func _build_gold_marker() -> void:
+	var field: Dictionary = Terrain.gold_field()
+	var at: Vector2 = field.at + Vector2(7.0, 0.0)
+	var base := Vector3(at.x, terrain.height_at(at.x, at.y), at.y)
+	for i in 5:
+		var color := Color(0.95, 0.75, 0.1) if i % 2 == 0 else Color(0.92, 0.9, 0.85)
+		_add_box(Vector3(0.15, 0.5, 0.15), base + Vector3(0.0, 0.25 + i * 0.5, 0.0), color)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.15, 2.5, 0.15)
+	_add_body(shape, base + Vector3(0.0, 1.25, 0.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Terrain.SEED + 9
+	for i in 24:
+		var spot: Vector2 = field.at + Vector2(rng.randf_range(-14.0, 14.0), rng.randf_range(-14.0, 14.0))
+		_add_box(Vector3(rng.randf_range(0.4, 1.0), 0.06, rng.randf_range(0.4, 1.0)), Vector3(spot.x, terrain.height_at(spot.x, spot.y) + 0.03, spot.y), Color(0.78, 0.7, 0.5))
 
 
 func _flat(color: Color) -> StandardMaterial3D:

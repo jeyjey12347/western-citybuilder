@@ -17,6 +17,7 @@ const Business = preload("res://sim/business.gd")
 const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
 const Saloon = preload("res://sim/saloon.gd")
+const Placer = preload("res://sim/placer.gd")
 
 ## um so viel ändert ein druck die menge beim handeln, sonst um 1
 const TRADE_STEPS := {"brett": 10, "stein": 5, "nagelpaket": 10, "verpflegung": 10, "brot": 8, "kohle": 2}
@@ -485,7 +486,9 @@ func _fill_station() -> void:
 			_button(choice, "recipe:" + id, tr("PANEL_CHOSEN").format({"job": label}) if id == chosen else label, func() -> void:
 				_state.set_recipe(_site, id)
 				_refresh.call_deferred())
-	if _state.paused(_site):
+	if Placer.bound(_state, _site):
+		_fill_gold_note()
+	elif _state.paused(_site):
 		_text(tr("PANEL_PAUSED"))
 	var goods := _state.station_inputs(_site).keys()
 	for good: String in site.input.counts:
@@ -504,6 +507,18 @@ func _fill_station() -> void:
 	for good: String in made:
 		_line(tr("PANEL_STATION_OUT").format({"count": site.output.count(good), "good": tr("GOOD_" + good), "max": int(data.output_max)}))
 	_collect_button(site)
+
+
+## was die goldwäsche über den fund sagt: restgold, ertrag, frost.
+func _fill_gold_note() -> void:
+	if Placer.left_of(_state, _site) <= 0:
+		_text(tr("PANEL_GOLD_EMPTY"))
+		return
+	_line(tr("PANEL_GOLD_LEFT").format({"left": Placer.left_of(_state, _site), "total": Placer.total_of(_state, _site)}))
+	if Placer.halted(_state, _site):
+		_text(tr("PANEL_GOLD_FROZEN"))
+	else:
+		_line(tr("PANEL_GOLD_RATE").format({"rate": Economy.text(Placer.per_day(_state, _site))}))
 
 
 func _collect_button(site: RefCounted) -> void:

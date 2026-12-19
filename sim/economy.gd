@@ -41,13 +41,15 @@ static func text(amount: float) -> String:
 
 
 static func base(state: RefCounted, good: String) -> float:
-	return float(state.catalog.goods[good].get("price", 0.0)) * state.price_index()
+	var data: Dictionary = state.catalog.goods[good]
+	# gold hatte einen festen preis, es folgt dem index nicht
+	return float(data.get("price", 0.0)) * (1.0 if data.get("fixed", false) else state.price_index())
 
 
 ## was eine einheit gerade bringt: bei viel angebot weniger.
 static func sell_price(state: RefCounted, good: String, extra: float = 0.0) -> float:
 	var depth := float(state.catalog.goods[good].get("depth", 20))
-	return base(state, good) * SELL * pow(DEPTH_KEPT, (state.market.get(good, 0.0) + extra) / depth)
+	return base(state, good) * float(state.catalog.goods[good].get("sell", SELL)) * pow(DEPTH_KEPT, (state.market.get(good, 0.0) + extra) / depth)
 
 
 static func buy_price(state: RefCounted, good: String) -> float:

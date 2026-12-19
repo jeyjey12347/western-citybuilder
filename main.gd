@@ -21,6 +21,7 @@ const Economy = preload("res://sim/economy.gd")
 const Interaction = preload("res://player/interaction.gd")
 const Panels = preload("res://ui/panels.gd")
 const Terrain = preload("res://world/terrain.gd")
+const Placer = preload("res://sim/placer.gd")
 const SaveGame = preload("res://sim/save_game.gd")
 const Temperature = preload("res://sim/temperature.gd")
 const TopView = preload("res://player/top_view.gd")
@@ -72,6 +73,7 @@ var errors: PackedStringArray = []
 var world: Node3D
 var map: TestMap
 var player: Player
+var _in_gold_field := false
 var sky: SkyScene
 var hud: Hud
 var menu: PauseMenu
@@ -176,6 +178,7 @@ func _build_state() -> void:
 		state.trees.append(Vector2(p.x, p.z))
 	for p in map.rock_positions:
 		state.rocks.append(Vector2(p.x, p.z))
+	state.gold_fields = [Terrain.gold_field()]
 	state.height_at = map.terrain.height_at
 	state.water_at = func(x: float, z: float) -> bool: return absf(x - Terrain.creek_x(z)) < 4.5
 	state.bindings_label = settings.bindings.label
@@ -586,6 +589,14 @@ func _exit_tree() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+## der fundort fällt auf, wenn man ihn betritt.
+func _notice_gold() -> void:
+	var inside := Placer.field_at(state, Vector2(player.position.x, player.position.z)) >= 0
+	if inside and not _in_gold_field:
+		hud.message(tr("MSG_GOLD_FOUND").format({"name": state.gold_fields[0].name}), 7.0)
+	_in_gold_field = inside
+
+
 func _process(delta: float) -> void:
 	if not errors.is_empty():
 		return
@@ -594,6 +605,7 @@ func _process(delta: float) -> void:
 	_live(clock.total_minutes - _last_minutes, false)
 	_last_minutes = clock.total_minutes
 	_sync_people()
+	_notice_gold()
 	if state.needs.values.health <= 0.0:
 		collapse()
 	if clock.day_index() != state.day:
