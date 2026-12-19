@@ -367,3 +367,82 @@ func test_paying_resets_the_clock_and_clears_the_lock() -> void:
 	state.money = 500.0
 	Bank.repay(state, 500.0)
 	eq(state.bank.seized, false, "schuld weg, sperre weg")
+
+
+# --- 5.7: die bank überbrückt leere kassen ---
+
+func test_an_empty_purse_borrows_the_wage_when_the_switch_is_on() -> void:
+	var t := _with_bank()
+	var state: WorldState = t.state
+	state.money = 0.0
+	state.bank.auto = false
+	eq(Bank.cover(state, t.people, 5.0), false, "schalter aus")
+	state.bank.auto = true
+	ok(Bank.can_cover(state, 5.0), "genug spielraum")
+	eq(Bank.cover(state, t.people, 5.0), true, "geliehen")
+	ok(state.money >= 5.0, "das geld liegt in der kasse")
+	ok(state.bank.loan >= 5.0, "und steht als schuld im buch")
+
+
+func test_the_bank_lends_nothing_beyond_the_limit_or_after_a_foreclosure() -> void:
+	var t := _with_bank()
+	var state: WorldState = t.state
+	state.bank.auto = true
+	var limit := Bank.limit(state)
+	eq(Bank.cover(state, t.people, limit + 1.0), false, "über der grenze")
+	state.bank.seized = true
+	eq(Bank.can_cover(state, 1.0), false, "nach der pfändung gesperrt")
+
+
+func test_the_cushion_borrows_a_few_days_at_once() -> void:
+	var t := _with_bank()
+	var state: WorldState = t.state
+	state.money = 0.0
+	state.bank.auto = true
+	for i in 10:
+		t.people.add_resident(Vector2(i, 3))
+	Bank.cover(state, t.people, state.wage())
+	near(state.bank.loan, minf(3.0 * state.wage() * 11.0, Bank.limit(state) + state.bank.loan), 0.011, "drei tage für alle")
+
+
+func test_surplus_cash_repays_the_automatic_loan_every_morning() -> void:
+	var t := _with_bank()
+	var state: WorldState = t.state
+	state.bank.auto = true
+	state.money = 0.0
+	Bank.cover(state, t.people, 5.0)
+	var loan: float = state.bank.loan
+	state.money = 500.0
+	Bank.daily(state, t.people, state.day + 1)
+	ok(state.bank.loan < loan, "zurückgezahlt")
+	state.money = 0.2
+	var left: float = state.bank.loan
+	Bank.daily(state, t.people, state.day + 2)
+	ok(state.bank.loan >= left - 0.001, "ohne überschuss nichts")
+
+
+func test_the_wage_is_paid_with_the_loan_when_the_purse_and_treasury_are_empty() -> void:
+	var t := _with_bank()
+	var state: WorldState = t.state
+	state.money = 0.0
+	state.town.cash = 0.0
+	state.bank.auto = true
+	var r: RefCounted = t.people.add_resident(Vector2(2, 2))
+	r.order = "saegen"
+	var before: float = r.money
+	t.people._pay(r)
+	near(r.money - before, state.wage(), 0.001, "lohn bekommen")
+	ok(state.bank.loan > 0.0, "durch kredit")
+
+
+func test_the_automatic_loan_switch_is_saved_and_defaults_to_off() -> void:
+	var t := _with_bank()
+	eq(t.state.bank.auto, false, "standard: aus")
+	t.state.bank.auto = true
+	var copy := _state()
+	copy.from_dict(JSON.parse_string(JSON.stringify(t.state.to_dict())))
+	eq(copy.bank.auto, true, "gemerkt")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(t.state.to_dict()))
+	data.bank.erase("auto")
+	copy.from_dict(data)
+	eq(copy.bank.auto, false, "alter spielstand")

@@ -22,6 +22,8 @@ var business := {}
 ## steuern und bank: grenzen, stufen, zinsen
 var town := {}
 var bank := {}
+## wann neue bewohner kommen: sattheit, lohnpolster, essensvorrat
+var growth := {}
 
 
 static func load_default() -> RefCounted:
@@ -49,6 +51,7 @@ static func load_default() -> RefCounted:
 	result.business = economy_file.data.business
 	result.town = economy_file.data.get("town", {})
 	result.bank = economy_file.data.get("bank", {})
+	result.growth = economy_file.data.get("growth", {})
 	return result
 
 

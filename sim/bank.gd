@@ -86,6 +86,20 @@ static func borrow(state: RefCounted, people: RefCounted, amount: float) -> Stri
 	return ""
 
 
+## kann die bank gerade `need` leihen, und darf sie von selbst?
+static func can_cover(state: RefCounted, need: float) -> bool:
+	return state.bank.get("auto", false) and available(state) and not state.bank.seized and limit(state) + 0.0001 >= need
+
+
+## die kasse ist leer: die bank leiht den bedarf, gleich für ein paar tage lohn, soweit die grenze reicht.
+static func cover(state: RefCounted, people: RefCounted, need: float) -> bool:
+	if not can_cover(state, need):
+		return false
+	var cushion: float = float(state.catalog.growth.wage_days) * state.wage() * people.eaters()
+	var amount := Economy.cents(minf(maxf(need, cushion), limit(state)))
+	return borrow(state, people, amount) == ""
+
+
 static func repay(state: RefCounted, amount: float) -> String:
 	if state.bank.loan <= 0.0:
 		return "BANK_NO_LOAN"
@@ -103,9 +117,13 @@ static func repay(state: RefCounted, amount: float) -> String:
 
 
 ## ein tag zinsen, mahnung und pfändung. gibt die ereignisse zurück.
-static func daily(state: RefCounted, _people: RefCounted, day: int) -> Array:
+static func daily(state: RefCounted, people: RefCounted, day: int) -> Array:
 	var events: Array = []
 	var year := float(state.catalog.days_per_year)
+	if state.bank.get("auto", false) and state.bank.loan > 0.0:
+		var spare: float = state.money - 2.0 * float(state.catalog.growth.wage_days) * state.wage() * people.eaters()
+		if spare > 0.005:
+			repay(state, spare)
 	state.bank.deposit *= 1.0 + _data(state, "deposit_rate") / 100.0 / year
 	if state.bank.loan <= 0.0:
 		return events

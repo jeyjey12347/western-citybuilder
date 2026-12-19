@@ -81,6 +81,9 @@ func test_a_village_needs_forty_one_people_a_store_and_a_sawmill() -> void:
 	for i in 40:
 		t.people.add_resident(Vector2(i % 8, 10 + i / 8))
 	eq(Business.obstacles(t.state, t.people), [], "dorf")
+	_stock(t.state, t.store, {"stamm": 200, "brett": 200, "nagelpaket": 50})
+	for r: RefCounted in t.people.residents.values():
+		r.money = 100.0
 	Business.found(t.state, t.people)
 	ok(t.state.is_private(t.plot), "jemand hat das grundstück genommen")
 	ok(t.state.sites[t.plot].building != "saegemuehle", "eine sägemühle gibt es schon")
@@ -89,6 +92,7 @@ func test_a_village_needs_forty_one_people_a_store_and_a_sawmill() -> void:
 func test_the_founder_takes_the_trade_that_pays() -> void:
 	var t := _setup()
 	var state: WorldState = t.state
+	_stock(state, t.store, {"stamm": 60})
 	eq(Business.best_trade(state, t.people), "saegemuehle", "ohne sägemühle lohnt die am meisten")
 	Business.found(state, t.people, true)
 	var site: RefCounted = state.sites[t.plot]
@@ -282,3 +286,107 @@ func test_business_is_saved() -> void:
 	eq(copy.sites[t.plot].business.owner, t.r.id)
 	ok(copy.is_private(t.plot), "fremd")
 	near(copy.sites[t.plot].business.cash, t.state.sites[t.plot].business.cash, 0.001)
+
+
+# --- 5.7: warum betriebe nicht pleitegehen sollen ---
+
+func test_the_profit_counts_imports_at_the_bozeman_price_with_markup() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	# mühle: acht durchgänge am tag, je 1 getreide (eingeführt, mit aufschlag) zu 1 mehl
+	var expected: float = Economy.revenue(state, {"mehl": 8}) - 8.0 * Economy.buy_price(state, "getreide")
+	near(Business.day_profit(state, t.people, "muehle"), expected, 0.001, "gewinn der mühle")
+	ok(Business.day_profit(state, t.people, "muehle") < state.wage() + Business.rent(state), "lohnt sich nicht")
+	# sägemühle: stämme kauft man im tal, nicht in bozeman
+	# sechs durchgänge (platz für 36 bretter), 6 stämme im tal zu 0,40
+	near(Business.day_profit(state, t.people, "saegemuehle"), Economy.revenue(state, {"brett": 36}) - 6.0 * state.price("stamm"), 0.001, "gewinn der sägemühle")
+
+
+func test_a_trade_must_earn_clearly_more_than_it_costs_to_live() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	_stock(state, t.store, {"stamm": 200, "brett": 200})
+	var living: float = state.wage() + Business.rent(state)
+	for trade: String in Business.trades(state):
+		if trade == "laden":
+			continue
+		var profit := Business.day_profit(state, t.people, trade)
+		var chosen := Business.best_trade(state, t.people)
+		if chosen == trade:
+			ok(profit >= float(state.catalog.business.margin) * living, "%s: gewinn %.2f ist zu knapp" % [trade, profit])
+	ok(Business.best_trade(state, t.people) != "muehle", "die mühle lohnt nicht")
+
+
+func test_a_trade_needs_its_wood_or_boards_in_stock() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	eq(Business.best_trade(state, t.people), "", "ohne stämme keine sägemühle")
+	_stock(state, t.store, {"stamm": 5})
+	eq(Business.best_trade(state, t.people), "", "ein paar stämme reichen nicht")
+	_stock(state, t.store, {"stamm": 60})
+	eq(Business.best_trade(state, t.people), "saegemuehle", "genug stämme für ein paar tage")
+
+
+func test_a_schreinerei_needs_boards_before_it_opens() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	_build(state, "saegemuehle", 30, 0)
+	_stock(state, t.store, {"nagelpaket": 20})
+	ok(not Business.supplied(state, "schreinerei"), "keine bretter")
+	_stock(state, t.store, {"brett": 100})
+	ok(Business.supplied(state, "schreinerei"), "bretter da")
+
+
+func test_nobody_founds_a_trade_into_a_flooded_market() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	_stock(state, t.store, {"stamm": 200})
+	eq(Business.best_trade(state, t.people), "saegemuehle", "erst gefragt")
+	state.market["brett"] = 300.0
+	eq(Business.best_trade(state, t.people), "", "brettermarkt ist voll")
+
+
+func test_the_founder_must_bring_part_of_the_money_himself() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	for i in 41:
+		t.people.add_resident(Vector2(i % 8, 10 + i / 8))
+	_build(state, "laden", -15, 0)
+	_build(state, "saegemuehle", -15, 15)
+	_stock(state, t.store, {"stamm": 200, "brett": 200, "nagelpaket": 50})
+	for r: RefCounted in t.people.residents.values():
+		r.money = 0.0
+	ok(not Business.found(state, t.people), "ohne erspartes gründet keiner")
+	var rich: RefCounted = t.people.founder()
+	rich.money = 0.5 * Business.capital(state, "schreinerei") + 1.0
+	ok(Business.found(state, t.people), "mit der hälfte des kapitals schon")
+
+
+func test_a_bankruptcy_closes_that_trade_for_thirty_days() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	Business.found(state, t.people, true)
+	Business.close(state, t.people, t.plot)
+	eq(state.lockout.get("saegemuehle", -1), state.day + 30, "gesperrt bis")
+
+
+func test_a_locked_trade_is_not_chosen_until_the_lock_runs_out() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	_stock(state, t.store, {"stamm": 200})
+	state.lockout["saegemuehle"] = 30
+	eq(Business.best_trade(state, t.people), "", "gesperrt")
+	state.day = 29
+	eq(Business.best_trade(state, t.people), "", "noch gesperrt")
+	state.day = 30
+	eq(Business.best_trade(state, t.people), "saegemuehle", "wieder erlaubt")
+
+
+func test_the_lockout_is_saved() -> void:
+	var t := _setup()
+	Business.found(t.state, t.people, true)
+	Business.close(t.state, t.people, t.plot)
+	var copy := _state()
+	copy.from_dict(JSON.parse_string(JSON.stringify(t.state.to_dict())))
+	eq(copy.lockout, t.state.lockout, "sperrfrist")
+	ok(copy.lockout.has("saegemuehle"), "gemerkt")

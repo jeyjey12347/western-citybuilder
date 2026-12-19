@@ -216,3 +216,74 @@ func test_five_hundred_people_are_cheap_to_simulate() -> void:
 	print("   500 bewohner: %.3f ms rechenzeit je bild" % per_frame)
 	ok(per_frame < 1.5, "%.2f ms je bild" % per_frame)
 	eq(people.to_dict().residents.size(), 0, "testbewohner werden nicht gespeichert")
+
+
+# --- 5.7: zuzug nur, wenn die bewohner satt sind und das geld und das essen reichen ---
+
+func _town_of(count: int) -> Population:
+	var people := _new()
+	for i in 3:
+		_finished(people, "blockhuette", -12.0 + i * 14.0, 6.0)
+	for i in count:
+		people.add_resident(Vector2(i, 3))
+	people.state.money = 0.0
+	people.state.town.cash = 0.0
+	return people
+
+
+func _feed(people: Population, share: float, day: int) -> void:
+	var n := 0
+	for r: RefCounted in people.residents.values():
+		r.fed_day = day if n < int(round(share * people.residents.size())) else -9
+		n += 1
+
+
+func test_growth_is_never_held_back_in_a_small_camp() -> void:
+	var people := _town_of(5)
+	eq(people.growth_held(10), "", "unter sechs bewohnern kommen alle")
+
+
+func test_growth_waits_until_seventy_percent_are_fed() -> void:
+	var people := _town_of(10)
+	people.state.money = 1000.0
+	people.state.drop("verpflegung", 200, 0.0, 0.0)
+	_feed(people, 0.6, 10)
+	eq(people.growth_held(10), "fed", "nur sechs von zehn satt")
+	_feed(people, 0.7, 10)
+	eq(people.growth_held(10), "", "sieben von zehn reichen")
+
+
+func test_growth_waits_for_a_wage_cushion_of_three_days() -> void:
+	var people := _town_of(10)
+	people.state.drop("verpflegung", 200, 0.0, 0.0)
+	_feed(people, 1.0, 10)
+	eq(people.growth_held(10), "wages", "kein geld")
+	var need: float = 3.0 * people.state.wage() * 11.0
+	people.state.money = need - 1.0
+	eq(people.growth_held(10), "wages", "knapp zu wenig")
+	people.state.money = need - 1.0
+	people.state.town.cash = 2.0
+	eq(people.growth_held(10), "", "die stadtkasse zählt mit")
+
+
+func test_growth_waits_for_a_food_reserve() -> void:
+	var people := _town_of(10)
+	people.state.money = 1000.0
+	_feed(people, 1.0, 10)
+	eq(people.growth_held(10), "food", "kein essen im lager")
+	# eine verpflegung sättigt für zwei tage: drei tage für elf esser sind 33 nahrungseinheiten
+	people.state.drop("verpflegung", 16, 0.0, 0.0)
+	eq(people.growth_held(10), "food", "32 einheiten fehlen noch eine")
+	people.state.drop("verpflegung", 1, 0.0, 0.0)
+	eq(people.growth_held(10), "", "34 einheiten reichen")
+
+
+func test_newcomers_stay_away_while_growth_is_held() -> void:
+	var people := _town_of(10)
+	_feed(people, 1.0, 5)
+	people._arrival_pool = 0.0
+	for day in range(5, 15):
+		people._new_day(day)
+	eq(people._arrival_pool, 0.0, "kein zuzug ohne geld und essen")
+	eq(people.eaters(), 10, "niemand kommt")
+	ok(people.growth_note != "", "der grund wird gemerkt")

@@ -49,6 +49,9 @@ var find_path: Callable
 ## von wo aus zugeschaut wird (für die detailstufen)
 var observer := Vector2.ZERO
 
+## warum gerade niemand zuzieht (siehe growth_held), sonst ""
+var growth_note := ""
+
 var _queue: Array = []
 var _cursor := 0
 var _arrival_day := 0
@@ -428,7 +431,7 @@ func _start_standing(r: Resident) -> void:
 	var day := int(r.clock / 1440.0)
 	if r.hired_day == day or is_sunday(r.clock) or fmod(r.clock, 1440.0) >= (WORK_END - 1.0) * 60.0:
 		return
-	if (Town.can_pay_wage(state, state.wage()) or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
+	if (Town.can_pay_wage(state, state.wage()) or Bank.can_cover(state, state.wage()) or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
 		r.order = r.standing
 		r.hired_day = day
 
@@ -442,6 +445,8 @@ func _pay(r: Resident) -> void:
 		return
 	var wage: float = state.wage()
 	var from_town := Town.from_treasury(state, wage)
+	if not from_town and state.money < wage:
+		Bank.cover(state, self, wage - state.money)
 	if from_town or state.money >= wage:
 		r.money = Economy.cents(r.money + wage)
 		if from_town:
@@ -795,6 +800,35 @@ func skip_to(minutes: float) -> void:
 		r.clock = minutes
 
 
+## warum gerade niemand zuzieht: "fed" (zu wenige satt), "wages" (kein lohnpolster) oder "food"
+## (kein essensvorrat). "" heißt: es darf jemand kommen. in einem kleinen lager nie.
+func growth_held(day: int) -> String:
+	var rules: Dictionary = state.catalog.growth
+	var real := 0
+	var fed := 0
+	for r: Resident in residents.values():
+		if r.test:
+			continue
+		real += 1
+		if r.fed_day >= day - 1:
+			fed += 1
+	if real < int(rules.gate_from):
+		return ""
+	if float(fed) < float(rules.min_fed) * real:
+		return "fed"
+	var cash: float = state.money + (state.town.cash if state.town.wages else 0.0)
+	if state.bank.get("auto", false):
+		cash += Bank.limit(state) if Bank.available(state) and not state.bank.seized else 0.0
+	if cash + 0.0001 < float(rules.wage_days) * state.wage() * (real + 1):
+		return "wages"
+	var meals := 0
+	for good: String in ["brot", "gemuese", "verpflegung"]:
+		meals += state.stock(good) * int(state.catalog.goods[good].ne)
+	if meals < int(rules.food_days) * (real + 1):
+		return "food"
+	return ""
+
+
 func _new_day(day: int) -> void:
 	assign_homes()
 	Business.daily(state, self)
@@ -822,6 +856,10 @@ func _new_day(day: int) -> void:
 	var free := free_beds()
 	if free <= 0:
 		_arrival_pool = 0.0
+		growth_note = ""
+		return
+	growth_note = growth_held(day)
+	if growth_note != "":
 		return
 	var average := total / real if real > 0 else 100.0
 	_arrival_pool += clampf((average - 40.0) / 60.0, 0.0, 1.1) * minf(1.0, free / 5.0)

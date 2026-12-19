@@ -23,6 +23,8 @@ var csv_path := "/tmp/schnelllauf.csv"
 var taxes_on := true
 var bank_on := false
 var ambitious := false
+## zum vergleichen mit 5.5: die zuzugsbremse (design 9.9) ausschalten
+var free_growth := false
 var back_day := -1
 var last_trip := -100
 var year_sum := {}
@@ -41,6 +43,7 @@ func _initialize() -> void:
 			"steuern": taxes_on = parts[1] != "aus"
 			"bank": bank_on = parts[1] == "an"
 			"wachstum": ambitious = parts[1] == "ehrgeizig"
+			"zuzug": free_growth = parts[1] == "frei"
 	_run.call_deferred()
 
 
@@ -90,7 +93,8 @@ func _buy(building: String, reserve: float) -> bool:
 ## was der bürgermeister heute kauft: wohnraum zuerst, dann was die leute brauchen.
 func _expand() -> void:
 	var n: int = people.eaters()
-	var reserve: float = 2.0 * maxf(n, 3) * state.wage()
+	# mindestens das lohnpolster, das der zuzug verlangt, plus einen tag
+	var reserve: float = (float(state.catalog.growth.wage_days) + 1.0) * (n + 1) * state.wage()
 	# neue wohnungen nur, wenn die kasse mehrere tage löhne trägt und alle satt sind
 	var healthy: bool = ambitious or (state.money > 10.0 * n * state.wage() and _fed(state.day) > 0.8)
 	if people.free_beds() < 2 and (healthy or n < 6) and _buy("blockhuette", 0.0):
@@ -270,13 +274,14 @@ func _daily(day: int) -> void:
 	_assign()
 	_expand()
 	_wagon_marks()
-	if back_day < 0 and day - last_trip >= 3:
+	if back_day < 0 and day - last_trip >= 2:
 		var load := 0.0
 		for good: String in EXPORTS:
 			load += state.wagon_storage.count(good) * Economy.sell_price(state, good)
-		if load >= 40.0 or day - last_trip >= 20:
+		if load >= 25.0 or day - last_trip >= 20:
 			_trip(day)
 	if bank_on and Bank.available(state):
+		state.bank.auto = true
 		_bank()
 	for kind: String in state.ledger.yesterday:
 		year_sum[kind] = year_sum.get(kind, 0.0) + state.ledger.yesterday[kind]
@@ -348,6 +353,8 @@ func _run() -> void:
 	main.process_mode = Node.PROCESS_MODE_DISABLED
 	state = main.state
 	people = main.population
+	if free_growth:
+		state.catalog.growth.gate_from = 1000000
 	people.observer = Vector2.INF
 	people.arrived.connect(func(_r: RefCounted) -> void: counters.arrived += 1)
 	people.left.connect(func(_r: RefCounted) -> void: counters.left += 1)

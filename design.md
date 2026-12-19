@@ -409,6 +409,15 @@ so ist es gebaut (5.6; 5.4 hatte moderne sätze je jahreszeit):
 - **ausgaben:** sheriff, lehrer, wege und bahnanleihe gibt es noch nicht. schon jetzt zahlt die stadtkasse auf wunsch (schalter) die löhne deiner leute, solange sie reicht, danach du.
 - **alte spielstände:** sätze aus 5.4 stehen in den alten einheiten und werden nicht umgerechnet. im fenster „Stadtkasse“ einmal neu einstellen.
 
+### 9.9 wachstum und betriebe (5.7)
+beschlossen am 19.12. nach dem schnelllauf von 5.5 (schnelles wachstum bricht ein, betriebe gehen pleite). alle werte in `data/economy.json`:
+
+- **zuzug** (`growth`): ab 6 bewohnern kommt nur jemand, wenn mindestens 70 % satt sind (`min_fed`), dein geld plus stadtkasse (plus kreditspielraum bei eingeschaltetem bank-schalter) drei tage lohn für alle samt dem neuen trägt (`wage_days`) und für drei tage essen im lager liegt (`food_days`). warum es gerade stockt, steht in der übersicht.
+- **bank als puffer:** schalter „Kredit deckt Löhne bei leerer Kasse“ (standard aus, weil schulden zinsen kosten und nach 120 tagen gepfändet wird). dann leiht die bank bei leerer kasse und stadtkasse von selbst ein paar tage lohn, im rahmen der kreditgrenze, und nimmt überschuss jeden morgen zurück.
+- **betriebe:** der gewinn rechnet mit dem ertrag eines ganzen tages (die preise fallen beim verkaufen) und dem echten einkauf (eingeführtes zu bozeman-preisen mit aufschlag). nötig sind: gewinn mindestens das 1,5-fache von lohn und pacht (`margin`), ein nicht zugeschütteter markt (`min_demand`), stämme und bretter für zwei arbeitstage vor ort (`supply_days`), die hälfte des startkapitals aus eigenem ersparten (`own_share`) und keine pleite des gleichen gewerbes in den letzten 30 tagen (`lockout_days`).
+- **was das für die preise heißt:** zu den preisen von 1865 lohnen sich für einen privaten besitzer nur laden und sägemühle. mühle (−1,60 $ am tag), bäckerei (−4,35 $), schmiede (+1,68 $, zu wenig) und schreinerei (−2,40 $) würden verlust machen; das war auch der grund für die vielen pleiten in 5.5. wer sie will, muss die preise anpassen (zum beispiel möbel; der preis ist eine schätzung) oder sie selbst betreiben.
+- **export:** der bot fährt jetzt alle zwei tage und ab 25 $ ladung. ein fuhrmann, der fahrten ohne dich macht, ist noch nicht gebaut.
+
 ### 9.6 bank (ab boomtown)
 einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermögens. 2 jahre ohne zahlung: pfändung.
 

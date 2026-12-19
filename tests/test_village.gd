@@ -568,6 +568,35 @@ func test_the_bank_window_moves_money() -> void:
 	_done(main)
 
 
+func test_the_bank_window_switches_the_automatic_loan() -> void:
+	var main := await _setup()
+	var p: Vector3 = main.player.position
+	var id: int = main.state.start_site("bank", p.x, p.z - 8.0, 0.0)
+	main.state.finish_site(id)
+	main._on_special({"kind": "building", "site": id})
+	eq(main.state.bank.auto, false, "standard aus")
+	var button: Button = main.panels._buttons["auto"]
+	ok("nein" in button.tr(button.text), "schalter zeigt: aus")
+	main.panels.press("auto")
+	await _frames(2)
+	eq(main.state.bank.auto, true, "an")
+	eq(_untranslated(main.panels), [], "fehlende texte")
+	_done(main)
+
+
+func test_the_overview_says_why_nobody_moves_in() -> void:
+	var main := await _setup()
+	main.population.growth_note = "food"
+	main.panels.open_overview()
+	ok("Essensvorrat" in _label_texts(main.panels), "grund fehlt: " + _label_texts(main.panels))
+	eq(_untranslated(main.panels), [], "fehlende texte")
+	main.population.growth_note = ""
+	main.panels.close()
+	main.panels.open_overview()
+	ok(not "Zuzug gebremst" in _label_texts(main.panels), "kein grund, keine meldung")
+	_done(main)
+
+
 func _label_texts(root: Node) -> String:
 	var texts := ""
 	for label: Node in root.find_children("*", "Label", true, false):

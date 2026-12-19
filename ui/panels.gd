@@ -548,6 +548,8 @@ func _fill_goods() -> void:
 			entry["unterwegs"] = entry.get("unterwegs", 0) + r.carried
 	if people.eaters() > 0 and not _state.has_meal():
 		_text(tr("PANEL_NOTHING_TO_EAT"))
+	if people.growth_note != "":
+		_text(tr("GROWTH_HELD_" + people.growth_note))
 	_line(tr("PANEL_CASH").format({"money": Economy.text(_state.money)}))
 	_line(tr("PANEL_INDEX").format({"year": _state.year(), "percent": roundi(_state.price_index() * 100.0), "wage": Economy.text(_state.wage())}))
 	_button(_row_of_buttons(), "town", "PANEL_TOWN", func() -> void:
@@ -810,6 +812,11 @@ func _fill_bank() -> void:
 	_bank_button(loans, "borrow:all", "BANK_BORROW_ALL", func() -> String: return Bank.borrow(_state, people, floorf(Bank.limit(_state) * 100.0) / 100.0))
 	_bank_button(loans, "repay:10", "BANK_REPAY", func() -> String: return Bank.repay(_state, 10.0))
 	_bank_button(loans, "repay:all", "BANK_REPAY_ALL", func() -> String: return Bank.repay(_state, bank.loan))
+	_button(_row_of_buttons(), "auto", "BANK_AUTO_ON" if bank.get("auto", false) else "BANK_AUTO_OFF", func() -> void:
+		_state.bank.auto = not _state.bank.get("auto", false)
+		_refresh.call_deferred())
+	_buttons["auto"].custom_minimum_size.x = 520
+	_text(tr("BANK_AUTO_NOTE"))
 	if _answer != "":
 		_text(_answer)
 

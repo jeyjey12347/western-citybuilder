@@ -48,6 +48,59 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 | f3 | leistungsanzeige |
 | t (halten) | zeitraffer, nur zum testen |
 
+## testliste für ganz phase 5 (stand 5.7)
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. am besten mit einem neuen spiel anfangen; alte spielstände laden weiter, haben aber teils alte werte (steuersätze, bank-schalter). `esc` → "testhilfe" hat knöpfe zum abkürzen (100 Dollar geben, Baumaterial hinlegen, Händler rufen, Pächter rufen, Steuern einziehen, Stadtkasse füllen, Jahreszeit überspringen). mit `t` gedrückt läuft die zeit schneller.
+
+**geld und preise (5.1)**
+- [ ] `i` → "Übersicht": kasse, heute/gestern, preise im tal und was bozeman zahlt, preisstand 1865 (100 %), tagelohn 1,48 $.
+- [ ] ein neues spiel startet mit 180 $.
+- [ ] jemanden ansprechen: oben steht sein erspartes. nach einem werktag mit lohn ist es gestiegen.
+- [ ] leute ohne geld und ohne essen fangen keinen dauerauftrag an; mit essen arbeiten sie "für kost".
+- [ ] der general store (`b` → "General Store") bekommt essen, leute mit geld kaufen dort und zahlen an dich.
+
+**handel (5.2)**
+- [ ] planwagen `e` → "Nach Bozeman fahren": mengen mit + und −, "Losfahren (2 Tage)". das geld stimmt mit der anzeige überein.
+- [ ] viel auf einmal verkaufen drückt den preis, nach ein paar tagen erholt er sich.
+- [ ] im wagenfenster "Wird geladen" und "ausladen" einstellen: träger bringen waren zum wagen bzw. ins lager.
+- [ ] händler rufen (testhilfe): `e` am händlerwagen, einkaufen, keine fahrt nötig.
+
+**grundstücke und eigene betriebe (5.3)**
+- [ ] `b` → "Grundstück für Bewohner": abstecken, am schild verpachten oder verkaufen.
+- [ ] "Pächter rufen" (testhilfe): er holt dein material, baut selbst, verkauft morgens, zahlt pacht. `e` am haus zeigt kasse und was fehlt.
+- [ ] bei ihm kaufen geht, sein haus kannst du nicht anfassen. ohne geld fünf tage in folge: das haus gehört wieder dir.
+- [ ] neu in 5.7: von selbst eröffnen nur gewerbe, die sich wirklich lohnen (zu den echten einkaufspreisen). bei den jetzigen preisen sind das nur laden und sägemühle, weil mühle, bäckerei, schmiede und schreinerei verlust machen würden. die testhilfe "Pächter rufen" eröffnet trotzdem jedes.
+
+**stadtkasse, steuern, bank (5.4, 5.6)**
+- [ ] `i` → "Übersicht" → "Stadtkasse": sätze je jahr (vermögensteuer in %, lizenz in $ je betrieb, straßen-kopfsteuer in $ je bewohner), voreinstellung 1,5 % / 12 $ / 2 $.
+- [ ] "Steuern einziehen" (testhilfe): es kommt etwas in die stadtkasse, erspartes und betriebskassen werden besteuert.
+- [ ] sätze über der voreinstellung kosten meinung (ansprechen und vergleichen); niedrigere bringen keinen bonus.
+- [ ] schalter "Löhne zahlt zuerst die Stadtkasse" ändert, wer den lohn zahlt.
+- [ ] bank bauen, am fertigen haus `e`: einzahlen, abheben, leihen, zurückzahlen, zinsen steigen mit der zeit.
+- [ ] neu in 5.7: schalter "Kredit deckt Löhne bei leerer Kasse". bei leerer kasse und leerer stadtkasse leiht die bank von selbst für ein paar tage lohn, überschüssiges geld geht morgens zurück.
+- [ ] 100 tage ohne rückzahlung: mahnung, 120 tage: pfändung (mit "Jahreszeit überspringen" erreichbar).
+
+**bäume (5.6)**
+- [ ] baum fällen: stumpf, nach etwa 6 tagen ein setzling, nach 60 tagen (4 jahreszeiten) wieder ein baum. setzlinge sind kein hindernis. unter einem haus wächst nichts.
+
+**zuzug (5.7)**
+- [ ] ab 6 bewohnern kommt nur noch jemand, wenn mindestens 70 % satt sind, dein geld plus stadtkasse (plus kreditspielraum, wenn der schalter an ist) drei tage lohn für alle trägt und essen für drei tage im lager liegt. fehlt etwas, sagt die übersicht ("Zuzug gebremst: ...").
+
+**allgemein**
+- [ ] speichern, beenden, laden: kasse, bank, steuersätze, gefällte bäume und betriebe sind wie vorher.
+- [ ] keine fehlenden oder falsch geschriebenen texte in den fenstern (groß- und kleinschreibung, ß).
+- [ ] fps mit `F3` im blick behalten (ziel: weit über 100).
+
+bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
+
+## test von phase 5.7 (wachstum und betriebe)
+
+1. **zuzug:** dörfer mit mehr als 6 bewohnern wachsen nur bei genug essen, geld und satten leuten. öffne `i` → "Übersicht" und sieh nach, ob eine meldung "Zuzug gebremst" kommt und ob sie stimmt.
+2. **bank-schalter:** bank bauen, `e`: "Kredit deckt Löhne bei leerer Kasse". kasse leer machen (alles einzahlen), dann arbeitstag abwarten: die schuld steigt um ein paar tage lohn, bei wieder gefüllter kasse sinkt sie am nächsten morgen.
+3. **betriebe:** die gründungen von selbst sind seltener geworden (nur sägemühle und laden). "Pächter rufen" geht weiter, die so entstandenen mühle, bäckerei, schmiede oder schreinerei machen nach der pleite 30 tage lang keinen nachfolger auf.
+
+gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
+
 ## balancing-schnelllauf (phase 5.5, nur für die entwicklung)
 - start: `godot --headless --path . -s res://tools/schnelllauf.gd -- tage=300 csv=/tmp/lauf.csv` (mehr optionen im kopf der datei). ergebnis: eine zeile je 60 spieltage.
 - 300 tage mit sieben bewohnern dauern etwa eine minute, alle 2 460 tage etwa 12 minuten.

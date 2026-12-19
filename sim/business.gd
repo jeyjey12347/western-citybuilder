@@ -69,6 +69,8 @@ static func _is_shop(state: RefCounted, building: String) -> bool:
 
 ## gefragt ist, was es nicht gibt oder wovon es zu wenig gibt.
 static func _wanted(state: RefCounted, people: RefCounted, trade: String) -> bool:
+	if int(state.lockout.get(trade, -1)) > state.day:
+		return false
 	var there := _count(state, trade)
 	if there == 0:
 		return true
@@ -78,27 +80,65 @@ static func _wanted(state: RefCounted, people: RefCounted, trade: String) -> boo
 	return job.outputs.keys().any(func(good: String) -> bool: return state.price(good) >= SCARCE * Economy.base(state, good))
 
 
-## was ein werktag ungefähr abwirft, zu den preisen von heute.
-static func day_profit(state: RefCounted, people: RefCounted, trade: String) -> float:
-	if _is_shop(state, trade):
-		return people.eaters() * state.price("verpflegung") * (_data(state, "shop_markup") - 1.0)
+## was eine einheit als einsatz wirklich kostet: eingeführtes zu bozeman-preisen mit aufschlag, sonst der talpreis.
+static func input_cost(state: RefCounted, good: String) -> float:
+	return state.buy_price(good) if state.catalog.goods[good].get("import", false) else state.price(good)
+
+
+## durchgänge je werktag, begrenzt vom platz für fertiges.
+static func _cycles(state: RefCounted, trade: String) -> float:
 	var station: Dictionary = state.catalog.buildings[trade].station
 	var recipe: Dictionary = station.recipes[0]
 	var job: Dictionary = state.catalog.jobs[recipe.job]
 	var cycles := WORK_MINUTES / float(recipe.minutes)
-	var value := 0.0
 	for good: String in job.outputs:
-		value += int(job.outputs[good]) * state.sell_price(good)
 		cycles = minf(cycles, float(station.output_max) / int(job.outputs[good]))
+	return cycles
+
+
+## was ein werktag ungefähr abwirft: der erlös eines ganzen tages (die preise fallen beim verkaufen) minus den echten einkauf.
+static func day_profit(state: RefCounted, people: RefCounted, trade: String) -> float:
+	if _is_shop(state, trade):
+		return people.eaters() * state.price("verpflegung") * (_data(state, "shop_markup") - 1.0)
+	var cycles := _cycles(state, trade)
+	var job: Dictionary = state.catalog.jobs[state.catalog.buildings[trade].station.recipes[0].job]
+	var sales := {}
+	for good: String in job.outputs:
+		sales[good] = int(cycles * int(job.outputs[good]))
+	var costs := 0.0
 	for good: String in job.get("inputs", {}):
-		value -= int(job.inputs[good]) * state.price(good)
-	return cycles * value
+		costs += cycles * int(job.inputs[good]) * input_cost(state, good)
+	return Economy.revenue(state, sales) - costs
+
+
+## ist der markt für die waren noch nicht zugeschüttet?
+static func _market_open(state: RefCounted, trade: String) -> bool:
+	if _is_shop(state, trade):
+		return true
+	var job: Dictionary = state.catalog.jobs[state.catalog.buildings[trade].station.recipes[0].job]
+	for good: String in job.outputs:
+		if state.sell_price(good) < _data(state, "min_demand") * Economy.base(state, good) * Economy.SELL:
+			return false
+	return true
+
+
+## liegt vor ort, was nicht aus bozeman kommt (stämme, bretter), für ein paar arbeitstage?
+static func supplied(state: RefCounted, trade: String) -> bool:
+	if _is_shop(state, trade):
+		return true
+	var job: Dictionary = state.catalog.jobs[state.catalog.buildings[trade].station.recipes[0].job]
+	for good: String in job.get("inputs", {}):
+		if state.catalog.goods[good].get("import", false):
+			continue
+		if state.stock(good) < ceili(_data(state, "supply_days") * _cycles(state, trade) * int(job.inputs[good])):
+			return false
+	return true
 
 
 ## das gewerbe, das sich jemand aussuchen würde, oder "".
 ## `forced` (testhilfe) nimmt auch eines, das sich nicht lohnt.
 static func best_trade(state: RefCounted, people: RefCounted, forced: bool = false) -> String:
-	var choices := trades(state).filter(func(t: String) -> bool: return _wanted(state, people, t))
+	var choices := trades(state).filter(func(t: String) -> bool: return _wanted(state, people, t) and (forced or (_market_open(state, t) and supplied(state, t))))
 	if choices.is_empty() and forced:
 		choices = trades(state)
 	var best := ""
@@ -108,7 +148,7 @@ static func best_trade(state: RefCounted, people: RefCounted, forced: bool = fal
 		if profit > most:
 			most = profit
 			best = trade
-	if not forced and most <= state.wage() + rent(state):
+	if not forced and most < _data(state, "margin") * (state.wage() + rent(state)):
 		return ""
 	return best
 
@@ -139,6 +179,9 @@ static func found(state: RefCounted, people: RefCounted, forced: bool = false) -
 	var site: RefCounted = state.sites[free[0]]
 	var deal: String = site.business.offer
 	var cash := capital(state, trade)
+	# ein teil des geldes muss er selbst mitbringen, sonst ist es kein betrieb, sondern ein geschenk
+	if not forced and founder.money < _data(state, "own_share") * cash:
+		return false
 	if deal == "verkauf":
 		cash += lot_price(state)
 	# erst das ersparte, den rest bringt man von zu hause mit
@@ -277,6 +320,7 @@ static func _order(state: RefCounted, people: RefCounted, site: RefCounted) -> v
 static func close(state: RefCounted, people: RefCounted, site_id: int) -> void:
 	var owner: RefCounted = people.residents.get(int(state.sites[site_id].business.owner))
 	var building: String = state.sites[site_id].building
+	state.lockout[building] = state.day + int(_data(state, "lockout_days"))
 	state.sites[site_id].business = {}
 	state.changed.emit("site", site_id)
 	if owner != null:

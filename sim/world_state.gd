@@ -29,8 +29,9 @@ var used := {}
 var ledger := {"today": {}, "yesterday": {}}
 ## stadtkasse: eigene kasse, steuersätze, ob sie die löhne zahlt, und was zuletzt hereinkam
 var town := {"cash": 0.0, "rates": {}, "wages": true, "last": {"grund": 0.0, "gewerbe": 0.0, "kopf": 0.0}}
-## deine bank: einlage, schuld mit zinssatz (% im jahr), letzte zahlung (tag), gesperrt nach pfändung
-var bank := {"deposit": 0.0, "loan": 0.0, "rate": 0.0, "paid_day": 0, "seized": false, "warned": false}
+## deine bank: einlage, schuld mit zinssatz (% im jahr), letzte zahlung (tag), gesperrt nach pfändung,
+## auto = die bank leiht von selbst für löhne, wenn die kasse leer ist
+var bank := {"deposit": 0.0, "loan": 0.0, "rate": 0.0, "paid_day": 0, "seized": false, "warned": false, "auto": false}
 ## aussenmarkt: ware -> was du zuletzt verkauft hast
 var market := {}
 ## was träger in den wagen laden, und ob sie den rest ausladen dürfen
@@ -46,6 +47,8 @@ var day := 0
 var trees: Array = []
 var rocks: Array = []
 var felled := {}
+## gewerbe, die nach einer pleite bis zu diesem tag nicht neu aufgemacht werden: {gebäude: tag}
+var lockout := {}
 var rock_taken := {}
 var items := {}
 var sites := {}
@@ -987,7 +990,7 @@ func to_dict() -> Dictionary:
 		"prices": prices.duplicate(), "used": used.duplicate(true), "ledger": ledger.duplicate(true),
 		"market": market.duplicate(), "wagon_load": wagon_load.keys(), "wagon_unload": wagon_unload,
 		"merchant": merchant.duplicate(true),
-		"town": town.duplicate(true), "bank": bank.duplicate(true),
+		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 	}
 
 
@@ -1001,6 +1004,7 @@ func _load_town(saved: Dictionary, saved_bank: Dictionary) -> void:
 		"deposit": float(saved_bank.get("deposit", 0.0)), "loan": float(saved_bank.get("loan", 0.0)),
 		"rate": float(saved_bank.get("rate", 0.0)), "paid_day": int(saved_bank.get("paid_day", 0)),
 		"seized": bool(saved_bank.get("seized", false)), "warned": bool(saved_bank.get("warned", false)),
+		"auto": bool(saved_bank.get("auto", false)),
 	}
 
 
@@ -1008,6 +1012,9 @@ func from_dict(data: Dictionary) -> void:
 	money = float(data.money)
 	day = int(data.day)
 	_load_town(data.get("town", {}), data.get("bank", {}))
+	lockout = {}
+	for trade: String in data.get("lockout", {}):
+		lockout[trade] = int(data.lockout[trade])
 	next_id = int(data.next_id)
 	for tool: String in data.tools:
 		tools[tool] = float(data.tools[tool])
