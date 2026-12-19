@@ -22,6 +22,7 @@ func _run() -> void:
 	root.add_child(_main)
 	await _frames(20)
 	var state: RefCounted = _main.state
+	_check(_main.hud.tutorial_text().contains("Maus"), "tutorial zeigt am anfang das erste ziel")
 
 	_main._on_special({"kind": "wagon"})
 	await _click_button("take:plane")

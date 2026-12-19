@@ -1,0 +1,18 @@
+{
+"steps": [
+	{"id": "move", "when": {"walked": 15, "turned": 1.0}},
+	{"id": "jog", "when": {"jogged": 1}},
+	{"id": "wagon", "when": {"wagon": 1}},
+	{"id": "eat", "when": {"ate": 1}},
+	{"id": "fell", "when": {"felled": 1}},
+	{"id": "carry", "when": {"log_taken": 1}},
+	{"id": "fire", "when": {"fire_started": 1}},
+	{"id": "fire_build", "when": {"fire_done": 1}},
+	{"id": "top_view", "when": {"top_view": 1}},
+	{"id": "hut", "when": {"hut_started": 1}},
+	{"id": "hut_build", "when": {"hut_done": 1}},
+	{"id": "sleep", "when": {"slept": 1}},
+	{"id": "people", "when": {"talked": 1, "residents": 1}},
+	{"id": "end", "when": {"step_time": 15}}
+]
+}

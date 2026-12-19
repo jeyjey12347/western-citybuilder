@@ -17,6 +17,10 @@ var _message_left := 0.0
 var _needs_label := Label.new()
 var crosshair := ColorRect.new()
 
+var _tutorial_box := PanelContainer.new()
+var _tutorial_title := Label.new()
+var _tutorial_text := Label.new()
+
 
 static func clock_text(clock: GameClock) -> String:
 	return TranslationServer.translate("HUD_CLOCK").format({
@@ -57,10 +61,48 @@ func _init() -> void:
 	_centered(root, _carry_label, 1.0, -130.0)
 	_place(root, _needs_label, Control.PRESET_TOP_LEFT, Vector2(24, 92))
 	_needs_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.4))
+	_build_tutorial(root)
 	_progress.show_percentage = false
 	_progress.custom_minimum_size = Vector2(240, 10)
 	_progress.visible = false
 	_place(root, _progress, Control.PRESET_CENTER, Vector2(-120, 108))
+
+
+## kasten oben rechts mit dem aktuellen ziel des tutorials.
+func _build_tutorial(root: Control) -> void:
+	root.add_child(_tutorial_box)
+	_tutorial_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_tutorial_box.offset_left = -480.0
+	_tutorial_box.offset_right = -24.0
+	_tutorial_box.offset_top = 20.0
+	_tutorial_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.06, 0.04, 0.72)
+	style.set_content_margin_all(14.0)
+	style.set_corner_radius_all(6)
+	_tutorial_box.add_theme_stylebox_override("panel", style)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tutorial_box.add_child(column)
+	_tutorial_title.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4))
+	_tutorial_title.add_theme_font_size_override("font_size", 20)
+	_tutorial_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tutorial_text.custom_minimum_size = Vector2(420, 0)
+	_tutorial_text.add_theme_font_size_override("font_size", 22)
+	column.add_child(_tutorial_title)
+	column.add_child(_tutorial_text)
+	_tutorial_box.visible = false
+
+
+## zeigt ein ziel; ein leerer text blendet den kasten aus.
+func show_tutorial(title: String, text: String) -> void:
+	_tutorial_box.visible = text != ""
+	_tutorial_title.text = title
+	_tutorial_text.text = text
+
+
+func tutorial_text() -> String:
+	return _tutorial_text.text if _tutorial_box.visible else ""
 
 
 func _process(delta: float) -> void:

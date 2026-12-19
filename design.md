@@ -525,6 +525,18 @@ beschlossen am 19.12. abends. auftrag des spielers: „die mine nur an einem fes
 
 **offen / nicht gebaut:** stollen und pochwerk (erste mühle in idaho 1865 mit zwölf stampfern; kommt in der boomtown-stufe), schürfen und finden neuer fundorte, claims auf anteil, unfälle, wasserzins für den graben, chinesische arbeiter im späteren abbau, die gestalt der goldwäsche.
 
+### 9.13 tutorial am spielanfang (5.11)
+auftrag des spielers (19.12., 21:53): „wir brauchen ein tutorial am anfang des spiels“. auf rückfrage gewählt: **schritt für schritt im spiel**, **nur die ersten stunden**. das alte design (16.4) nannte „feuer → holz → hütte → brunnen → feld → erster gast, abschaltbar“; brunnen und feld sind nicht dabei, weil sie bretter und steine voraussetzen (säge, steinbruch) und über die ersten stunden hinausgehen.
+
+so ist es gebaut (`sim/tutorial.gd`, `data/tutorial.json`, texte `TUT_*`):
+- ein kasten oben rechts zeigt das aktuelle ziel („Tutorial · Schritt 3 von 14“) mit den **tasten, die du wirklich eingestellt hast** (`{build}`, `{use}` usw. werden aus der tastenbelegung gefüllt). beim erledigen erscheint kurz „Geschafft!“.
+- 14 schritte: umsehen und gehen · joggen/sprinten · wagen öffnen · essen · baum fällen · stamm aufheben · lagerfeuer planen · feuer bauen · ansicht von oben · blockhütte planen · hütte bauen · schlafen · erster siedler (ansprechen) · abschluss (15 sekunden zu lesen).
+- ein schritt ist erledigt, wenn alle zahlen seiner bedingung erreicht sind. die zahlen kommen aus dem spielzustand (gefällte bäume, stämme im inventar, baustellen und fertige gebäude, bewohner), aus der figur (gegangene meter, gedrehter winkel, gangart; sprünge von über 3 m zwischen zwei bildern zählen nicht, damit laden oder wagenfahrt nicht als gehen gilt) und aus ereignissen (wagen geöffnet, gegessen, geschlafen, gesprochen, ansicht von oben). erledigtes bleibt erledigt, und wer schon weiter ist, überspringt schritte von selbst.
+- **abschaltbar:** einstellung „Tutorial einblenden“ (standard an). testhilfe „Tutorial von vorn“ startet neu und schaltet es wieder ein.
+- **speichern:** der schritt und die zahlen stehen im spielstand. alte spielstände haben kein tutorial (sie sind ja schon gespielt).
+
+**offen / nicht gebaut:** brunnen, feld, sägemühle, laden und handel als spätere tutorial-kapitel; pfeile oder leuchtende markierungen in der welt (der kasten sagt nur, was zu tun ist); sprache außer deutsch.
+
 ### 9.6 bank (ab boomtown)
 einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermögens. 2 jahre ohne zahlung: pfändung.
 

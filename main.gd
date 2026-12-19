@@ -22,6 +22,7 @@ const Interaction = preload("res://player/interaction.gd")
 const Panels = preload("res://ui/panels.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Placer = preload("res://sim/placer.gd")
+const Tutorial = preload("res://sim/tutorial.gd")
 const SaveGame = preload("res://sim/save_game.gd")
 const Temperature = preload("res://sim/temperature.gd")
 const TopView = preload("res://player/top_view.gd")
@@ -74,6 +75,8 @@ var world: Node3D
 var map: TestMap
 var player: Player
 var _in_gold_field := false
+var tutorial: Tutorial
+var _tutorial_shown := ""
 var sky: SkyScene
 var hud: Hud
 var menu: PauseMenu
@@ -201,6 +204,8 @@ func _build_state() -> void:
 # --- bewohner ---
 
 func _build_village() -> void:
+	tutorial = Tutorial.load_default()
+	errors.append_array(tutorial.errors)
 	population = Population.new(state, Population.load_data())
 	population.total_minutes = clock.total_minutes
 	_rebuild_nav()
@@ -300,6 +305,11 @@ func run_test_aid(kind: String) -> void:
 			for i in SUMMONED:
 				var angle := i * TAU / SUMMONED
 				population.add_resident(population.camp() + Vector2(cos(angle), sin(angle)) * 7.0)
+		"tutorial":
+			tutorial.restart()
+			_tutorial_shown = "-"
+			settings.tutorial = true
+			menu.refresh()
 		"village":
 			population.fill_village(VILLAGE_SIZE)
 			hud.message(tr("MSG_TEST_VILLAGE").format({"count": population.count()}), 5.0)
@@ -491,7 +501,7 @@ func save_to_slot(slot: String) -> String:
 		var beside := wagon.position + Basis(Vector3.UP, wagon.rotation.y) * Vector3(0.0, 0.0, 2.0)
 		at = Vector3(beside.x, map.terrain.height_at(beside.x, beside.z) + 0.1, beside.z)
 	var data := {
-		"state": state.to_dict(), "clock": clock.total_minutes, "people": population.to_dict(),
+		"state": state.to_dict(), "clock": clock.total_minutes, "people": population.to_dict(), "tutorial": tutorial.to_dict(),
 		"player": {"x": at.x, "y": at.y, "z": at.z, "yaw": player.yaw, "pitch": player.pitch, "stamina": player.stamina.value},
 	}
 	return "" if SaveGame.write(save_folder, slot, data) == OK else "SAVE_FAILED"
@@ -519,6 +529,7 @@ func load_slot(slot: String) -> String:
 	population.total_minutes = clock.total_minutes
 	population.from_dict(data.get("people", {}))
 	population.total_minutes = clock.total_minutes
+	tutorial.from_dict(data.get("tutorial", {}))
 	_rebuild_nav()
 	_cover_all()
 	crowd.clear()
@@ -533,8 +544,10 @@ func _on_special(what: Dictionary) -> void:
 			state.needs.drink()
 			hud.message(tr("MSG_DRANK"))
 		"person":
+			tutorial.note("talked")
 			panels.open_talk(what.id)
 		"wagon":
+			tutorial.note("wagon")
 			panels.open_storage(state.wagon_storage, "PANEL_WAGON", true)
 		"merchant":
 			panels.open_trade(true)
@@ -589,6 +602,23 @@ func _exit_tree() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+## das tutorial: schaut zu, was du tust, und zeigt das nächste ziel.
+func _run_tutorial(delta: float) -> void:
+	var text := ""
+	var title := ""
+	if settings.tutorial and not tutorial.finished():
+		if not driving and player.input_enabled:
+			tutorial.observe_player(Vector2(player.position.x, player.position.z), player.yaw, player.gait)
+		var residents: int = population.residents.values().filter(func(r: RefCounted) -> bool: return not r.test).size()
+		if not tutorial.update(state, residents, delta).is_empty():
+			hud.message(tr("TUT_DONE"), 2.0)
+		text = tutorial.text(settings.bindings.label)
+		title = tr("TUT_TITLE") + " · " + tr("TUT_STEP").format({"n": tutorial.step_number(), "total": tutorial.total()})
+	if text != _tutorial_shown:
+		_tutorial_shown = text
+		hud.show_tutorial(title, text)
+
+
 ## der fundort fällt auf, wenn man ihn betritt.
 func _notice_gold() -> void:
 	var inside := Placer.field_at(state, Vector2(player.position.x, player.position.z)) >= 0
@@ -606,6 +636,7 @@ func _process(delta: float) -> void:
 	_last_minutes = clock.total_minutes
 	_sync_people()
 	_notice_gold()
+	_run_tutorial(delta)
 	if state.needs.values.health <= 0.0:
 		collapse()
 	if clock.day_index() != state.day:
@@ -671,6 +702,7 @@ func eat(good: String) -> void:
 	if not catalog.goods[good].has("food") or state.inventory.remove(good, 1) == 0:
 		return
 	state.needs.eat(float(catalog.goods[good].food))
+	tutorial.note("ate")
 	hud.message(tr("MSG_ATE"))
 
 
@@ -679,6 +711,7 @@ func sleep() -> void:
 	if state.needs.values.rest > 70.0:
 		hud.message(tr("MSG_NOT_TIRED"))
 		return
+	tutorial.note("slept")
 	# bis sechs uhr, aber nie kürzer als sechs stunden
 	var left := maxf(fposmod(WAKE_HOUR - clock.hour_float(), 24.0) * 60.0, 360.0)
 	while left > 0.0:
@@ -721,6 +754,8 @@ func _needs_text() -> String:
 
 
 func _on_top_view(active: bool) -> void:
+	if active:
+		tutorial.note("top_view")
 	menu.keep_mouse_free = active
 	hud.crosshair.visible = not active
 	player.input_enabled = not active

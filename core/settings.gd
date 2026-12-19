@@ -20,6 +20,7 @@ const FLAGS := {
 	"vsync": "grafik",
 	"shadows": "grafik",
 	"invert_y": "steuerung",
+	"tutorial": "spiel",
 }
 
 var resolution := Vector2i(1920, 1080)
@@ -34,6 +35,8 @@ var ui_scale := 1.0
 var fov := 75.0
 var mouse_sensitivity := 1.0
 var invert_y := false
+## kurze ziele am anfang (design 9.13); aus = keine hinweise
+var tutorial := true
 var day_length := 24
 var bindings := Bindings.new()
 

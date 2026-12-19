@@ -114,6 +114,19 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von phase 5.11 (tutorial)
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. ein **neues spiel** starten (alte spielstände haben kein tutorial).
+
+1. **kasten:** oben rechts steht "Tutorial · Schritt 1 von 14" mit dem ersten ziel. die tasten im text sind die, die du in den einstellungen hast (probier es mit einer anderen taste für "bauen").
+2. **schritte der reihe nach:** umsehen und gehen → joggen (umschalt) → wagen öffnen (`e`) → essen (inventar) → baum fällen → stamm aufheben → lagerfeuer planen → feuer bauen → ansicht von oben (Tab) → blockhütte planen → bauen → schlafen → siedler ansprechen → schluss. bei jedem erledigten ziel kommt kurz "Geschafft!".
+3. **nichts springt falsch:** schritte, die du schon vorher gemacht hast, zählen sofort (zum beispiel wagen öffnen, bevor es dran ist). gefällte bäume, die nachwachsen, nehmen nichts zurück.
+4. **abschalten:** `esc` → "Einstellungen" → "Tutorial einblenden" aus: der kasten verschwindet, wieder an: er kommt zurück.
+5. **von vorn:** `esc` → "Testhilfe" → "Tutorial von vorn".
+6. **speichern:** mitten im tutorial speichern und laden: der schritt bleibt.
+
+wenn dir ein text zu lang oder die reihenfolge komisch vorkommt: sag mir den schritt. texte stehen in `data/texte_de.json` (`TUT_...`), die schritte und ihre bedingungen in `data/tutorial.json`.
+
 ## test von phase 5.10 (goldmine: seifengold)
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. alte spielstände laden weiter.

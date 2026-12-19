@@ -36,6 +36,18 @@ func test_saved_values_come_back() -> void:
 	eq(t.bindings.get_code("jog"), "key:%d" % KEY_F, "taste")
 
 
+func test_the_tutorial_is_on_by_default_and_can_be_switched_off() -> void:
+	var s := Settings.new()
+	ok(s.tutorial, "neu: an")
+	s.tutorial = false
+	eq(s.save_to(PATH), OK, "speichern")
+	var t := Settings.new()
+	t.load_from(PATH)
+	ok(not t.tutorial, "aus bleibt aus")
+	t.reset_values()
+	ok(t.tutorial, "standardwerte schalten es wieder ein")
+
+
 func test_missing_file_keeps_defaults() -> void:
 	var s := Settings.new()
 	s.load_from("user://fehlt_ganz.cfg")
