@@ -321,3 +321,22 @@ func test_a_private_saloon_stocks_only_whiskey() -> void:
 	Business._order(t.state, t.people, t.state.sites[t.bar])
 	ok(t.state.storage_of(t.bar).count("kleidung") == 0 and t.state.storage_of(t.bar).count("revolver") == 0, "keine kleidung, keine waffen im saloon")
 	ok(t.state.storage_of(t.bar).count("whiskey") > 0, "whiskey wird bestellt")
+
+
+func test_whoever_goes_to_the_saloon_stays_until_eleven() -> void:
+	var t := _village(1)
+	var r: RefCounted = t.list[0]
+	t.people._bar_id = t.bar
+	var day := MONDAY
+	while not Saloon.visits(t.people, r, day):
+		day += 7
+	var late := day * 1440.0 + 22.5 * 60.0
+	eq(t.people.plan(r, late), "feuer", "um halb elf noch im saloon")
+	eq(t.people.plan(r, day * 1440.0 + 23.5 * 60.0), "schlafen", "ab elf schläft er")
+	t.people._bar_id = -1
+	eq(t.people.plan(r, late), "schlafen", "ohne saloon geht er um zehn schlafen")
+	t.people._bar_id = t.bar
+	var home := day
+	while Saloon.visits(t.people, r, home):
+		home += 1
+	eq(t.people.plan(r, home * 1440.0 + 22.5 * 60.0), "schlafen", "wer nicht hingeht, schläft um zehn")

@@ -277,6 +277,9 @@ static func is_sunday(minutes: float) -> bool:
 ## was nach plan dran ist (design 10.4).
 func plan(_r: Resident, minutes: float) -> String:
 	var hour := fmod(minutes, 1440.0) / 60.0
+	# wer im saloon sitzt, bleibt bis elf
+	if hour >= 22.0 and hour < Saloon.CLOSING_HOUR and _bar_id >= 0 and _r.hurt_until <= int(minutes / 1440.0) and Saloon.visits(self, _r, int(minutes / 1440.0)):
+		return "feuer"
 	if hour >= 22.0 or hour < 6.0:
 		return "schlafen"
 	if hour < 7.0:

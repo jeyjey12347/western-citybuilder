@@ -119,7 +119,7 @@ gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) un
 erst den neuen stand holen: `git pull`, dann `./start.sh`. alte spielstände laden weiter.
 
 1. **dorf zum ausprobieren:** `esc` → "testhilfe" → "Dorf mit 45 Bewohnern" (ruft bewohner mit etwas erspartem; ein zweites mal kommt niemand dazu). bau dazu im bau-menü (`b`) einen vorratsschuppen, einen general store und eine sägemühle und gib ihnen waren (testhilfe "Material").
-2. **saloon:** bau einen "Saloon" und stell dort whiskey ins regal (Händler, oder `e` am Händler-Wagen). abends zwischen 19 und 22 uhr gehen viele bewohner hin und trinken (ein glas kostet 0,13 $, siehe fenster mit `e`). am nächsten morgen sind sehr betrunkene langsamer (kater). samstags gibt es manchmal eine meldung über eine schlägerei; wer beteiligt war, sitzt zwei tage am lager.
+2. **saloon:** bau einen "Saloon" und stell dort whiskey ins regal (Händler, oder `e` am Händler-Wagen). abends ab 19 uhr gehen viele bewohner hin und trinken (ein glas kostet 0,13 $, siehe fenster mit `e`). am nächsten morgen sind sehr betrunkene langsamer (kater). samstags gibt es manchmal eine meldung über eine schlägerei; wer beteiligt war, sitzt zwei tage am lager.
 3. **waffenschmiede:** bau eine "Waffenschmiede", der händler (und der fuhrmann) bringen revolver, gewehre und patronen. etwa die hälfte der bewohner kauft einmal einen revolver (14,50 $ plus ladenaufschlag), wer eine waffe hat, kauft alle 30 tage patronen. schüsse im saloon sind sehr selten (nur mit waffe, etwa 1 von 25 schlägereien). dafür musst du viele samstage abwarten: "Jahreszeit überspringen" hilft nicht, dann hilft am besten die stunden-vorspulen-taste `t`.
 4. **schneiderei:** bau eine "Schneiderei". im fenster stellst du ein, ob sie aus wolle oder aus baumwolle näht (wolle ist billiger). material liegt im lager oder kommt vom händler; fertige kleidung geht in den laden.
 5. **fuhrmann:** hire einen fuhrmann (`e` am bewohner). sein lohn steht beim abfahren fest: ein tageslohn plus 1,2 cent je kilo ladung. kleine fahrten lohnen sich jetzt schon ab etwa 12 $.
@@ -134,6 +134,9 @@ die plätze sind platzhalter (saloon, waffenschmiede und schneiderei sehen aus w
 4. **fuhrmann:** siehe testliste.
 
 die werte stehen in `data/buildings.json` (`toll`), `data/goods.json` (`habit`) und `data/economy.json` (`carter`).
+
+## saloon-simulation (phase 5.9, nur für die entwicklung)
+- `godot --headless --path . -s res://tools/saloon_lauf.gd -- tage=196` (optional `ohnewaffen`): dorf mit 45 bewohnern, fertigem saloon und fertiger waffenschmiede; zählt kater, schlägereien (nach wochentag), schüsse, tote und einnahmen. 196 tage dauern etwa eine minute.
 
 ## balancing-schnelllauf (phase 5.5, nur für die entwicklung)
 - neu in 5.8: `fuhrmann=an` (ab zwölf arbeitern fährt ein bewohner statt des bots; der bot fuhr vorher gratis, der fuhrmann kostet zwei tageslöhne je fahrt).

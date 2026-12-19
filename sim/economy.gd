@@ -16,8 +16,8 @@ const MERCHANT_CLOSES := 18.0
 const MERCHANT_STOCK := {"nagelpaket": 40, "kohle": 10, "roheisen": 6, "saatgut": 4, "werkzeug": 2, "verpflegung": 30, "mehl": 6, "kleidung": 12, "whiskey": 24, "wolle": 12, "baumwolle": 6, "revolver": 2, "gewehr": 2, "patronen": 20}
 
 
-## flaschen je einwohner und tag, die ein saloon ausschenkt (gläser, besuch und kater eingerechnet).
-const PUB_BOTTLES := 0.1
+## flaschen je einwohner und tag, die ein saloon ausschenkt (gemessen im saloon-lauf: etwa 6 flaschen am tag bei 45 bewohnern).
+const PUB_BOTTLES := 0.14
 
 
 ## wie viel von einer ware ein laden für `days` tage vorrätig haben soll.

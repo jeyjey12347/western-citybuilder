@@ -4,6 +4,8 @@ extends RefCounted
 
 const Economy = preload("res://sim/economy.gd")
 
+## wer hingeht, bleibt bis dahin (sonst ist um zehn schlafenszeit)
+const CLOSING_HOUR := 23.0
 const GLASS := 0.125
 const BINGE := 5
 const HANGOVER_SPEED := 0.85
