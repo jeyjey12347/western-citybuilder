@@ -13,7 +13,6 @@ const Farming = preload("res://sim/farming.gd")
 const Economy = preload("res://sim/economy.gd")
 
 const STONES_PER_ROCK := 10
-const REGROW_DAYS := 30
 const TOOL_WEAR := 0.2
 const WAGON_KG := 1000.0
 
@@ -29,7 +28,7 @@ var prices := {}
 var used := {}
 var ledger := {"today": {}, "yesterday": {}}
 ## stadtkasse: eigene kasse, steuersätze, ob sie die löhne zahlt, und was zuletzt hereinkam
-var town := {"cash": 0.0, "rates": {"grund": 0.0, "gewerbe": 0.0, "kopf": 0.0}, "wages": true, "last": {"grund": 0.0, "gewerbe": 0.0, "kopf": 0.0}}
+var town := {"cash": 0.0, "rates": {}, "wages": true, "last": {"grund": 0.0, "gewerbe": 0.0, "kopf": 0.0}}
 ## deine bank: einlage, schuld mit zinssatz (% im jahr), letzte zahlung (tag), gesperrt nach pfändung
 var bank := {"deposit": 0.0, "loan": 0.0, "rate": 0.0, "paid_day": 0, "seized": false, "warned": false}
 ## aussenmarkt: ware -> was du zuletzt verkauft hast
@@ -67,6 +66,7 @@ var bindings_label: Callable
 func _init(game_catalog: RefCounted) -> void:
 	money = game_catalog.start_money
 	catalog = game_catalog
+	town.rates = catalog.town.default.duplicate()
 	inventory = Inventory.new(catalog)
 	wagon_storage = Storage.new(catalog.goods, WAGON_KG)
 	for good: String in catalog.start_wagon:
@@ -112,6 +112,21 @@ func _job(key: String, job_id: String, minutes: float, wear: bool = true) -> boo
 
 func is_felled(tree_id: int) -> bool:
 	return felled.has(tree_id)
+
+
+## ein gefällter baum braucht vier jahreszeiten, bis er wieder ein baum ist.
+func regrow_days() -> int:
+	return 4 * catalog.days_per_season
+
+
+## wie weit der baum ist: 1 = steht, 0 = stumpf. `day_fraction` ist der schon
+## vergangene teil des heutigen tages. unter einem gebäude wächst nichts.
+func regrowth(tree_id: int, day_fraction: float = 0.0) -> float:
+	if not felled.has(tree_id):
+		return 1.0
+	if _covered(trees[tree_id]):
+		return 0.0
+	return clampf((day + day_fraction - felled[tree_id]) / float(regrow_days()), 0.0, 1.0)
 
 
 func fell(tree_id: int, minutes: float, wear: bool = true) -> bool:
@@ -865,7 +880,7 @@ func new_day(day_index: int) -> void:
 		merchant = {"day": day, "stock": Economy.MERCHANT_STOCK.duplicate()} if coming else {}
 	day = day_index
 	for tree_id: int in felled.keys():
-		if day - felled[tree_id] < REGROW_DAYS or _covered(trees[tree_id]):
+		if day - felled[tree_id] < regrow_days() or _covered(trees[tree_id]):
 			continue
 		felled.erase(tree_id)
 		changed.emit("tree", tree_id)
@@ -980,7 +995,7 @@ func to_dict() -> Dictionary:
 func _load_town(saved: Dictionary, saved_bank: Dictionary) -> void:
 	town = {"cash": float(saved.get("cash", 0.0)), "rates": {}, "wages": bool(saved.get("wages", true)), "last": {}}
 	for kind: String in ["grund", "gewerbe", "kopf"]:
-		town.rates[kind] = float(saved.get("rates", {}).get(kind, 0.0))
+		town.rates[kind] = float(saved.get("rates", {}).get(kind, catalog.town.default[kind]))
 		town.last[kind] = float(saved.get("last", {}).get(kind, 0.0))
 	bank = {
 		"deposit": float(saved_bank.get("deposit", 0.0)), "loan": float(saved_bank.get("loan", 0.0)),

@@ -11,11 +11,12 @@
 - **phase 5, erste hälfte (5.1 geld, haushalte, general store, preise; 5.2 handel, markttiefe, händler, träger am wagen) ist gebaut.** plan: `docs/superpowers/plans/2026-12-13-phase-5a.md`. testanleitung in `README.md`. rückmeldungen eingearbeitet.
 - **phase 5.3 (grundstücke, bewohner mit eigenem betrieb) ist abgenommen** ("es funktioniert").
 - **phase 5.4 (stadtkasse, steuern, bank) ist abgenommen** („geht alles“). plan: `docs/superpowers/plans/2026-12-17-phase-5-4.md`.
-- **phase 5.5 (balancing-schnelllauf) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-17-phase-5-5.md`.
+- **phase 5.5 (balancing-schnelllauf) ist abgenommen** (antworten vom 19.12.). plan: `docs/superpowers/plans/2026-12-17-phase-5-5.md`.
+- **phase 5.6 (historische steuern, bäume wachsen nach) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-6.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 322 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 327 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -24,6 +25,11 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 5.6 kurz
+- steuern historisch (design 9.5): sätze gelten je jahr und werden zu einem viertel je jahreszeit eingezogen; vermögensteuer 1,5 % auf häuser, betriebskassen und erspartes, lizenz 12 $ je betrieb, straßen-kopfsteuer 2 $ je bewohner. die genauen sätze von 1865 sind nicht belegt (schätzung, in design 9.8 gekennzeichnet). alte spielstände haben sätze in alten einheiten.
+- bäume wachsen in 60 tagen nach: stumpf, setzling, voller baum (`regrowth()` in `sim/world_state.gd`, `set_tree_growth()` in `world/test_map.gd`). bilder: `tools/screenshot_baeume.gd`.
+- bot (`tools/schnelllauf.gd`): steuern stehen auf den damaligen sätzen, `steuern=aus` setzt alle auf 0.
 
 ## phase 5.5 kurz
 - werkzeug: `tools/schnelllauf.gd` (bürgermeister-bot, csv je 60 tage). läufe: **vorsichtig** über alle 2 460 tage (1865–1905); **ehrgeizig** (viel wachstum) nur 240 tage, weil es ab 50 bewohnern etwa 4 s je spieltag braucht (ganze 2 460 tage wären mehrere stunden).
@@ -76,7 +82,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu 5.4 abwarten, dann 5.5.
+1. rückmeldung zu 5.6 abwarten; danach die zwei offenen balance-fragen (schnelles wachstum bricht ein, betriebe gehen pleite) nach entscheidung angehen.
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung

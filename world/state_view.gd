@@ -20,13 +20,18 @@ const GOOD_COLORS := {
 	"brot": Color(0.68, 0.45, 0.2), "gemuese": Color(0.35, 0.55, 0.22), "roheisen": Color(0.36, 0.34, 0.36),
 	"kohle": Color(0.12, 0.11, 0.11), "werkzeug": Color(0.45, 0.47, 0.52), "moebel": Color(0.45, 0.25, 0.13),
 }
+const GROWTH_STEP := 0.5
 const GHOST_COLOR := Color(1.0, 0.82, 0.35, 0.28)
 
 var item_nodes := {}
 var site_nodes := {}
 
+## wie viel vom heutigen tag schon vorbei ist (0..1), damit das wachsen nicht in tagesschritten ruckelt.
+var day_fraction: Callable = func() -> float: return 0.0
+
 var _state: WorldState
 var _map: TestMap
+var _growth_timer := 0.0
 
 
 func setup(state: WorldState, map: TestMap) -> void:
@@ -43,13 +48,27 @@ func rebuild() -> void:
 			node.free()
 		nodes.clear()
 	for i in _state.trees.size():
-		_map.set_tree_visible(i, not _state.is_felled(i))
+		_map.set_tree_growth(i, _state.regrowth(i, day_fraction.call()))
 	for i in _state.rocks.size():
 		_map.set_rock_visible(i, _state.stones_left(i) > 0)
 	for id: int in _state.items:
 		_refresh_item(id)
 	for id: int in _state.sites:
 		_refresh_site(id)
+
+
+func _process(delta: float) -> void:
+	_growth_timer += delta
+	if _growth_timer >= GROWTH_STEP:
+		_growth_timer = 0.0
+		refresh_growth()
+
+
+## setzt alle nachwachsenden bäume auf ihre größe von jetzt.
+func refresh_growth() -> void:
+	var fraction: float = day_fraction.call()
+	for id: int in _state.felled:
+		_map.set_tree_growth(id, _state.regrowth(id, fraction))
 
 
 func part_count(site_id: int) -> int:
@@ -59,7 +78,7 @@ func part_count(site_id: int) -> int:
 func _on_changed(kind: String, id: int) -> void:
 	match kind:
 		"tree":
-			_map.set_tree_visible(id, not _state.is_felled(id))
+			_map.set_tree_growth(id, _state.regrowth(id, day_fraction.call()))
 		"rock":
 			_map.set_rock_visible(id, _state.stones_left(id) > 0)
 		"item":

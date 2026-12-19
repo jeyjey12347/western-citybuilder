@@ -180,6 +180,7 @@ func _build_state() -> void:
 	state.wagon_position = Vector2(map.spawn_point().x + 3.0, map.spawn_point().z + 6.0)
 	state_view = StateView.new()
 	world.add_child(state_view)
+	state_view.day_fraction = func() -> float: return clock.hour_float() / 24.0
 	state_view.setup(state, map)
 	wagon = Wagon.new()
 	world.add_child(wagon)

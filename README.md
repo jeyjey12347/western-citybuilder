@@ -52,6 +52,16 @@ beim ersten mal fragt das skript, ob es godot 4.8 herunterladen darf (mit `j` be
 - start: `godot --headless --path . -s res://tools/schnelllauf.gd -- tage=300 csv=/tmp/lauf.csv` (mehr optionen im kopf der datei). ergebnis: eine zeile je 60 spieltage.
 - 300 tage mit sieben bewohnern dauern etwa eine minute, alle 2 460 tage etwa 12 minuten.
 
+## test von phase 5.6 (historische steuern, nachwachsende bäume)
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. alte spielstände laden weiter; die steuersätze aus 5.4 stehen darin aber in alten einheiten, stell sie im fenster "Stadtkasse" einmal neu ein.
+
+1. **steuern:** `i` → "Übersicht" → "Stadtkasse". die sätze gelten jetzt für ein **jahr** (vermögensteuer in % auf häuser, betriebskassen und erspartes; lizenz in $ je betrieb; straßen-kopfsteuer in $ je bewohner). eingezogen wird am ersten tag jeder jahreszeit ein viertel. die voreinstellung ist die damals übliche höhe. mit "Steuern einziehen" in der testhilfe siehst du sofort, was kommt.
+2. **bäume:** fälle einen baum. es bleibt der stumpf, nach etwa 6 tagen wächst daneben ein setzling, nach einem jahr (60 tage, vier jahreszeiten) steht wieder ein baum. zum schnellen prüfen: `esc` → "testhilfe" → "Jahreszeit überspringen" (viermal) und dann zurück zum baum gehen.
+3. ein setzling ist kein hindernis und lässt sich noch nicht fällen. unter einem haus wächst kein baum.
+
+bitte sag mir: ist das wachstum gut zu sehen? sind die steuersätze (1,5 % / 12 $ / 2 $) als start in ordnung? wichtig: die genauen sätze von 1865 habe ich nicht gefunden, das sind schätzungen auf grundlage der damaligen steuerarten.
+
 ## test von phase 5.4 (stadtkasse, steuern, bank)
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand lässt sich weiter laden.
@@ -65,7 +75,7 @@ erst den neuen stand holen: `git pull`, dann `./start.sh`. der alte spielstand l
 bitte sag mir: ist das einstellen der steuern verständlich? merkst du, was erhöhte steuern bewirken? ist es sinnvoll, dass die stadtkasse die löhne zahlen darf?
 
 gut zu wissen:
-- die steuern sind klein: sehr wenig geld, solange nur wenige betriebe und leute da sind. das ist so gewollt und wird in 5.5 (balance) geprüft.
+- die steuern sind klein: sehr wenig geld, solange nur wenige betriebe und leute da sind (in 5.6 auf historische sätze umgestellt).
 - ausgaben der stadt (sheriff, lehrer, wege, bahn) gibt es erst später. bis dahin dienen die einnahmen den löhnen.
 - die bank hängt nur am gebäude. die stufe "boomtown" gibt es noch nicht.
 

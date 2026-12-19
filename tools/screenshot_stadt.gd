@@ -50,8 +50,8 @@ func _run() -> void:
 	await _shot("fenster_bank")
 	main.panels.close()
 	main.state.town.cash = 23.4
-	main.state.town.rates.kopf = 0.3
-	main.state.town.rates.gewerbe = 5.0
+	main.state.town.rates.kopf = 3.0
+	main.state.town.rates.gewerbe = 20.0
 	main.state.town.last = {"grund": 1.2, "gewerbe": 8.0, "kopf": 2.4}
 	main.panels.open_overview()
 	main.panels.press("town")

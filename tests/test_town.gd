@@ -53,14 +53,16 @@ func _setup() -> Dictionary:
 	return {"state": state, "people": people, "shop": shop, "r": r}
 
 
-func test_rates_start_at_zero_and_snap_to_their_steps() -> void:
+func test_rates_start_historical_and_snap_to_their_steps() -> void:
 	var t := _setup()
 	var state: WorldState = t.state
-	eq(Town.rate(state, "gewerbe"), 0.0, "start")
-	Town.set_rate(state, t.people, "gewerbe", 99.0)
-	eq(Town.rate(state, "gewerbe"), 15.0, "obergrenze")
-	Town.set_rate(state, t.people, "kopf", 0.33)
-	eq(Town.rate(state, "kopf"), 0.3, "stufe 0,10")
+	eq(Town.rate(state, "grund"), 1.5, "vermögensteuer: 1,5 % im jahr")
+	eq(Town.rate(state, "gewerbe"), 12.0, "lizenz: 12 $ im jahr")
+	eq(Town.rate(state, "kopf"), 2.0, "straßen-kopfsteuer: 2 $ im jahr")
+	Town.set_rate(state, t.people, "gewerbe", 999.0)
+	eq(Town.rate(state, "gewerbe"), 48.0, "obergrenze")
+	Town.set_rate(state, t.people, "kopf", 3.3)
+	eq(Town.rate(state, "kopf"), 3.5, "stufe 0,50 $")
 	Town.set_rate(state, t.people, "grund", -4.0)
 	eq(Town.rate(state, "grund"), 0.0, "untergrenze")
 
@@ -68,12 +70,12 @@ func test_rates_start_at_zero_and_snap_to_their_steps() -> void:
 func test_raising_a_rate_costs_opinion_but_lowering_does_not() -> void:
 	var t := _setup()
 	t.r.opinion = 10
-	Town.set_rate(t.state, t.people, "grund", 1.0)
-	eq(t.r.opinion, 8, "1 prozentpunkt grundsteuer: −2")
-	Town.set_rate(t.state, t.people, "kopf", 0.3)
-	eq(t.r.opinion, 2, "0,30 $ kopfsteuer sind 3 punkte: −6")
+	Town.set_rate(t.state, t.people, "grund", 2.5)
+	eq(t.r.opinion, 8, "1 prozentpunkt vermögensteuer: −2")
+	Town.set_rate(t.state, t.people, "kopf", 3.0)
+	eq(t.r.opinion, 4, "2 stufen kopfsteuer (je 0,50 $): −4")
 	Town.set_rate(t.state, t.people, "kopf", 0.0)
-	eq(t.r.opinion, 2, "senken kostet nichts")
+	eq(t.r.opinion, 4, "senken kostet nichts")
 
 
 func test_a_building_is_worth_its_material() -> void:
@@ -87,20 +89,29 @@ func test_a_building_is_worth_its_material() -> void:
 
 
 func test_taxes_come_in_at_the_start_of_a_season() -> void:
+	# die sätze gelten für ein jahr, eingezogen wird ein viertel je jahreszeit
 	var t := _setup()
 	var state: WorldState = t.state
-	Town.set_rate(state, t.people, "gewerbe", 10.0)
+	t.r.money = 40.0
 	Town.set_rate(state, t.people, "grund", 2.0)
-	Town.set_rate(state, t.people, "kopf", 0.4)
 	var value := Town.value(state, state.sites[t.shop])
 	var got: Dictionary = Town.collect(state, t.people)
-	near(got.gewerbe, 20.0, 0.001, "10 % von 200 $")
-	near(got.grund, Economy.cents(value * 0.02), 0.011, "2 % vom bauwert")
-	near(got.kopf, 0.4, 0.001, "ein bewohner, 0,40 $")
+	near(got.gewerbe, 3.0, 0.001, "12 $ im jahr: 3 $ je jahreszeit")
+	near(got.grund, (value + 100.0) * 0.02 / 4.0 + 40.0 * 0.02 / 4.0, 0.02, "2 % im jahr auf haus, betriebskasse und erspartes")
+	near(got.kopf, 0.5, 0.001, "ein bewohner, 2 $ im jahr")
 	near(state.town.cash, got.gewerbe + got.grund + got.kopf, 0.001, "alles in der stadtkasse")
 	near(state.sites[t.shop].business.season_sales, 0.0, 0.001, "umsatz der jahreszeit zurückgesetzt")
-	near(state.sites[t.shop].business.cash, 100.0 - got.gewerbe - got.grund, 0.001, "der betrieb hat gezahlt")
-	near(t.r.money, 5.0 - 0.4, 0.001, "der bewohner hat gezahlt")
+	near(state.sites[t.shop].business.cash, 100.0 - 3.0 - (value + 100.0) * 0.005, 0.02, "der betrieb hat gezahlt")
+	near(t.r.money, 40.0 - 0.2 - 0.5, 0.02, "der bewohner hat gezahlt")
+
+
+func test_savings_are_taxed_so_hoarding_costs_money() -> void:
+	var t := _setup()
+	var state: WorldState = t.state
+	state.sites[t.shop].business = {}
+	t.r.money = 800.0
+	var got: Dictionary = Town.collect(state, t.people)
+	near(got.grund, 800.0 * 0.015 / 4.0, 0.02, "1,5 % im jahr auf 800 $")
 
 
 func test_who_has_too_little_pays_what_he_has() -> void:
@@ -108,16 +119,18 @@ func test_who_has_too_little_pays_what_he_has() -> void:
 	var state: WorldState = t.state
 	t.r.money = 0.1
 	state.sites[t.shop].business.cash = 1.0
-	Town.set_rate(state, t.people, "kopf", 1.0)
-	Town.set_rate(state, t.people, "gewerbe", 15.0)
+	Town.set_rate(state, t.people, "kopf", 6.0)
+	Town.set_rate(state, t.people, "gewerbe", 48.0)
 	var got: Dictionary = Town.collect(state, t.people)
-	near(got.kopf, 0.1, 0.001, "nur das ersparte")
+	ok(t.r.money >= 0.0, "nicht im minus")
 	near(state.sites[t.shop].business.cash, 0.0, 0.001, "kasse leer, nicht im minus")
-	ok(got.gewerbe + got.grund <= 1.0 + 0.001, "mehr als die kasse gibt es nicht")
+	ok(got.gewerbe + got.grund <= 1.0 + 0.001 + 0.1, "mehr als die kasse gibt es nicht")
 
 
 func test_no_rates_no_taxes() -> void:
 	var t := _setup()
+	for kind: String in Town.KINDS:
+		Town.set_rate(t.state, t.people, kind, 0.0)
 	var got: Dictionary = Town.collect(t.state, t.people)
 	near(got.gewerbe + got.grund + got.kopf, 0.0, 0.0001, "nichts")
 	near(t.state.town.cash, 0.0, 0.0001, "kasse leer")
@@ -126,7 +139,6 @@ func test_no_rates_no_taxes() -> void:
 func test_collection_happens_once_on_the_first_day_of_a_season() -> void:
 	var t := _setup()
 	var state: WorldState = t.state
-	Town.set_rate(state, t.people, "kopf", 1.0)
 	_run_until(state, t.people, 14, 9.0)
 	near(state.town.cash, 0.0, 0.0001, "am 14. tag noch nicht")
 	_run_until(state, t.people, 15, 9.0)
@@ -159,12 +171,16 @@ func test_the_treasury_pays_wages_before_you_do() -> void:
 	near(state.town.cash, 50.0, 0.0001, "schalter aus: du zahlst")
 
 
-func test_high_taxes_lower_satisfaction() -> void:
+func test_historical_rates_do_not_press_but_high_taxes_lower_satisfaction() -> void:
 	var t := _setup()
 	var state: WorldState = t.state
+	near(Town.pressure(state), 0.0, 0.0001, "die damaligen sätze drücken nicht")
 	var before: float = t.people.satisfaction(t.r)
+	Town.set_rate(state, t.people, "kopf", 0.0)
+	near(Town.pressure(state), 0.0, 0.0001, "weniger als damals bringt nichts")
+	near(t.people.satisfaction(t.r), before, 0.0001, "keine belohnung")
 	for kind: String in ["grund", "gewerbe", "kopf"]:
-		Town.set_rate(state, t.people, kind, 99.0)
+		Town.set_rate(state, t.people, kind, 999.0)
 	near(Town.pressure(state), 1.0, 0.0001, "alles am anschlag")
 	var after: float = t.people.satisfaction(t.r)
 	near(before - after, 0.15 * 30.0, 0.001, "einkommen zählt 15 %, bis zu 30 punkte")
@@ -173,14 +189,14 @@ func test_high_taxes_lower_satisfaction() -> void:
 func test_the_town_is_saved() -> void:
 	var t := _setup()
 	var state: WorldState = t.state
-	Town.set_rate(state, t.people, "kopf", 0.5)
+	Town.set_rate(state, t.people, "kopf", 3.5)
 	state.town.cash = 12.34
 	state.town.wages = false
 	state.bank.deposit = 5.0
 	state.sites[t.shop].business.season_sales = 42.0
 	var copy := _state()
 	copy.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
-	eq(copy.town.rates.kopf, 0.5, "satz")
+	eq(copy.town.rates.kopf, 3.5, "satz")
 	near(copy.town.cash, 12.34, 0.0001, "kasse")
 	eq(copy.town.wages, false, "schalter")
 	near(copy.bank.deposit, 5.0, 0.0001, "einlage")
@@ -195,6 +211,7 @@ func test_an_old_save_has_an_empty_treasury() -> void:
 	var copy := _state()
 	copy.from_dict(data)
 	near(copy.town.cash, 0.0, 0.0001, "leer")
+	eq(copy.town.rates.kopf, 2.0, "ohne gespeicherte sätze gelten die damaligen")
 	eq(copy.town.wages, true, "löhne aus der stadtkasse ist der standard")
 
 

@@ -249,10 +249,9 @@ func _trip(day: int) -> void:
 		print("  fahrt tag %d: verkauft %s gekauft %s kasse %.1f" % [day, sell, buy, state.money])
 
 
-func _taxes() -> void:
-	Town.set_rate(state, null, "grund", 0.5)
-	Town.set_rate(state, null, "gewerbe", 3.0)
-	Town.set_rate(state, null, "kopf", 0.3)
+func _no_taxes() -> void:
+	for kind: String in Town.KINDS:
+		Town.set_rate(state, null, kind, 0.0)
 
 
 func _daily(day: int) -> void:
@@ -358,8 +357,8 @@ func _run() -> void:
 	people.founded.connect(func(_r: RefCounted, b: String) -> void:
 		counters.founded += 1
 		by_building["neu " + b] = by_building.get("neu " + b, 0) + 1)
-	if taxes_on:
-		_taxes()
+	if not taxes_on:
+		_no_taxes()
 	print("jahr;tag;leute;kasse;stadtkasse;bank;erspartes;laune;lohn;preisstand;zugezogen;weggezogen;pleiten;gruendungen;bretter;essen;bauwerke;sekunden;satt;bilanz")
 	started = Time.get_ticks_msec()
 	var start := 7.0 * 60.0

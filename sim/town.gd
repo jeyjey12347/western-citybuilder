@@ -1,5 +1,8 @@
 extends RefCounted
 ## stadtkasse und steuern (design 9.5). die kasse gehört der stadt, nicht dir.
+## die sätze gelten für ein jahr und werden zu einem viertel je jahreszeit eingezogen:
+## "grund" = vermögensteuer in % (general property tax: häuser, betriebskassen, erspartes),
+## "gewerbe" = lizenz in $ je betrieb, "kopf" = straßen-kopfsteuer in $ je bewohner.
 
 const Economy = preload("res://sim/economy.gd")
 
@@ -27,20 +30,26 @@ static func set_rate(state: RefCounted, people: RefCounted, kind: String, value:
 	state.town.rates[kind] = wanted
 	if rise <= 0.0 or people == null:
 		return
-	# ein punkt ist ein prozentpunkt, bei der kopfsteuer eine stufe (0,10 $)
-	var points := rise / unit if kind == "kopf" else rise
+	# ein punkt ist bei der vermögensteuer ein prozentpunkt, sonst eine stufe
+	var points := rise if kind == "grund" else rise / unit
 	var cost := roundi(float(state.catalog.town.opinion_per_point) * points)
 	for r: RefCounted in people.residents.values():
 		if not r.test:
 			r.opinion = maxi(r.opinion - cost, -100)
 
 
-## wie hoch die steuern insgesamt drücken, 0 bis 1.
+## wie viel über den damaligen sätzen liegt, 0 (so wie damals) bis 1 (alles am anschlag).
 static func pressure(state: RefCounted) -> float:
 	var total := 0.0
 	for kind: String in KINDS:
-		total += rate(state, kind) / maximum(state, kind)
+		var normal := float(state.catalog.town.default[kind])
+		total += maxf(rate(state, kind) - normal, 0.0) / (maximum(state, kind) - normal)
 	return total / float(KINDS.size())
+
+
+## wie oft im jahr eingezogen wird.
+static func seasons(state: RefCounted) -> float:
+	return float(state.catalog.days_per_year) / float(state.catalog.days_per_season)
 
 
 ## was ein haus wert ist: sein material zu den preisen von heute.
@@ -55,22 +64,29 @@ static func value(state: RefCounted, site: RefCounted) -> float:
 ## zieht die steuern der jahreszeit ein. gibt zurück, was je art hereinkam.
 static func collect(state: RefCounted, people: RefCounted) -> Dictionary:
 	var got := {"grund": 0.0, "gewerbe": 0.0, "kopf": 0.0}
+	var share := 1.0 / seasons(state)
+	var property := rate(state, "grund") / 100.0 * share
+	var license := rate(state, "gewerbe") * share
 	for site: RefCounted in state.sites.values():
 		if not state.is_private(site.id):
 			continue
 		var business: Dictionary = site.business
-		if site.complete():
-			got.grund += _take_from_business(business, value(state, site) * rate(state, "grund") / 100.0)
-		got.gewerbe += _take_from_business(business, float(business.get("season_sales", 0.0)) * rate(state, "gewerbe") / 100.0)
+		# vermögensteuer auf alles: haus und betriebskasse
+		var worth: float = float(business.cash) + (value(state, site) if site.complete() else 0.0)
+		got.grund += _take_from_business(business, worth * property)
+		got.gewerbe += _take_from_business(business, license)
 		business.season_sales = 0.0
-	var head := rate(state, "kopf")
-	if head > 0.0:
-		for r: RefCounted in people.residents.values():
-			if r.test or r.money <= 0.0:
-				continue
-			var due := minf(head, r.money)
-			r.money = Economy.cents(r.money - due)
-			got.kopf += due
+	var head := rate(state, "kopf") * share
+	for r: RefCounted in people.residents.values():
+		if r.test or r.money <= 0.0:
+			continue
+		# vermögensteuer auf das ersparte, danach die kopfsteuer
+		var wealth := minf(Economy.cents(r.money * property), r.money)
+		r.money = Economy.cents(r.money - wealth)
+		got.grund += wealth
+		var due := minf(Economy.cents(head), r.money)
+		r.money = Economy.cents(r.money - due)
+		got.kopf += due
 	var sum := 0.0
 	for kind: String in KINDS:
 		got[kind] = Economy.cents(got[kind])

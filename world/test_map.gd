@@ -12,6 +12,10 @@ const PINES := ["pine_tree_1", "pine_tree_2", "pine_tree_3"]
 const BROADLEAF := ["common_tree_1", "common_tree_2", "common_tree_3"]
 const BROADLEAF_REACH := 24.0
 const TREE_CELL := 75.0
+## gefällte bäume: erst nur der stumpf, ab SPROUT_AT wächst ein setzling, der stumpf verschwindet bei STUMP_GONE_AT.
+const SPROUT_AT := 0.1
+const SAPLING_SIZE := 0.12
+const STUMP_GONE_AT := 0.6
 
 const WATER_SHADER := """
 shader_type spatial;
@@ -50,6 +54,8 @@ var plants := Plants.new()
 var _tree_scales: Array[float] = []
 ## je baum: [multimesh, platz darin, stellung]
 var _tree_slots: Array = []
+var _tree_growth: Array[float] = []
+var _tree_scale_now: Array[float] = []
 var _patches := FastNoiseLite.new()
 var _tree_bodies: Array[StaticBody3D] = []
 var _stumps: Array[MeshInstance3D] = []
@@ -332,6 +338,10 @@ func _plant_trees() -> void:
 			groups[key] = []
 		groups[key].append(i)
 	_tree_slots.resize(tree_positions.size())
+	_tree_growth.resize(tree_positions.size())
+	_tree_growth.fill(1.0)
+	_tree_scale_now.resize(tree_positions.size())
+	_tree_scale_now.fill(1.0)
 	for key: Array in groups:
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -350,8 +360,26 @@ func _plant_trees() -> void:
 			slot += 1
 
 
+## ausgewachsen und im weg.
 func tree_visible(id: int) -> bool:
-	return not _stumps[id].visible
+	return _tree_growth[id] >= 1.0
+
+
+func tree_growth(id: int) -> float:
+	return _tree_growth[id]
+
+
+func stump_visible(id: int) -> bool:
+	return _stumps[id].visible
+
+
+func tree_collision(id: int) -> int:
+	return _tree_bodies[id].collision_layer
+
+
+## die größe, in der der baum gerade gezeichnet wird, im verhältnis zum ausgewachsenen.
+func tree_scale(id: int) -> float:
+	return _tree_scale_now[id]
 
 
 func standing_trees() -> int:
@@ -359,11 +387,26 @@ func standing_trees() -> int:
 
 
 func set_tree_visible(id: int, standing: bool) -> void:
-	_stumps[id].visible = not standing
+	set_tree_growth(id, 1.0 if standing else 0.0)
+
+
+## 0 = frisch gefällt (nur der stumpf), dann wächst ein setzling, 1 = ausgewachsen.
+func set_tree_growth(id: int, growth: float) -> void:
+	growth = clampf(growth, 0.0, 1.0)
+	_tree_growth[id] = growth
+	var scale_now := 0.0
+	if growth >= 1.0:
+		scale_now = 1.0
+	elif growth > SPROUT_AT:
+		var t := (growth - SPROUT_AT) / (1.0 - SPROUT_AT)
+		scale_now = lerpf(SAPLING_SIZE, 1.0, t * t * (3.0 - 2.0 * t))
+	_tree_scale_now[id] = scale_now
+	_stumps[id].visible = growth < STUMP_GONE_AT
 	var slot: Array = _tree_slots[id]
-	var hidden := Transform3D(Basis().scaled(Vector3.ZERO), tree_positions[id])
-	slot[0].set_instance_transform(slot[1], slot[2] if standing else hidden)
-	_tree_bodies[id].collision_layer = Shapes.WORLD if standing else 0
+	var shown: Transform3D = slot[2]
+	shown.basis = shown.basis.scaled(Vector3.ONE * scale_now)
+	slot[0].set_instance_transform(slot[1], shown if scale_now > 0.0 else Transform3D(Basis().scaled(Vector3.ZERO), tree_positions[id]))
+	_tree_bodies[id].collision_layer = Shapes.WORLD if growth >= 1.0 else 0
 
 
 func _build_rocks() -> void:

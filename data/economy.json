@@ -44,7 +44,7 @@
 		"1905": 1.76
 	},
 	"start_money": 180.0,
-	"town": {"max": {"grund": 2.0, "gewerbe": 15.0, "kopf": 1.0}, "step": {"grund": 0.5, "gewerbe": 1.0, "kopf": 0.1}, "opinion_per_point": 2, "income_penalty": 30.0},
+	"town": {"default": {"grund": 1.5, "gewerbe": 12.0, "kopf": 2.0}, "max": {"grund": 4.0, "gewerbe": 48.0, "kopf": 6.0}, "step": {"grund": 0.5, "gewerbe": 4.0, "kopf": 0.5}, "opinion_per_point": 2, "income_penalty": 30.0},
 	"bank": {"deposit_rate": 4.0, "loan_rate_best": 10.0, "loan_rate_worst": 18.0, "loan_share": 0.5, "foreclose_days": 120, "warn_days": 100},
 	"business": {"lot_price": 10.0, "lot_rent": 0.2, "village": 41, "reserve_days": 5, "build_parts_per_day": 4, "broke_days": 5, "shop_markup": 1.25},
 	"price_index": {

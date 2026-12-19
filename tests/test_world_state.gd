@@ -182,13 +182,34 @@ func test_storage_in_wagon_and_shed() -> void:
 	near(s.storage_of(id).capacity_kg, 2000.0, 0.001, "platz")
 
 
-func test_tree_grows_back_after_thirty_days() -> void:
+func test_tree_grows_back_after_four_seasons() -> void:
+	var s := _new()
+	eq(s.regrow_days(), 4 * s.catalog.days_per_season, "vier jahreszeiten")
+	s.fell(0, 40.0)
+	s.new_day(59)
+	ok(s.is_felled(0), "zu früh nachgewachsen")
+	s.new_day(60)
+	ok(not s.is_felled(0), "nicht nachgewachsen")
+
+
+func test_regrowth_is_a_fraction_that_rises_with_the_days() -> void:
+	var s := _new()
+	near(s.regrowth(0), 1.0, 0.0001, "stehender baum ist ausgewachsen")
+	s.fell(0, 40.0)
+	near(s.regrowth(0), 0.0, 0.0001, "gerade gefällt")
+	s.new_day(30)
+	near(s.regrowth(0), 0.5, 0.0001, "halbe zeit")
+	near(s.regrowth(0, 0.3), 30.3 / 60.0, 0.0001, "angefangener tag zählt mit")
+	s.new_day(60)
+	near(s.regrowth(0), 1.0, 0.0001, "wieder ein baum")
+
+
+func test_a_tree_under_a_building_does_not_grow() -> void:
 	var s := _new()
 	s.fell(0, 40.0)
-	s.new_day(29)
-	ok(s.is_felled(0), "zu früh nachgewachsen")
-	s.new_day(30)
-	ok(not s.is_felled(0), "nicht nachgewachsen")
+	s.start_site("blockhuette", 10.0, 0.0, 0.0)
+	s.new_day(40)
+	near(s.regrowth(0), 0.0, 0.0001, "setzling mitten in der hütte")
 
 
 func test_no_regrowth_inside_a_building() -> void:

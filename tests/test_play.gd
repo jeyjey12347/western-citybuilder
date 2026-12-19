@@ -77,6 +77,23 @@ func test_felled_tree_disappears_and_logs_appear() -> void:
 	_done(main)
 
 
+func test_a_felled_tree_visibly_grows_back_over_the_days() -> void:
+	var main := await _setup()
+	main.interaction.act_use({"kind": "tree", "id": 0}, 40.0)
+	await _frames(3)
+	near(main.map.tree_growth(0), 0.0, 0.05, "frisch gefällt")
+	main.clock.total_minutes += 30.0 * 1440.0
+	main.state.new_day(main.clock.day_index())
+	main.state_view.refresh_growth()
+	near(main.map.tree_growth(0), 0.5, 0.05, "nach einer halben zeit")
+	ok(main.map.tree_scale(0) > 0.2 and not main.map.tree_visible(0), "setzling")
+	main.clock.total_minutes += 31.0 * 1440.0
+	main.state.new_day(main.clock.day_index())
+	await _frames(3)
+	ok(main.map.tree_visible(0), "nach vier jahreszeiten wieder ein baum")
+	_done(main)
+
+
 func test_picking_up_a_log_slows_the_player() -> void:
 	var main := await _setup()
 	var p: Vector3 = main.player.position

@@ -46,6 +46,29 @@ func test_felling_hides_exactly_that_tree() -> void:
 	map.free()
 
 
+func test_a_felled_tree_grows_back_as_a_sapling_that_gets_bigger() -> void:
+	var map := _map()
+	map.set_tree_growth(7, 0.0)
+	near(map.tree_scale(7), 0.0, 0.0001, "gerade gefällt: nur der stumpf")
+	ok(not map.tree_visible(7), "stumpf")
+	var last := 0.0
+	for growth: float in [0.2, 0.4, 0.6, 0.8, 0.95]:
+		map.set_tree_growth(7, growth)
+		ok(map.tree_scale(7) > last, "wächst bei %.2f nicht: %.3f" % [growth, map.tree_scale(7)])
+		ok(not map.tree_visible(7), "noch kein ausgewachsener baum")
+		last = map.tree_scale(7)
+	map.set_tree_growth(7, 0.2)
+	ok(map.tree_scale(7) < 0.35, "setzling ist klein: %.3f" % map.tree_scale(7))
+	ok(map.stump_visible(7), "stumpf steht noch neben dem setzling")
+	map.set_tree_growth(7, 0.95)
+	ok(not map.stump_visible(7), "stumpf ist überwachsen")
+	ok(map.tree_collision(7) == 0, "setzling ist kein hindernis")
+	map.set_tree_growth(7, 1.0)
+	near(map.tree_scale(7), 1.0, 0.0001, "voll")
+	ok(map.tree_visible(7) and map.tree_collision(7) != 0, "wieder ein baum")
+	map.free()
+
+
 func test_no_grass_grows_through_a_floor() -> void:
 	var map := _map()
 	var spot: Vector2 = map.a_grass_spot()

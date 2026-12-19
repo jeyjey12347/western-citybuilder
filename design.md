@@ -116,7 +116,7 @@ werte gerundet nach den [klimamitteln von bozeman 1991–2020](https://www.clima
 **wetterzustände:** klar, bewölkt, regen, gewitter, schneefall, schneesturm, nebel, hitze, sturm. wechsel alle 3–8 spielstunden nach einer übergangstabelle je jahreszeit.
 
 ### 4.4 nachwachsen
-- gefällte bäume wachsen nach 2 jahreszeiten (30 tagen) nach, wenn der stumpf bleibt oder du pflanzt.
+- gefällte bäume wachsen in 4 jahreszeiten (60 tagen, ein jahr) nach (so gebaut in 5.6): erst bleibt nur der stumpf (etwa 6 tage), dann wächst ein setzling neben ihm, der stumpf verschwindet bei 60 % und am ende steht wieder ein ausgewachsener baum. das wachsen ist sichtbar und fliesst mit der tageszeit (`regrowth()` in `sim/world_state.gd`, anzeige in `world/state_view.gd`). ein setzling ist kein hindernis und lässt sich nicht fällen. unter einem gebäude wächst nichts.
 - ohne pflanzen wächst der wald am rand um 3 % je jahreszeit.
 - kahlschlag an hängen erhöht hochwasser und vertreibt wild.
 
@@ -393,16 +393,21 @@ so ist es gebaut (5.3):
 - abweichungen: der marktlohn bewegt sich nicht (du wolltest historische löhne), „gehört der stadt“ kommt erst mit den öffentlichen ausgaben (phase 7), lieferungen aus bozeman sind für betriebe sofort da.
 
 ### 9.5 stadtkasse
-- einnahmen: grundsteuer (0–2 % des bauwerts je jahreszeit), gewerbesteuer (0–15 % vom umsatz), kopfsteuer (0–1 $ je jahreszeit), strafen, landverkauf.
+historisch (so gebaut in 5.6, wunsch „so wie sie in amerika zu der zeit waren“): die städte und territorien lebten von der **general property tax**, einer steuer auf alles besitzbare (häuser, land, vieh, geld und forderungen), meist 1–2 % im jahr bei oft nur teilweiser schätzung. dazu kamen **lizenzgebühren** für gewerbe und die **straßen-kopfsteuer** (poll tax) für männer von 21 bis 50, in montana etwa 2 $ im jahr, oft in arbeit abzugelten. eine einkommensteuer gab es nur auf bundesebene 1862–72 und wird nicht nachgebildet.
+
+- einnahmen: vermögensteuer, gewerbelizenz, straßen-kopfsteuer, strafen, landverkauf.
 - ausgaben: sheriff, lehrer, pflege öffentlicher bauten, wege, bahnanleihe.
-- hohe steuern senken zuzug und meinung.
+- hohe steuern (über den damals üblichen) senken zuzug und meinung.
 
-so ist es gebaut (5.4):
+so ist es gebaut (5.6; 5.4 hatte moderne sätze je jahreszeit):
 
+- **sätze gelten für ein jahr** (60 tage) und werden am ersten tag jeder jahreszeit zu einem viertel eingezogen. voreinstellung = damals üblich: vermögensteuer 1,5 %, gewerbelizenz 12 $, kopfsteuer 2 $. höchstwerte 4 %, 48 $, 6 $; stufen 0,5 %, 4 $, 0,50 $.
 - **kasse:** die stadtkasse ist getrennt von deinem geld. als bürgermeister zahlst du keine steuern. ein rathaus gibt es noch nicht, deshalb stellst du die sätze in der übersicht („Stadtkasse“) ein.
-- **einziehen:** am ersten tag jeder jahreszeit. grundsteuer vom bauwert (material zu den preisen von heute) der fertigen häuser in fremder hand, gewerbesteuer vom umsatz der jahreszeit, kopfsteuer je bewohner aus dem ersparten. wer weniger hat, zahlt, was er hat. stufen: 0,5 %, 1 %, 0,10 $.
-- **wirkung:** jede erhöhung kostet jeden bewohner meinung (−2 je prozentpunkt, bei der kopfsteuer je 0,10 $, aus 10.6). alle sätze am anschlag senken „einkommen“ in der zufriedenheit um 30 punkte, damit auch den zuzug (10.3).
+- **vermögensteuer:** auf den bauwert der fertigen häuser in fremder hand, auf die kasse der betriebe in fremder hand und auf das ersparte der bewohner. damit kostet geld horten etwas.
+- **lizenz** je betrieb in fremder hand, aus der betriebskasse. **kopfsteuer** je bewohner aus dem ersparten. wer weniger hat, zahlt, was er hat.
+- **wirkung:** jede erhöhung kostet jeden bewohner meinung (−2 je prozentpunkt bzw. je stufe, aus 10.6). zufriedenheit und zuzug leiden erst, wenn ein satz über dem damals üblichen liegt; niedriger als üblich bringt keinen bonus. alle sätze am anschlag senken „einkommen“ in der zufriedenheit um 30 punkte (10.3).
 - **ausgaben:** sheriff, lehrer, wege und bahnanleihe gibt es noch nicht. schon jetzt zahlt die stadtkasse auf wunsch (schalter) die löhne deiner leute, solange sie reicht, danach du.
+- **alte spielstände:** sätze aus 5.4 stehen in den alten einheiten und werden nicht umgerechnet. im fenster „Stadtkasse“ einmal neu einstellen.
 
 ### 9.6 bank (ab boomtown)
 einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermögens. 2 jahre ohne zahlung: pfändung.
@@ -432,6 +437,9 @@ alle preise und die miete gelten für 1865 und werden je spieljahr mit dem ameri
 | nagelpaket 0,50 | montana post, november 1866: 22–25 $ je 100 pfund ([quelle](https://www.loc.gov/resource/sn83025293/1866-11-03/ed-1/?sp=8&st=text)) |
 | saatgut 3,00 | saatweizen 1866: 9 $ je bushel ([quelle](https://montanagenealogy.com/gallatin/first_flour_mill.htm)) |
 | grundstück 10 $ | [gesetz vom 1. juli 1864](https://www.govinfo.gov/content/pkg/STATUTE-13/pdf/STATUTE-13-Pg343-2.pdf): mindestpreis für stadtgrundstücke auf staatsland |
+| steuern: general property tax 1,5 % | die allgemeine vermögensteuer auf alle arten von besitz (haus, land, vieh, geld) war von den 1840ern bis 1930 ein kern der steuern der bundesstaaten und gemeinden ([eh.net](https://eh.net/encyclopedia/history-of-property-taxes-in-the-united-states/), [nber w31080](https://www.nber.org/papers/w31080)). die art ist belegt, **der satz von 1,5 % ist eine schätzung** |
+| steuern: kopfsteuer 2 $ | straßen-kopfsteuer in montana, 2 $ für männer von 21 bis 50, zahlbar in arbeit (stadtbericht einer montana-stadt). die höhe für 1865 ist nicht belegt, also eine schätzung |
+| steuern: lizenz 12 $ | montana-territorium hatte in den 1860ern ein gewerbelizenzgesetz (montana post). die höhe ist eine schätzung, **die genauen sätze von 1865 wurden nicht gefunden** |
 | pacht 0,20 $ je tag | schätzung, keine quelle gefunden |
 | möbel 7,00 | schätzung: mehr als 6 bretter und 1 nagelpaket einbringen |
 | alle übrigen | schätzung im verhältnis dazu, so dass sich die betriebe lohnen |

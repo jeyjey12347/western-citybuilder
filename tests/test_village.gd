@@ -523,15 +523,15 @@ func test_the_town_window_sets_taxes_and_wages() -> void:
 	eq(_untranslated(main.panels), [], "fehlende texte in der stadtkasse")
 	main.panels.press("rate+:kopf")
 	await _frames(2)
-	near(main.state.town.rates.kopf, 0.1, 0.0001, "kopfsteuer +0,10")
+	near(main.state.town.rates.kopf, 2.5, 0.0001, "kopfsteuer +0,50")
 	main.panels.press("rate+:gewerbe")
 	main.panels.press("rate+:grund")
 	await _frames(2)
-	near(main.state.town.rates.gewerbe, 1.0, 0.0001, "gewerbesteuer +1")
-	near(main.state.town.rates.grund, 0.5, 0.0001, "grundsteuer +0,5")
+	near(main.state.town.rates.gewerbe, 16.0, 0.0001, "lizenz +4")
+	near(main.state.town.rates.grund, 2.0, 0.0001, "vermögensteuer +0,5")
 	main.panels.press("rate-:gewerbe")
 	await _frames(2)
-	near(main.state.town.rates.gewerbe, 0.0, 0.0001, "gewerbesteuer −1")
+	near(main.state.town.rates.gewerbe, 12.0, 0.0001, "lizenz −4")
 	main.panels.press("wages")
 	await _frames(2)
 	eq(main.state.town.wages, false, "löhne aus der stadtkasse aus")
@@ -580,7 +580,7 @@ func test_taxes_and_the_bank_have_test_aids_and_messages() -> void:
 	ok("taxes" in main.menu.TEST_AIDS and "treasury" in main.menu.TEST_AIDS, "knöpfe im menü")
 	main.run_test_aid("treasury")
 	near(main.state.town.cash, 50.0, 0.001, "50 $ in die stadtkasse")
-	main.state.town.rates.kopf = 1.0
+	main.state.town.rates = {"grund": 0.0, "gewerbe": 0.0, "kopf": 4.0}
 	var r: RefCounted = main.population.add_resident(Vector2(main.player.position.x + 3.0, main.player.position.z))
 	r.money = 4.0
 	main.run_test_aid("taxes")
