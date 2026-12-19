@@ -18,10 +18,11 @@
 - **phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht, testoption dorf) ist abgenommen** (19.12. abends: saloon bis 23 uhr, schlägereien und kater "ja"). plan: `docs/superpowers/plans/2026-12-19-phase-5-9.md`.
 - **phase 5.10 (goldmine, seifengold) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-10.md`.
 - **phase 5.11 (tutorial am spielanfang) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-11.md`.
+- **phase 6.4 (wild, jagd, bestände) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-6-4.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 437 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 514 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -30,6 +31,10 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 6.4 kurz
+- spec design.md 9.14. `sim/wildlife.gd` (bestand je art, vermehrung am ersten sommertag, herden mit weiden/aufmerken/fliehen, `shoot`, `kill`, speichern), daten `data/wildlife.json` (`catalog.wildlife`). `WorldState`: `wildlife`, `carcasses`, `rounds`, `observer`, `fire`, `butcher`, `carcass_share`; waren `frischfleisch` und `haut` (verderb im winter länger: `spoils_winter`), gewehr und 10 packungen patronen im startwagen. anzeige `world/wildlife_view.gd` (platzhalter-tiere, kadaver mit ziel `carcass`), taste `shoot` (f), `Interaction.shoot`, testhilfe "Gewehr, Patronen und Wild vor die Füße". `tools/wild_lauf.gd` (jagddruck über 20 jahre), `tools/screenshot_wild.gd`.
+- bekannt: bestandszahlen, raten außer wapiti, scheuabstände, streuung und aufbrechzeiten sind spielwerte (kein beleg); alle preise landesweit (montana-camps zahlten das zwei- bis dreifache); keine raubtiere, kein bison (im tal 1865 ausgerottet), keine jäger unter den bewohnern, keine gerberei.
 
 ## phase 5.11 kurz
 - spec design.md 9.13. `sim/tutorial.gd` (schritte aus `data/tutorial.json`, texte `TUT_<id>` mit tastenplatzhaltern, `update`, `observe_player`, `note`, `restart`, speichern/laden), kasten im hud (`Hud.show_tutorial`), einstellung `tutorial` (menü „Tutorial einblenden“), testhilfe „Tutorial von vorn“, ereignisse in `main.gd` (wagen, essen, schlafen, ansprechen, ansicht von oben). spielstand-schlüssel `tutorial` (fehlt in alten ständen = kein tutorial).
@@ -123,7 +128,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu 5.10 (goldmine, seifengold) und 5.11 (tutorial) abwarten. danach phase 6 (tiere, jagd, natur, schafe als wollquelle); stollen und pochwerk später in der boomtown-stufe.
+1. rückmeldung zu 5.10 (goldmine, seifengold), 5.11 (tutorial) und 6.4 (wild und jagd) abwarten. danach weiter in phase 6: 6.5 viehzucht (schafe als wollquelle, verfall, feuer, seuche, dürre; hier gehören raubtiere hin), 6.2 pferd, 6.1 große karte, 6.3 wetter, 6.6 karte; stollen und pochwerk später in der boomtown-stufe.
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung

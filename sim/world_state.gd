@@ -12,10 +12,16 @@ const Needs = preload("res://sim/needs.gd")
 const Farming = preload("res://sim/farming.gd")
 const Economy = preload("res://sim/economy.gd")
 const Placer = preload("res://sim/placer.gd")
+const Wildlife = preload("res://sim/wildlife.gd")
 
 const STONES_PER_ROCK := 10
 const TOOL_WEAR := 0.2
 const WAGON_KG := 1000.0
+## eine packung patronen reicht für so viele schuss
+const RIFLE_SHOTS := 20
+## so viele tage bleibt ein erlegtes tier brauchbar, im winter länger
+const CARCASS_DAYS := 1
+const CARCASS_DAYS_WINTER := 3
 
 var catalog: Catalog
 var inventory: Inventory
@@ -53,6 +59,11 @@ var trees: Array = []
 var rocks: Array = []
 ## fundorte für seifengold: {"name", "at", "radius", "grade", "total", "left"}; die karte liefert sie
 var gold_fields: Array = []
+## das wild des tals, die erlegten tiere, die schuss in der angebrochenen packung und wo der spieler steht (die herden bleiben fern)
+var wildlife: Wildlife
+var carcasses := {}
+var rounds := 0
+var observer := Vector2.INF
 var felled := {}
 ## gewerbe, die nach einer pleite bis zu diesem tag nicht neu aufgemacht werden: {gebäude: tag}
 var lockout := {}
@@ -83,6 +94,65 @@ func _init(game_catalog: RefCounted) -> void:
 		wagon_storage.add(good, catalog.start_wagon[good])
 	for tool: String in catalog.tools:
 		tools[tool] = 100.0
+	wildlife = Wildlife.new(catalog.wildlife)
+	wildlife.populate(Vector2.INF)
+
+
+# --- jagd ---
+
+## ein schuss mit dem gewehr aus den händen. gibt zurück: ok, problem (text-schlüssel), hit, species, carcass.
+func fire(origin: Vector3, direction: Vector3) -> Dictionary:
+	if inventory.count("gewehr") == 0:
+		return {"ok": false, "problem": "MSG_NO_RIFLE"}
+	if rounds == 0:
+		if inventory.remove("patronen", 1) == 0:
+			return {"ok": false, "problem": "MSG_NO_AMMO"}
+		rounds = RIFLE_SHOTS
+		changed.emit("inventory", 0)
+	rounds -= 1
+	if height_at.is_valid():
+		wildlife.height_at = height_at
+	var shot := wildlife.shoot(origin, direction)
+	var result := {"ok": true, "problem": "", "hit": shot.hit}
+	if shot.hit:
+		var carcass_id := next_id
+		next_id += 1
+		carcasses[carcass_id] = {"species": shot.species, "x": shot.at.x, "z": shot.at.y, "day": day}
+		result.species = shot.species
+		result.carcass = carcass_id
+		changed.emit("carcass", carcass_id)
+	return result
+
+
+## ein erlegtes tier aufbrechen und abziehen: fleisch und haut bleiben am boden liegen.
+func butcher(carcass_id: int, minutes: float) -> bool:
+	if not carcasses.has(carcass_id):
+		return false
+	var carcass: Dictionary = carcasses[carcass_id]
+	var data: Dictionary = wildlife.species[carcass.species]
+	if not _advance("carcass:%d" % carcass_id, minutes, float(data.minutes)):
+		return false
+	drop("frischfleisch", int(data.meat), carcass.x + 1.0, carcass.z)
+	drop("haut", int(data.hide), carcass.x - 1.0, carcass.z)
+	carcasses.erase(carcass_id)
+	changed.emit("carcass", carcass_id)
+	return true
+
+
+func carcass_share(carcass_id: int) -> float:
+	if not carcasses.has(carcass_id):
+		return 0.0
+	var data: Dictionary = wildlife.species[carcasses[carcass_id].species]
+	return clampf(progress.get("carcass:%d" % carcass_id, 0.0) / float(data.minutes), 0.0, 1.0)
+
+
+func _spoil_carcasses() -> void:
+	var limit := CARCASS_DAYS_WINTER if season() == 3 else CARCASS_DAYS
+	for carcass_id: int in carcasses.keys():
+		if day - carcasses[carcass_id].day > limit:
+			carcasses.erase(carcass_id)
+			progress.erase("carcass:%d" % carcass_id)
+			changed.emit("carcass", carcass_id)
 
 
 # --- arbeit ---
@@ -933,6 +1003,9 @@ func new_day(day_index: int) -> void:
 		_spoil()
 		if season() != before:
 			Farming.on_season(self)
+			wildlife.on_season(season())
+		_spoil_carcasses()
+		wildlife.new_day(observer)
 		var coming := day % Economy.MERCHANT_DAYS == 0 and is_settlement()
 		merchant = {"day": day, "stock": Economy.MERCHANT_STOCK.duplicate()} if coming else {}
 	day = day_index
@@ -977,6 +1050,10 @@ func _rotten(place: String, good: String, count: int, factor: float) -> int:
 	var days: float = catalog.goods[good].get("spoils", 0)
 	if days <= 0.0:
 		return 0
+	# fleisch hält im winter länger (design 9.14)
+	var winter_days: float = catalog.goods[good].get("spoils_winter", 0)
+	if winter_days > 0.0 and season() == 3:
+		factor *= days / winter_days
 	var key := "%s:%s" % [place, good]
 	var batches: Array = rot.get(key, [])
 	var known := 0
@@ -1046,6 +1123,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
+		"wildlife": wildlife.to_dict(), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds,
 	}
 
 
@@ -1126,6 +1204,13 @@ func from_dict(data: Dictionary) -> void:
 		if data.rot[key] is Array:
 			rot[key] = data.rot[key].map(func(batch: Array) -> Array: return [int(batch[0]), float(batch[1])])
 	_load_economy(data)
+	carcasses = {}
+	for key: String in data.get("carcasses", {}):
+		var saved_carcass: Dictionary = data.carcasses[key]
+		if wildlife.species.has(saved_carcass.species):
+			carcasses[int(key)] = {"species": saved_carcass.species, "x": float(saved_carcass.x), "z": float(saved_carcass.z), "day": int(saved_carcass.day)}
+	rounds = int(data.get("rounds", 0))
+	wildlife.from_dict(data.get("wildlife", {}))
 	# ältere spielstände bekommen eisen und kohle nachgeliefert
 	if not data.has("supplies"):
 		for good: String in ["roheisen", "kohle"]:

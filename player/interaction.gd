@@ -15,6 +15,8 @@ const REACH := 3.2
 const WATER_REACH := 4.5
 const PLACE_DISTANCE := 7.0
 const ROTATE_STEP := deg_to_rad(15.0)
+## so lange dauert das nachladen zwischen zwei schüssen
+const RELOAD_SECONDS := 2.0
 
 ## was gerade angesehen wird, z. b. {"kind": "tree", "id": 3}
 var target := {}
@@ -40,6 +42,7 @@ var crowd: Node3D
 var _preview := Node3D.new()
 var _tool := Node3D.new()
 var _swing := 0.0
+var _reload := 0.0
 
 
 func _ready() -> void:
@@ -78,6 +81,9 @@ func _physics_process(delta: float) -> void:
 		hud.show_progress(-1.0)
 		return
 	target = _look_target()
+	_reload = maxf(_reload - delta, 0.0)
+	if Input.is_action_just_pressed("shoot"):
+		shoot()
 	if Input.is_action_just_pressed("interact") and not target.is_empty():
 		act_interact(target)
 	if Input.is_action_just_pressed("drop"):
@@ -171,6 +177,21 @@ func _sees_water() -> bool:
 var from_above: Node3D
 
 
+## ein schuss mit dem gewehr in blickrichtung (taste "schießen").
+func shoot() -> void:
+	if _reload > 0.0:
+		hud.message(tr("MSG_SHOT_RELOAD"))
+		return
+	var eye := player.global_position + Vector3(0.0, player.eye_height, 0.0)
+	var forward := Basis.from_euler(Vector3(player.pitch, player.yaw, 0.0)) * Vector3.FORWARD
+	var result := state.fire(eye, forward)
+	if not result.ok:
+		hud.message(tr(result.problem))
+		return
+	_reload = RELOAD_SECONDS
+	hud.message(tr("MSG_SHOT_HIT").format({"animal": tr("WILD_" + result.species)}) if result.hit else tr("MSG_SHOT_MISS"))
+
+
 ## taste "benutzen".
 func act_interact(what: Dictionary) -> void:
 	if what.kind in ["pile", "ghost", "part"] and state.is_private(what.site):
@@ -237,6 +258,12 @@ func act_use(what: Dictionary, minutes: float) -> float:
 			player.working = true
 			done = state.build(what.site, what.part, minutes)
 			return 1.0 if done else state.part_share(what.site, what.part)
+		"carcass":
+			if not state.carcasses.has(what.id):
+				return -1.0
+			player.working = true
+			done = state.butcher(what.id, minutes)
+			return 1.0 if done else state.carcass_share(what.id)
 		"building":
 			if state.station_ready(what.site):
 				player.working = true
@@ -315,6 +342,10 @@ func _hint(what: Dictionary) -> String:
 			return tr("HINT_PERSON").format({"key": interact, "name": crowd.people.residents[what.id].first})
 		"tree":
 			return tr("HINT_TREE").format({"use": use})
+		"carcass":
+			if not state.carcasses.has(what.id):
+				return ""
+			return tr("HINT_CARCASS").format({"use": use, "animal": tr("WILD_" + state.carcasses[what.id].species)})
 		"rock":
 			return tr("HINT_ROCK").format({"use": use, "left": state.stones_left(what.id)})
 		"item":

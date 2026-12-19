@@ -18,5 +18,5 @@
 	{"id": "ernten", "tool": "", "minutes": 300, "outputs": {}}
 ],
 "tools": ["axt", "hammer", "saege", "schaufel", "spitzhacke"],
-"start_wagon": {"verpflegung": 60, "nagelpaket": 10, "saatgut": 4, "plane": 1, "roheisen": 6, "kohle": 12}
+"start_wagon": {"verpflegung": 60, "nagelpaket": 10, "saatgut": 4, "plane": 1, "roheisen": 6, "kohle": 12, "gewehr": 1, "patronen": 10}
 }

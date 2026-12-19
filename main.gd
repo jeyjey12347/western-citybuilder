@@ -15,6 +15,8 @@ const PerfOverlay = preload("res://ui/perf_overlay.gd")
 const Catalog = preload("res://sim/catalog.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const StateView = preload("res://world/state_view.gd")
+const WildlifeView = preload("res://world/wildlife_view.gd")
+const Wildlife = preload("res://sim/wildlife.gd")
 const Wagon = preload("res://world/wagon.gd")
 const Shapes = preload("res://world/shapes.gd")
 const Economy = preload("res://sim/economy.gd")
@@ -55,6 +57,7 @@ var save_folder := "user://saves"
 var catalog: Catalog
 var state: WorldState
 var state_view: StateView
+var wildlife_view: WildlifeView
 var wagon: Wagon
 ## der wagen des händlers, solange er da ist
 var merchant_wagon: Wagon
@@ -190,6 +193,11 @@ func _build_state() -> void:
 	world.add_child(state_view)
 	state_view.day_fraction = func() -> float: return clock.hour_float() / 24.0
 	state_view.setup(state, map)
+	wildlife_view = WildlifeView.new()
+	world.add_child(wildlife_view)
+	wildlife_view.viewer = func() -> Vector3: return player.position
+	wildlife_view.setup(state, map)
+	state.wildlife.height_at = map.terrain.height_at
 	wagon = Wagon.new()
 	world.add_child(wagon)
 	_place_wagon()
@@ -320,6 +328,8 @@ func run_test_aid(kind: String) -> void:
 			population.clear_test()
 		"material":
 			_drop_test_material()
+		"hunt":
+			_prepare_hunt()
 		"season":
 			_skip_season()
 		"merchant":
@@ -336,6 +346,16 @@ func run_test_aid(kind: String) -> void:
 			state.pay("test", TEST_MONEY)
 			hud.message(tr("MSG_TEST_MONEY").format({"money": Economy.text(state.money)}), 5.0)
 	crowd.clear()
+
+
+## zum prüfen: gewehr und patronen in die hände, ein wapiti-rudel etwas vor der figur.
+func _prepare_hunt() -> void:
+	state.inventory.add("gewehr", 1)
+	state.inventory.add("patronen", 1)
+	var turn := Basis(Vector3.UP, player.yaw)
+	var at := player.position + turn * Vector3(0.0, 0.0, -45.0)
+	state.wildlife.add_herd("wapiti", Vector2(at.x, at.z), 4)
+	hud.message(tr("MSG_TEST_HUNT").format({"key": settings.bindings.label("shoot")}), 6.0)
 
 
 ## zum prüfen: das erste freie grundstück findet sofort jemanden, auch ohne dorf.
@@ -525,6 +545,7 @@ func load_slot(slot: String) -> String:
 	player.reset_physics_interpolation()
 	_place_wagon()
 	state_view.rebuild()
+	wildlife_view.rebuild()
 	# spielstände aus phase 2 haben noch keine bewohner
 	population.total_minutes = clock.total_minutes
 	population.from_dict(data.get("people", {}))
@@ -635,6 +656,7 @@ func _process(delta: float) -> void:
 	_live(clock.total_minutes - _last_minutes, false)
 	_last_minutes = clock.total_minutes
 	_sync_people()
+	_run_wildlife(delta)
 	_notice_gold()
 	_run_tutorial(delta)
 	if state.needs.values.health <= 0.0:
@@ -653,6 +675,14 @@ func _process(delta: float) -> void:
 	hud.show_clock(clock, fast)
 	hud.show_stamina(player.stamina.value, player.stamina.maximum, player.stamina.exhausted)
 	hud.show_needs(_needs_text())
+
+
+## das wild merkt, was die figur tut: wie sie geht und wo sie steht.
+func _run_wildlife(delta: float) -> void:
+	var at := Vector2(player.position.x, player.position.z)
+	state.observer = at
+	var noise := Wildlife.noise_of(player.gait if not driving else "gehen")
+	state.wildlife.update(delta, [{"at": at, "noise": noise}])
 
 
 func _carry_text() -> String:

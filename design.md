@@ -546,6 +546,35 @@ so ist es gebaut (`sim/tutorial.gd`, `data/tutorial.json`, texte `TUT_*`):
 
 **offen / nicht gebaut:** brunnen, feld, sägemühle, laden und handel als spätere tutorial-kapitel; pfeile oder leuchtende markierungen in der welt (der kasten sagt nur, was zu tun ist); sprache außer deutsch.
 
+### 9.14 wild und jagd (6.4)
+auftrag des spielers: phase 6, teil 4 zuerst („6.4 wild und jagd“). leitlinie wie immer: **historischer fokus vor balancing**; schätzungen sind benannt. werte in `data/wildlife.json`, `data/goods.json`, `sim/wildlife.gd`.
+
+**historischer hintergrund (belegt).**
+- das tal war wildreich: wapiti, hirsch und gabelbock hatten ihre dichte im winter „in den niederen hügeln und angrenzenden tälern“ ([utah, historische wildbestände](https://collections.lib.utah.edu/details?id=1142521)); die wapiti-herde der gallatin war für siedler des 19. jahrhunderts eine wichtige nahrungsquelle ([explore big sky](https://www.explorebigsky.com/what-happened-to-the-porcupine-elk-herd/1858)). hirsch- und wapitifelle dienten in montana sogar als zahlungsmittel ([pbs, montanas wildtiere](https://www.pbs.org/video/part-1-the-depletion-of-montanas-wildlife-xvrys4)).
+- **bison gab es im gallatin-tal 1865 nicht mehr:** schon 1806 erzählte sacagawea clark, die shoshonen hätten sie dort ausgerottet ([schullery und whittlesey, bison im greater yellowstone](https://corpora.tika.apache.org/base/docs/govdocs1/366/366148.pdf)). deshalb steht kein bison im spiel; die tabelle in abschnitt 13 nannte ihn „selten“, das ist hier überholt.
+- **ausbeute** (heutige messungen, übertragen; die tiere waren dieselben arten): ein wapiti hat im durchschnitt über alle altersklassen 328 lb ausgenommen, daraus 164 lb (74 kg) entbeintes fleisch, ein altes bullentier bis 437 lb ausgenommen ([universität wyoming b-594r](https://www.wyoextension.org/agpubs/pubs/B-594R.pdf)); ein maultierhirsch hat ausgenommen 114 lb (bock) und 93 lb (geiß), davon 48 % entbeint ([b-589r](https://www.wyoextension.org/agpubs/pubs/B-589R.pdf)); ein gabelbock hat ausgenommen 77 lb und liefert im schnitt 44 lb küchenfertige stücke ([b-565r](https://www.wyoextension.org/agpubs/pubs/B-565R.pdf)).
+- **vermehrung:** bei wapiti machen jungtiere im herbst rund 19 bis 20 % der herde aus, daraus ein möglicher zuwachs von 16 bis 25 % im jahr ([nps, fauna of the national parks 8](https://www.nps.gov/parkhistory/online_books/fauna8/fauna3.htm)).
+- **preise:** der leitfaden für auswanderer nennt im dezember 1863 in den camps um virginia city „frische steaks“ zu 15 bis 25 cent das pfund, mehl 25 $ je 100 lb, tagelohn 5 $ ([immigrants’ and settlers’ guide, 1863](https://collections.lib.utah.edu/details?id=308856)); 1865 kosteten kartoffeln 10 cent das pfund, mehl 24 $ je 100 lb ([brief von cornelius hedges, helena, 13.9.1865](https://mths.mt.gov/education/Textbook/Chapter6/Ch06-2_Hedges.pdf)).
+
+**so ist es gebaut:**
+- **drei arten** (`data/wildlife.json`): wapiti (sommer am hang, im winter im tal), maultierhirsch (waldrand, ganzjährig am hang), gabelbock (prärie im tal, am schnellsten). ausbeute in einheiten zu 10 kg: **wapiti 7 fleisch** (74 kg), **maultierhirsch 2** (22 kg), **gabelbock 2** (20 kg), jeweils **1 haut** (ein tier, eine haut; die erste tabelle nannte 2/1/1 haut und 10/4/3 fleisch, das waren schätzungen und ist durch die messungen oben ersetzt). frischfleisch hält zwei tage (im winter sechs), die haut acht.
+- **bestand** (`Wildlife.stock`): eine zahl je art für das ganze gebiet, nicht je sichtbarem tier: wapiti 240 (grenze 400), maultierhirsch 120 (200), gabelbock 150 (250). sichtbar ist nur eine stichprobe in der nähe der figur (18, 6 und 10 tiere in herden von 6, 2 und 5), fehlende tiere kommen am nächsten tag aus dem bestand nach, weit weg vom spieler. **die bestandszahlen sind spielwerte ohne quelle**: für das gallatin-tal 1865 gibt es keine zählung, belegt ist nur „reichlich“ und die rate der wapiti.
+- **vermehrung:** einmal im jahr, am ersten sommertag: `geburten = bestand × rate × (1 − bestand / grenze)`, der bruchteil wird ins nächste jahr mitgeführt. rate wapiti 20 % (mitte der belegten 16 bis 25 %), maultierhirsch und gabelbock 25 % (**schätzung**, keine quelle). unter zwei tieren gibt es keine jungen: ein einzelnes tier stirbt aus, ein leergeschossenes gebiet bleibt leer (design: „überjagung leert das gebiet“).
+- **verhalten** (`Wildlife.update`): eine herde weidet, wird aufmerksam (entfernung kleiner als `alert` × lärmfaktor), flieht (kleiner als `flee` × lärmfaktor oder ein schuss im umkreis von 250 m) und beruhigt sich nach 20 sekunden. die scheuabstände (wapiti 90/45 m, maultierhirsch 60/30, gabelbock 120/70) und die fluchtgeschwindigkeiten (11, 10, 16 m/s) sind **schätzungen**. der lärmfaktor folgt der gangart: ducken 0,5, stehen 0,6, arbeiten 0,8, gehen 1,0, joggen 1,6, sprinten 2,4. wer anschleichen will, geht oder duckt sich; wer joggt, vertreibt die herde weit vorher.
+- **schuss** (`state.fire`, taste F): braucht ein gewehr im inventar; eine packung patronen (1 kg, 0,50 $) reicht für 20 schuss; nachladen 2 s. der schuss ist ein strahl mit normal verteilter streuung von 0,08° (**schätzung**: trifft auf 280 m etwa jeden zweiten schuss, auf 100 m fast immer), reichweite 350 m; ein treffer tötet, einen angeschossenen fliehenden gibt es nicht. start: gewehr und 10 packungen auf dem wagen.
+- **kadaver:** liegt, wo das tier fiel. aufbrechen und abziehen mit der arbeitstaste dauert je art (wapiti 90 min, maultierhirsch 40, gabelbock 35; **schätzung**), danach liegen fleisch und haut am boden, wie beim baumfällen. ein nicht aufgebrochener kadaver verdirbt nach einem tag (im winter nach drei).
+- **wert:** frischfleisch 1,80 $ je 10 kg, haut 0,70 $ (beide folgen dem preisindex; der händler zahlt 80 %). ein wapiti bringt 7 × 1,44 $ + 0,56 $ ≈ 10,6 $, mehr als sieben tagelöhne zu 1,48 $; ein hirsch oder gabelbock etwa 3,4 $. man kann frischfleisch auch selbst essen (60 punkte je einheit, 12 NE).
+- die anzeige ist platzhalter (kästen); die tiere laufen mit der herde, gucken in laufrichtung.
+
+**grenze der quellen und des modells:**
+- **alle preise im spiel sind landesweit.** die camps in montana zahlten für frisches fleisch das zwei- bis dreifache (15 bis 25 cent das pfund, im spiel 8 cent), ebenso für mehl. das ist nicht nur beim wild so, sondern beim ganzen preisbild (fracht von 15 bis 25 cent das pfund fehlt); es zu beheben, bräuchte einen regionalen aufschlag für alle importwaren. das habe ich nicht gebaut.
+- die messwerte für die ausbeute sind von heutigen tieren (wyoming); die der damaligen tiere kenne ich nicht.
+- hirsch und gabelbock: weder für den bestand noch für die rate habe ich zahlen für 1865 gefunden.
+
+**ergebnis der simulation** (`tools/wild_lauf.gd`, 20 jahre, der jäger erlegt je jahr die angegebene zahl): ohne jagd wächst der bestand binnen 20 jahren zur grenze (wapiti 396 von 400, hirsch 200, gabelbock 249). **bis zu 12 wapiti je jahr** (dazu 6 hirsche und 6 gabelböcke) hält er sich auf hohem stand (wapiti nach 20 jahren 317, bei 1 080 kg fleisch im jahr); **bei 20 wapiti je jahr** (der höchste dauerertrag, `rate × grenze / 4`) pendelt er um 230 (1 800 kg fleisch im jahr); **bei 40 je jahr** sind nach rund 10 jahren die wapiti weg und nach 20 jahren auch hirsch und gabelbock (die 20 erlegten hirsche und böcke je jahr liegen über ihrem dauerertrag von 12 und 16). ein einzelner jäger (bis etwa 4 tiere im jahr, 360 kg) richtet nichts an, eine große kolonne leerschießt das tal – so wie in montana ab den 1870ern. die werte sind eine rechnung der regeln, kein ergebnis aus echten daten.
+
+**offen / nicht gebaut:** raubtiere (wolf, bär, puma) und bison (kommen, falls überhaupt, mit der viehzucht 6.5; bison nur in der prärie östlich); jagdauftrag für bewohner (jäger bringen fleisch ins lager); gerberei (haut zu leder, später in der dorf-stufe); trocknen und räuchern (trockenfleisch); fährten und wind; wildschaden an feldern; die gestalt der tiere (platzhalter); eine große karte, auf der das wild wirklich im raum verteilt ist (6.1; jetzt lebt es im 300-m-fenster des tals).
+
 ### 9.6 bank (ab boomtown)
 einlagen 4 % je jahr, kredite 10–18 % nach ruf, höchstens 50 % deines vermögens. 2 jahre ohne zahlung: pfändung.
 
@@ -691,10 +720,10 @@ nur bei beidseitiger herausforderung: blick halten, signal nach zufälligen 1,5�
 
 | tier | verhalten | ertrag |
 |---|---|---|
-| wapiti | herden, winter im tal | 10 fleisch, 2 haut |
-| maultierhirsch | waldrand | 4 fleisch, 1 haut |
-| gabelbock | prärie, sehr schnell | 3 fleisch, 1 haut |
-| bison | selten, jedes jahr seltener | 20 fleisch, 3 haut |
+| wapiti | herden, winter im tal | 7 fleisch, 1 haut (gebaut in 9.14) |
+| maultierhirsch | waldrand | 2 fleisch, 1 haut (gebaut) |
+| gabelbock | prärie, sehr schnell | 2 fleisch, 1 haut (gebaut) |
+| bison | im tal 1865 ausgerottet; nur östlich in der prärie, selten | 20 fleisch, 3 haut (nicht gebaut) |
 | wolf, bär, puma | meist scheu, gefährlich bei hunger | haut |
 | huhn, rind, schaf, schwein | zucht | eier, fleisch, wolle |
 

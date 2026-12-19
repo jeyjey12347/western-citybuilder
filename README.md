@@ -114,6 +114,22 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von phase 6.4 (wild und jagd)
+
+erst den neuen stand holen: `git pull`, dann `./start.sh`. am schnellsten geht es mit der testhilfe.
+
+1. **wild sehen:** `esc` → "Testhilfe" → "Gewehr, Patronen und Wild vor die Füße". vor dir steht in etwa 45 m ein rudel wapiti (graue kästen als platzhalter), du hast gewehr und patronen in den händen. im normalen spiel liegen gewehr und 10 packungen patronen auf dem wagen: nimm sie dir.
+2. **anschleichen:** gehe langsam auf das rudel zu: ab etwa 90 m heben sie den kopf (sie bleiben stehen), unter etwa 45 m fliehen sie. mit joggen (umschalt) oder sprinten fliehen sie schon viel früher, mit ducken (strg) kommst du näher.
+3. **schießen:** `f`, zielpunkt ist die bildmitte. nach dem schuss lädst du 2 sekunden nach. treffer: "Getroffen: Wapiti", daneben: "Daneben"; jeder knall scheucht alle herden im umkreis von 250 m. ohne gewehr oder ohne patronen kommt eine meldung. eine packung patronen reicht für 20 schuss.
+4. **aufbrechen:** schau auf das erlegte tier: "Maustaste 1: Wapiti aufbrechen und abziehen". halte die taste, bis der balken voll ist (wapiti 90 spielminuten, mit `t` im zeitraffer schneller). danach liegen 7 stapel-einheiten frischfleisch (je 10 kg) und eine haut am boden. nimm sie mit `e` auf (du trägst höchstens 30 kg; mit dem handkarren oder wagen geht es leichter).
+5. **verderb:** frischfleisch verdirbt nach zwei tagen (im winter nach sechs), ein nicht aufgebrochenes tier nach einem tag (im winter drei). im wagen verdirbt es doppelt so schnell wie im lager.
+6. **verkaufen:** händler rufen oder zur stadt: frischfleisch 1,44 $ und haut 0,56 $ je einheit (80 % von 1,80 $ und 0,70 $). ein wapiti bringt rund 10,60 $. essen kannst du frischfleisch auch (inventar, "essen").
+7. **jahreszeiten:** testhilfe "Zur nächsten Jahreszeit springen": im sommer wächst der bestand, im winter stehen die wapiti im tal und nicht am hang.
+8. **bestand:** wer sehr viele tiere derselben art erlegt, findet nach einiger zeit keine mehr. die zahlen dazu stehen in `design.md` 9.14 (simulation: `tools/wild_lauf.gd`).
+9. **speichern:** mit erlegten tieren speichern und laden: kadaver und bestand bleiben.
+
+bekannt: die tiere sind kästen (platzhalter); raubtiere, bison und jagdaufträge für bewohner gibt es noch nicht; das wild lebt im 300-m-fenster des tals, bis die große karte (6.1) kommt. wenn dir ein scheuabstand zu groß oder klein vorkommt, sag es: die zahlen stehen in `data/wildlife.json`.
+
 ## test von phase 5.11 (tutorial)
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. ein **neues spiel** starten (alte spielstände haben kein tutorial).

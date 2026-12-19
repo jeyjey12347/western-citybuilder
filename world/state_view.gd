@@ -19,6 +19,7 @@ const GOOD_COLORS := {
 	"saatgut": Color(0.55, 0.5, 0.25), "getreide": Color(0.82, 0.68, 0.3), "mehl": Color(0.92, 0.9, 0.82),
 	"brot": Color(0.68, 0.45, 0.2), "gemuese": Color(0.35, 0.55, 0.22), "roheisen": Color(0.36, 0.34, 0.36),
 	"kohle": Color(0.12, 0.11, 0.11), "werkzeug": Color(0.45, 0.47, 0.52), "moebel": Color(0.45, 0.25, 0.13),
+	"frischfleisch": Color(0.62, 0.2, 0.2), "haut": Color(0.48, 0.36, 0.24),
 }
 const GROWTH_STEP := 0.5
 const GHOST_COLOR := Color(1.0, 0.82, 0.35, 0.28)

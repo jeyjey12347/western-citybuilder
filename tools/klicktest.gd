@@ -61,6 +61,7 @@ func _run() -> void:
 	await _action("top_view")
 
 	await _walkthrough()
+	await _hunt()
 	await _village()
 	await _business()
 	await _town()
@@ -228,6 +229,48 @@ func _walkthrough() -> void:
 	state.needs.values.water = 10.0
 	await _tap(KEY_E)
 	_check(state.needs.values.water > 99.0, "am bach trinken")
+
+
+## ein wapiti: mit f schießen, mit gehaltener maustaste aufbrechen, fleisch und haut liegen da.
+func _hunt() -> void:
+	var state: RefCounted = _main.state
+	var player: Node3D = _main.player
+	state.inventory.counts.clear()
+	state.inventory.add("gewehr", 1)
+	state.inventory.add("patronen", 1)
+	state.wildlife.herds = {}
+	state.wildlife.animals = {}
+	var start := player.position
+	state.wildlife.add_herd("wapiti", Vector2(start.x + 30.0, start.z), 1)
+	var id: int = state.wildlife.animals.keys()[0]
+	await _stand(start, Vector3(start.x + 30.0, start.y, start.z))
+	var at: Vector2 = state.wildlife.position_of(id)
+	var body := Vector3(at.x, _main.map.terrain.height_at(at.x, at.y) + 0.8, at.y)
+	await _stand(start, body)
+	await _tap(KEY_F)
+	_check(state.carcasses.size() == 1, "mit f ein wapiti erlegt")
+	_check(state.wildlife.stock.wapiti == int(state.wildlife.species.wapiti.start) - 1, "der bestand sinkt")
+	if state.carcasses.is_empty():
+		return
+	var carcass: Dictionary = state.carcasses.values()[0]
+	var down := Vector3(carcass.x, _main.map.terrain.height_at(carcass.x, carcass.z), carcass.z)
+	# von der seite, auf der nichts im weg steht (ein baum, ein stapel)
+	for step in 8:
+		await _stand(down + Basis(Vector3.UP, step * TAU / 8.0) * Vector3(0.0, 0.0, 2.0), down + Vector3(0.0, 0.3, 0.0))
+		if _main.interaction.target.get("kind", "") == "carcass":
+			break
+	_check(_main.interaction.target.get("kind", "") == "carcass", "der kadaver wird angesehen")
+	_check(_main.hud.hint_text().contains("aufbrechen"), "hinweis: aufbrechen")
+	await _key(KEY_T, true)
+	await _mouse(true)
+	await _until(func() -> bool: return state.carcasses.is_empty())
+	await _mouse(false)
+	await _key(KEY_T, false)
+	var meat := 0
+	for item: Dictionary in state.items.values():
+		if item.good == "frischfleisch":
+			meat += item.count
+	_check(meat == 7, "aufgebrochen: sieben einheiten frischfleisch")
 
 
 ## testhilfe im menü, dann jemanden ansehen, ansprechen und anheuern.

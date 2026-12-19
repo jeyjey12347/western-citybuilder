@@ -28,6 +28,8 @@ var growth := {}
 var carter := {}
 ## lohnfaktoren je auftrag gegenüber dem tagelohn (bergleute im montana-goldfeld verdienten ein vielfaches)
 var wage_factor := {}
+## das wild des tals (data/wildlife.json), nach art
+var wildlife := {}
 
 
 static func load_default() -> RefCounted:
@@ -58,6 +60,11 @@ static func load_default() -> RefCounted:
 	result.growth = economy_file.data.get("growth", {})
 	result.carter = economy_file.data.get("carter", {})
 	result.wage_factor = economy_file.data.get("wage_factor", {})
+	var wildlife_file := DataLoader.load_dict("res://data/wildlife.json", {"species": TYPE_ARRAY})
+	result.errors.append_array(wildlife_file.errors)
+	if wildlife_file.errors.is_empty():
+		for species: Dictionary in wildlife_file.data.species:
+			result.wildlife[species.id] = species
 	return result
 
 
