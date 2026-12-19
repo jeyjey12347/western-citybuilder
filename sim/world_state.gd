@@ -842,6 +842,14 @@ func indexed(amount: float) -> float:
 func wage() -> float:
 	return 0.0 if catalog.daily_wage.is_empty() else _of_year(catalog.daily_wage, year())
 
+
+## lohn für einen auftrag: bergleute im goldfeld bekommen mehr als den tagelohn der ostküste.
+## raymond 1870: in montana 3 bis 7 $ je tag; die gewerkschaft in virginia city forderte 1866 vier dollar.
+## faktor 2,7 = 4,00 $ bei 1,48 $ tagelohn, und er folgt der lohnreihe mit.
+func wage_for(order: String) -> float:
+	return Economy.cents(wage() * float(catalog.wage_factor.get(order, 1.0)))
+
+
 func pay(kind: String, amount: float) -> void:
 	money = Economy.cents(money + amount)
 	ledger.today[kind] = Economy.cents(ledger.today.get(kind, 0.0) + amount)

@@ -40,7 +40,8 @@
 - gebäude `goldwaesche` (`near: "gold"`, `max_slope` 1,6, `crew` 5, auftrag "waschen", arbeit `gold_waschen` 710 minuten); `Population._free_slot` vergibt mehrere arbeitsplätze je betrieb.
 - ware `goldstaub` (17 $, `fixed`, `sell` 0,95); `Economy.base` und `sell_price` lesen das.
 - `tools/gold_lauf.gd` (siehe readme). hinweis beim betreten des fundes in `main.gd`, markierung in `world/test_map.gd`.
-- bekannt: kein stollen, kein schürfen neuer fundorte, gold ist im vergleich zum tageslohn fast sechsmal so lohnend (siehe design.md 9.12); gestalt ist platzhalter.
+- bergmannslohn: `wage_factor.waschen` 2,7 (= 4,00 $ im jahr 1865, belegt 3 bis 7 $ in montana), `WorldState.wage_for(order)`; `HIRE_FROZEN` bei frost oder leerem fund. ein reicher fund bringt das 2,2-fache des lohns, ein armer trägt ihn nicht (design.md 9.12).
+- bekannt: kein stollen, kein schürfen neuer fundorte; gestalt ist platzhalter; andere berufe in montana haben weiter den landesweiten tagelohn (keine regionale quelle gefunden).
 
 ## phase 5.9 kurz
 - spec design.md 9.11. neue waren: wolle, baumwolle, revolver, gewehr, patronen (`data/goods.json`, preise teils belegt, teils schätzung); neue gebäude `schneiderei` (auftrag "schneidern", zwei rezepte), `saloon` (`pour`, `min_eaters`), `waffenschmiede` (`crowd`, `min_eaters`, `service`); gebäude sind platzhalter aus laden/schmiede (erzeugt mit einem wegwerf-skript, nicht im repo).

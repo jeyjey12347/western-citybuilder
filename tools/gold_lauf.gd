@@ -39,6 +39,8 @@ func _run() -> void:
 	var works: int = state.start_site("goldwaesche", 40, 0, 0.0)
 	state.finish_site(works)
 	people.fill_village(crew)
+	var paid := [0.0]
+	people.paid.connect(func(_r: RefCounted, amount: float) -> void: paid[0] += amount)
 	var days_in_year: int = state.catalog.days_per_season * 4
 	var per_season := {}
 	var worked_days := 0
@@ -50,6 +52,7 @@ func _run() -> void:
 			if people.hire(r.id, "waschen") == "":
 				people.set_standing(r.id, true)
 		state.storage_of(store).add("verpflegung", 40)
+		state.money = maxf(state.money, 500.0)
 		state.new_day(day)
 		while people.total_minutes < (day + 1) * 1440.0:
 			people.advance(2.0)
@@ -67,6 +70,7 @@ func _run() -> void:
 	print("unzen insgesamt: %d, restgold im kies: %d" % [ounces, state.gold_fields[0].left])
 	var income: float = Economy.revenue(state, {"goldstaub": ounces})
 	print("umsatz beim händler: %.2f $ (%.2f $ je unze im schnitt)" % [income, income / maxf(ounces, 1)])
+	print("lohn an die mannschaft: %.2f $ (bergmannslohn %.2f $ je mann und tag), gewinn des spielers: %.2f $" % [paid[0], state.wage_for("waschen"), income - paid[0]])
 	var per_man_day: float = float(ounces) / maxf(float(crew) * worked_days * 5.0 / 6.0, 1.0)
 	print("tage mit betrieb: %d von %d, rund %.2f unzen je mann und werktag" % [worked_days, total_days, per_man_day])
 	quit()

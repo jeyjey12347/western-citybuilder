@@ -180,13 +180,54 @@ func test_a_crew_works_one_sluice_together() -> void:
 	ok(id >= 0, "werk steht")
 
 
-func test_the_works_pays_a_crew_far_better_than_a_day_wage() -> void:
-	# historisch: 10 $ je mann und tag in den ersten jahren, gegenüber 1,48 $ tagelohn im spiel
+func test_miners_get_the_montana_mining_wage_not_the_national_day_wage() -> void:
+	# raymond 1870: 3 bis 7 $ je tag in montana, 4 bis 6 $ ohne kost am gold creek; der arbeiterlohn der ostküste lag 1865 bei 1,48 $
 	var state := _state()
-	var oz_per_day := 390.0 / float(state.catalog.jobs.gold_waschen.minutes)
-	var per_day := oz_per_day * Economy.sell_price(state, "goldstaub")
-	ok(per_day > 5.0 * state.wage(), "gold lohnt (%.2f $ je arbeitstag)" % per_day)
-	ok(per_day < 15.0, "aber nicht mehr als die besten quellen (%.2f $)" % per_day)
+	state.day = 0
+	near(state.wage(), 1.48, 0.001, "tagelohn 1865")
+	var mining: float = state.wage_for("waschen")
+	ok(mining >= 3.0 and mining <= 7.0, "bergmannslohn %.2f $ liegt in der spanne von 3 bis 7 $" % mining)
+	eq(state.wage_for("faellen"), state.wage(), "andere arbeit bleibt beim tagelohn")
+	eq(state.wage_for(""), state.wage(), "ohne auftrag auch")
+
+
+func test_the_mining_wage_follows_the_wage_series() -> void:
+	var state := _state()
+	state.day = 0
+	var early: float = state.wage_for("waschen") / state.wage()
+	state.day = 30 * 60
+	near(state.wage_for("waschen") / state.wage(), early, 0.001, "das verhältnis bleibt")
+
+
+func test_a_rich_claim_pays_about_twice_the_wage_and_a_poor_one_does_not_pay() -> void:
+	# historisch: 10 bis 14 $ je mann in den reichsten claims 1863/64, 3 bis 4 $ in den armen; lohn 4 $
+	var state := _state()
+	var id := _works(state)
+	_season(state, 2)
+	var wage: float = state.wage_for("waschen")
+	var rich := Placer.per_day(state, id) * Economy.sell_price(state, "goldstaub")
+	ok(rich / wage > 1.5 and rich / wage < 3.0, "reicher fund: %.2f $ gegen %.2f $ lohn" % [rich, wage])
+	ok(rich < 14.0, "nicht mehr als die besten claims (%.2f $)" % rich)
+	state.gold_fields[0].left = 1
+	var poor := Placer.per_day(state, id) * Economy.sell_price(state, "goldstaub")
+	ok(poor < wage, "ein ausgebeuteter fund trägt den lohn nicht mehr (%.2f $)" % poor)
+	ok(poor > 2.5, "aber er bringt noch ungefähr so viel wie die armen claims (%.2f $)" % poor)
+
+
+func test_the_resident_is_paid_the_wage_of_the_order() -> void:
+	var state := _state()
+	state.money = 100.0
+	var people := Population.new(state, Population.load_data(), 7)
+	var r: RefCounted = people.add_resident(Vector2(0, 0))
+	r.money = 0.0
+	r.order = "waschen"
+	people._pay(r)
+	near(r.money, state.wage_for("waschen"), 0.01, "bergmannslohn ausgezahlt")
+	var other: RefCounted = people.add_resident(Vector2(1, 1))
+	other.money = 0.0
+	other.order = "faellen"
+	people._pay(other)
+	near(other.money, state.wage(), 0.01, "tagelohn ausgezahlt")
 
 
 func test_the_real_find_has_room_for_the_works() -> void:
@@ -212,3 +253,20 @@ func test_the_per_day_yield_follows_the_season() -> void:
 	near(Placer.per_day(state, id), 0.55, 0.02, "herbst")
 	_season(state, 3)
 	eq(Placer.per_day(state, id), 0.0, "winter")
+
+
+func test_nobody_is_hired_for_the_frozen_or_empty_find() -> void:
+	var state := _state()
+	var people := Population.new(state, Population.load_data(), 7)
+	var id := _works(state)
+	var r: RefCounted = people.add_resident(Vector2(0, 0))
+	_season(state, 2)
+	people.total_minutes = 8.0 * 60.0
+	eq(people.hire(r.id, "waschen"), "", "im herbst geht es")
+	r.order = ""
+	_season(state, 3)
+	eq(people.hire(r.id, "waschen"), "HIRE_FROZEN", "im winter wird niemand bezahlt, der nichts waschen kann")
+	_season(state, 2)
+	state.gold_fields[0].left = 0
+	eq(people.hire(r.id, "waschen"), "HIRE_FROZEN", "ohne gold auch nicht")
+	ok(id >= 0, "werk steht")

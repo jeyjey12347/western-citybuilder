@@ -24,6 +24,7 @@ const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
 const Saloon = preload("res://sim/saloon.gd")
 const Carter = preload("res://sim/carter.gd")
+const Placer = preload("res://sim/placer.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
 const PATH := "res://data/people.json"
@@ -435,6 +436,9 @@ func _missing_for(order: String) -> String:
 		return "HIRE_NO_SAWMILL"
 	if order in STATION_ORDERS and _stations(order).is_empty():
 		return "HIRE_NO_WORKPLACE"
+	# am goldfund ruht die arbeit bei frost und ohne gold: dafür zahlt man keinen lohn
+	if order == "waschen" and _stations(order).all(func(id: int) -> bool: return Placer.halted(state, id)):
+		return "HIRE_FROZEN"
 	if order == "feld" and _fields().is_empty():
 		return "HIRE_NO_FIELD"
 	return ""
@@ -469,19 +473,20 @@ func _start_standing(r: Resident) -> void:
 	var day := int(r.clock / 1440.0)
 	if r.hired_day == day or is_sunday(r.clock) or fmod(r.clock, 1440.0) >= (WORK_END - 1.0) * 60.0:
 		return
-	if (Town.can_pay_wage(state, state.wage()) or Bank.can_cover(state, state.wage()) or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
+	var wage: float = state.wage_for(r.standing)
+	if (Town.can_pay_wage(state, wage) or Bank.can_cover(state, wage) or r.fed_day >= day - 1) and _missing_for(r.standing) == "":
 		r.order = r.standing
 		r.hired_day = day
 
 
 func _pay(r: Resident) -> void:
 	var own := r.order == "betrieb"
+	var wage: float = state.wage_for(r.order)
 	r.order = ""
 	_release(r)
 	_drop_load(r)
 	if own:
 		return
-	var wage: float = state.wage()
 	var from_town := Town.from_treasury(state, wage)
 	if not from_town and state.money < wage:
 		Bank.cover(state, self, wage - state.money)

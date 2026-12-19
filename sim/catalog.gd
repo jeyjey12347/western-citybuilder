@@ -26,6 +26,8 @@ var bank := {}
 var growth := {}
 ## der fuhrmann: lohn, fahrtdauer, wann sich eine fahrt lohnt
 var carter := {}
+## lohnfaktoren je auftrag gegenüber dem tagelohn (bergleute im montana-goldfeld verdienten ein vielfaches)
+var wage_factor := {}
 
 
 static func load_default() -> RefCounted:
@@ -55,6 +57,7 @@ static func load_default() -> RefCounted:
 	result.bank = economy_file.data.get("bank", {})
 	result.growth = economy_file.data.get("growth", {})
 	result.carter = economy_file.data.get("carter", {})
+	result.wage_factor = economy_file.data.get("wage_factor", {})
 	return result
 
 

@@ -315,6 +315,8 @@ func _fill_talk() -> void:
 		_text(tr("TALK_BUSY").format({"order": tr("ORDER_" + r.order)}))
 	else:
 		_text(tr("TALK_HIRE").format({"wage": Economy.text(_state.wage())}))
+		if "waschen" in people.orders():
+			_text(tr("TALK_HIRE_MINE").format({"wage": Economy.text(_state.wage_for("waschen"))}))
 		var orders := HFlowContainer.new()
 		orders.custom_minimum_size.x = 860
 		orders.add_theme_constant_override("h_separation", 12)

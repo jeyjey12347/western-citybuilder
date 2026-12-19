@@ -133,7 +133,7 @@ erst den neuen stand holen: `git pull`, dann `./start.sh`. alte spielstände lad
 
 1. **der fund:** geh vom start den bach entlang nach norden (etwa 110 m, der gelb-weiße pfahl steht am ufer). beim betreten kommt der hinweis "Hier schimmert Gold im Bachkies".
 2. **bauen:** im bau-menü (`b`) die "Goldwäsche" wählen. im tal geht es nicht ("braucht den Goldfund am Bach"), im fund schon. sie ist groß (24 × 12 m): bretter, stämme und steine kommen wie bei anderen bauten. teile mit `e` setzen oder bewohner bauen lassen.
-3. **arbeiten:** `e` am bewohner → "Gold waschen". bis zu fünf mann arbeiten zusammen an der schleuse. im werk-fenster (`e` am werk) stehen restgold, ertrag je mann und tag und der frost.
+3. **arbeiten:** `e` am bewohner → "Gold waschen" (Bergmannslohn 4 $ am Tag statt 1,48 $, so war es in Montana). bis zu fünf mann arbeiten zusammen an der schleuse; im Winter oder ohne Gold heuert niemand an. im werk-fenster (`e` am werk) stehen restgold, ertrag je mann und tag und der frost.
 4. **jahreszeiten:** im frühjahr geht es am besten (schmelzwasser), im sommer schlechter, im herbst normal, **im winter ruht die arbeit** (gefroren). mit `esc` → "testhilfe" → "Jahreszeit überspringen" oder `t` (zeitraffer) siehst du das.
 5. **verkaufen:** goldstaub holst du mit "Einsammeln" aus dem werk und verkaufst ihn am händler-wagen (etwa 16 $ je unze, kaum preisverfall, der preis folgt der inflation nicht).
 6. **speichern und laden:** das restgold im kies bleibt erhalten.
