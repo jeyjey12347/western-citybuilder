@@ -236,6 +236,29 @@ func test_spread_makes_distant_shots_miss_sometimes() -> void:
 	ok(hits > 8 and hits < 36, "auf 280 m trifft man oft, aber nicht immer: %d von 40" % hits)
 
 
+func _hits_at(distance: float, scale: float) -> int:
+	var hits := 0
+	for trial in 60:
+		var wild := _empty()
+		wild.rng.seed = 500 + trial
+		wild.add_herd("wapiti", Vector2(distance, 0.0), 1)
+		var id: int = wild.animals.keys()[0]
+		var at := wild.position_of(id)
+		var body := Vector3(at.x, wild.species.wapiti.height * 0.5, at.y)
+		var origin := Vector3(0.0, 1.6, 0.0)
+		if wild.shoot(origin, (body - origin).normalized(), scale).hit:
+			hits += 1
+	return hits
+
+
+func test_shooting_from_the_hip_is_far_less_accurate_than_aiming() -> void:
+	var aimed := _hits_at(100.0, 1.0)
+	var hip := _hits_at(100.0, 15.0)
+	ok(aimed >= 55, "mit kimme und korn trifft man auf 100 m fast immer: %d von 60" % aimed)
+	ok(hip < aimed - 20, "aus der hüfte trifft man auf 100 m viel seltener: %d gegen %d" % [hip, aimed])
+	ok(_hits_at(15.0, 15.0) >= 50, "auf 15 m trifft man auch aus der hüfte")
+
+
 func test_the_sample_is_refilled_from_the_stock_the_next_day() -> void:
 	var wild := _wild()
 	wild.spread_degrees = 0.0

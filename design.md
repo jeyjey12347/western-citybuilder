@@ -614,6 +614,22 @@ folgen: die sägemühle ist mit dem historischen bretterpreis mit abstand das ei
 
 ---
 
+### 9.15 ausrüstung: leiste, inventar, gewehr (6.4b)
+
+**ausrüstung in plätzen.** werkzeuge (axt, hammer, säge, schaufel, spitzhacke) und ein getragenes gewehr liegen in plätzen: eine schnellleiste mit 9 plätzen unten im bild und ein rucksack mit 18 plätzen im inventar (`sim/loadout.gd`). der gewählte platz der leiste ist, was die figur in der hand hält. waren (bretter, fleisch, saatgut …) bleiben im gewichts-inventar (30 kg am körper); sie liegen nicht in plätzen.
+
+**werkzeug in der hand.** eine arbeit geht nur mit dem passenden werkzeug in der hand: fällen axt, sägen säge, steine spitzhacke, pflügen und pflegen schaufel, bauen hammer. liegt das werkzeug im rucksack oder ist ein anderes gewählt, sagt eine meldung, was man nehmen muss. aufbrechen, tragen, ernten und reden gehen mit leerer hand. der verschleiß bleibt je werkzeugart (`state.tools`), die leiste zeigt ihn als balken.
+
+**bedienung.** zahlentasten 1–9 und mausrad wählen den platz (beim bauplatzieren dreht das mausrad weiter den plan). im inventar (`i`) zieht man gegenstände mit der maus auf einen anderen platz; ein belegter platz tauscht. neue gegenstände landen auf dem ersten freien platz der leiste. ein gewehr, das nicht mehr getragen wird, verschwindet aus seinem platz. die belegung steht im spielstand; alte stände bekommen die grundordnung (axt, hammer, säge, schaufel, spitzhacke auf 1–5, das gewehr auf dem nächsten freien platz).
+
+**gewehr.** das modell (`world/rifle_model.gd`) ist ein perkussionsgewehr (drei laufbänder) nach dem vorbild der gewehrmusketen der 1860er (springfield modell 1861: holzschaft, stahlläufe mit bändern, hinten eine kimme mit zwei backen, vorn ein schmales korn; längen und gewicht passen: gut 1,4 m, 4 kg). holz und stahl haben erzeugte texturen (`world/gun_textures.gd`, keine dateien). linke maustaste schießt, rechte maustaste hält an und zielt: das blickfeld wird 1,8-fach enger, das gewehr rückt vor das auge, und kimme und korn stehen genau im bildmittelpunkt (die spitze des korns liegt auf der visierlinie durch die kerbe; `tests/test_rifle_model.gd` prüft das, und dass nichts die linie verdeckt). beim zielen: nur gehen, 55 % tempo, kein fadenkreuz, ein leichtes zittern (atem; bei erschöpfung 2,5-fach, in der hocke halb so viel). der schuss geht genau dort entlang, wohin das bild zeigt.
+
+**treffsicherheit (spielwerte, keine messwerte).** ruhig über kimme und korn gezielt streut der schuss mit 0,08°; aus der hüfte mit dem 15-fachen (1,2°); in bewegung mehr (+50 % je m/s), erschöpft ×1,8, in der hocke ×0,7. in der simulation trifft man ein wapiti auf 100 m gezielt fast immer, aus der hüfte nur selten, auf 15 m auch aus der hüfte fast immer (`tests/test_wildlife.gd`). historisch: die leaf-visiere der gewehrmusketen waren auf 100, 300 und 500 yards (91, 274, 457 m) gestellt; das spiel hat nur ein festes visier auf rund 100 m und keine entfernungsstellung (nicht nachgebildet).
+
+quellen: [springfield modell 1861 (wikipedia)](https://en.wikipedia.org/wiki/Springfield_Model_1861) für klappvisier, lauflänge, gewicht; [nps: waffen im shenandoah-tal](https://www.nps.gov/articles/000/civil-war-weapons-in-the-shenandoah-valley.htm) für laufbänder und visier.
+
+nicht gebaut: eigene plätze für waren, messer zum aufbrechen (das gewehr bleibt beim aufbrechen in der hand), revolver in der hand, nachladen von hand mit animation und patronen im lauf, entfernungsstellung am visier, kugelfall.
+
 ## 10. bewohner
 
 ### 10.1 person
@@ -811,7 +827,9 @@ freie kamera (schieben, drehen, zoomen), pausierbar. bauen, abreissen, aufträge
 | joggen (halten) / sprinten (zweimal drücken, halten) | umschalt |
 | springen / ducken | leertaste / strg |
 | benutzen, reden | e |
-| werkzeug benutzen | linke maustaste |
+| werkzeug benutzen / mit dem gewehr schießen | linke maustaste |
+| gegenstand der leiste wählen | 1–9 oder mausrad |
+| mit dem gewehr zielen (kimme und korn) | rechte maustaste halten |
 | inventar | i |
 | tagebuch | j |
 | baumenü | b |

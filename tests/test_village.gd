@@ -223,6 +223,7 @@ func test_a_field_in_the_game() -> void:
 	await _frames(3)
 	var hint: String = main.interaction._hint(what)
 	ok("Pflügen" in hint, "hinweis am feld: " + hint)
+	main.state.loadout.select_item("schaufel")
 	main.interaction.act_use(what, 300.0)
 	eq(main.state.sites[field].field.stage, "gepfluegt", "selbst gepflügt")
 	main.state.inventory.add("saatgut", 1)

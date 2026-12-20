@@ -6,7 +6,7 @@ const WorldState = preload("res://sim/world_state.gd")
 const Tutorial = preload("res://sim/tutorial.gd")
 const Bindings = preload("res://core/input_bindings.gd")
 
-const ORDER := ["move", "jog", "wagon", "eat", "fell", "carry", "fire", "fire_build", "top_view", "hut", "hut_build", "sleep", "people", "end"]
+const ORDER := ["move", "jog", "wagon", "eat", "tools", "fell", "carry", "fire", "fire_build", "top_view", "hut", "hut_build", "sleep", "people", "end"]
 
 
 func _state() -> WorldState:

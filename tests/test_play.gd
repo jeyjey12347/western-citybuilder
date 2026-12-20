@@ -126,6 +126,7 @@ func test_building_on_a_ghost() -> void:
 	main.state.inventory.add("stamm", 1)
 	await _face(main, Vector3(p.x + 2.5, main.map.terrain.height_at(p.x + 2.5, p.z - 3.0) + 0.15, p.z - 3.0), 2.0)
 	eq(main.interaction.target.get("kind"), "ghost", "ziel")
+	main.state.loadout.select_item("hammer")
 	main.interaction.act_use(main.interaction.target, 100.0)
 	await _frames(3)
 	eq(main.state.sites[site].placed.size(), 1, "nicht gesetzt")

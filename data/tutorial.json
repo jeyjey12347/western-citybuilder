@@ -4,6 +4,7 @@
 	{"id": "jog", "when": {"jogged": 1}},
 	{"id": "wagon", "when": {"wagon": 1}},
 	{"id": "eat", "when": {"ate": 1}},
+	{"id": "tools", "when": {"slot_changed": 1}},
 	{"id": "fell", "when": {"felled": 1}},
 	{"id": "carry", "when": {"log_taken": 1}},
 	{"id": "fire", "when": {"fire_started": 1}},

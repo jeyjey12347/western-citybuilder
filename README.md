@@ -114,13 +114,28 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.4b (leiste, inventar, gewehr zielen)
+
+`git pull`, `./start.sh`. das tutorial hat jetzt einen schritt für die leiste.
+
+1. **leiste:** unten im bild liegen neun plätze (1 axt, 2 hammer, 3 säge, 4 schaufel, 5 spitzhacke). der gewählte hat einen goldenen rand und seinen namen kurz darüber. der grüne balken zeigt, wie abgenutzt das werkzeug ist. wähle mit den zahlentasten 1 bis 9 oder dem mausrad; in der hand siehst du das werkzeug.
+2. **werkzeug muss in der hand sein:** versuche mit dem hammer in der hand einen baum zu fällen: es kommt eine meldung. mit der axt (1) fällt er. bauen geht mit dem hammer (2), steine sammeln mit der spitzhacke (5), pflügen und pflegen mit der schaufel (4), sägen mit der säge (3).
+3. **inventar:** `i` zeigt oben den rucksack (zwei reihen) und die leiste. zieh ein werkzeug mit der maus auf einen anderen platz: es tauscht oder landet auf einem freien platz. lege die axt in den rucksack und versuche zu fällen: sie ist nicht in der hand. leg sie zurück in die leiste und wähle sie.
+4. **gewehr:** testhilfe "Gewehr, Patronen und Wild vor die Füße" (oder gewehr vom wagen nehmen): es liegt auf dem nächsten freien platz (6) und ist in der hand. das gewehr hat holz- und stahltexturen.
+5. **zielen:** rechte maustaste halten: das bild rückt heran, das gewehr kommt vor das auge, du siehst kimme (zwei backen) und korn (ein pfosten) in der bildmitte. leg das korn in die kerbe und auf das tier. beim zielen gehst du nur langsam, das gewehr zittert leicht (in der hocke weniger, erschöpft mehr).
+6. **schießen:** linke maustaste. aus der hüfte (ohne rechte maustaste) streut der schuss auf 100 m stark: probier es aus, dann gezielt. nach dem schuss 2 sekunden nachladen, das gewehr schlägt hoch.
+7. **aufbrechen mit dem gewehr in der hand:** am erlegten tier bricht die linke maustaste auf, statt zu schießen.
+8. **speichern und laden:** die belegung der plätze bleibt.
+
+bekannt: waren (bretter, fleisch usw.) liegen weiter in der gewichtsliste, nicht in plätzen; es gibt noch kein messer, keinen revolver in der hand und keine entfernungsstellung am visier. die werte der streuung stehen in `design.md` 9.15.
+
 ## test von phase 6.4 (wild und jagd)
 
 erst den neuen stand holen: `git pull`, dann `./start.sh`. am schnellsten geht es mit der testhilfe.
 
 1. **wild sehen:** `esc` → "Testhilfe" → "Gewehr, Patronen und Wild vor die Füße". vor dir steht in etwa 45 m ein rudel wapiti (graue kästen als platzhalter), du hast gewehr und patronen in den händen. im normalen spiel liegen gewehr und 10 packungen patronen auf dem wagen: nimm sie dir.
 2. **anschleichen:** gehe langsam auf das rudel zu: ab etwa 90 m heben sie den kopf (sie bleiben stehen), unter etwa 45 m fliehen sie. mit joggen (umschalt) oder sprinten fliehen sie schon viel früher, mit ducken (strg) kommst du näher.
-3. **schießen:** `f`, zielpunkt ist die bildmitte. nach dem schuss lädst du 2 sekunden nach. treffer: "Getroffen: Wapiti", daneben: "Daneben"; jeder knall scheucht alle herden im umkreis von 250 m. ohne gewehr oder ohne patronen kommt eine meldung. eine packung patronen reicht für 20 schuss.
+3. **schießen:** nimm das gewehr in die hand (zahlentaste 6, die testhilfe macht das für dich), dann linke maustaste (oder `f`), zielpunkt ist die bildmitte. mehr zum zielen steht unten bei 6.4b. nach dem schuss lädst du 2 sekunden nach. treffer: "Getroffen: Wapiti", daneben: "Daneben"; jeder knall scheucht alle herden im umkreis von 250 m. ohne gewehr oder ohne patronen kommt eine meldung. eine packung patronen reicht für 20 schuss.
 4. **aufbrechen:** schau auf das erlegte tier: "Maustaste 1: Wapiti aufbrechen und abziehen". halte die taste, bis der balken voll ist (wapiti 90 spielminuten, mit `t` im zeitraffer schneller). danach liegen 7 stapel-einheiten frischfleisch (je 10 kg) und eine haut am boden. nimm sie mit `e` auf (du trägst höchstens 30 kg; mit dem handkarren oder wagen geht es leichter).
 5. **verderb:** frischfleisch verdirbt nach zwei tagen (im winter nach sechs), ein nicht aufgebrochenes tier nach einem tag (im winter drei). im wagen verdirbt es doppelt so schnell wie im lager.
 6. **verkaufen:** händler rufen oder zur stadt: frischfleisch 1,44 $ und haut 0,56 $ je einheit (80 % von 1,80 $ und 0,70 $). ein wapiti bringt rund 10,60 $. essen kannst du frischfleisch auch (inventar, "essen").

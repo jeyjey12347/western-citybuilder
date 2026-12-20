@@ -9,6 +9,7 @@ const StateView = preload("res://world/state_view.gd")
 const TestMap = preload("res://world/test_map.gd")
 const Placement = preload("res://sim/placement.gd")
 const Terrain = preload("res://world/terrain.gd")
+const HeldModels = preload("res://world/held_models.gd")
 
 const REACH := 3.2
 ## bis zum wasser darf es weiter sein, die augen sind weit über dem bach
@@ -17,6 +18,15 @@ const PLACE_DISTANCE := 7.0
 const ROTATE_STEP := deg_to_rad(15.0)
 ## so lange dauert das nachladen zwischen zwei schüssen
 const RELOAD_SECONDS := 2.0
+## streuung aus der hüfte, als vielfaches der ruhig gezielten streuung
+const HIP_SPREAD := 15.0
+## so schnell legt man an und ab (sekunden)
+const AIM_SECONDS := 0.2
+## lage des gewehrs vor der kamera: aus der hüfte (rechts unten, schräg) und angelegt (kimme vor dem auge)
+const RIFLE_HIP := Vector3(0.2, -0.21, -0.78)
+const RIFLE_AIM := Vector3(0.0, 0.0, -0.44)
+
+signal slot_selected
 
 ## was gerade angesehen wird, z. b. {"kind": "tree", "id": 3}
 var target := {}
@@ -40,20 +50,22 @@ var special: Callable
 var crowd: Node3D
 
 var _preview := Node3D.new()
-var _tool := Node3D.new()
+## alle modelle für die hand, nur das des gewählten gegenstands ist sichtbar
+var _hand := Node3D.new()
+var _models := {}
+var _shown := ""
 var _swing := 0.0
 var _reload := 0.0
+var _aim := 0.0
+var _kick := 0.0
 
 
 func _ready() -> void:
 	# läuft auch in der pause, damit man von oben in ruhe planen kann
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_preview)
-	Shapes.box(_tool, Vector3(0.05, 0.55, 0.05), Vector3(0.0, 0.0, 0.0), Color(0.5, 0.34, 0.19))
-	Shapes.box(_tool, Vector3(0.22, 0.11, 0.06), Vector3(-0.06, 0.26, 0.0), Color(0.35, 0.36, 0.4))
-	_tool.visible = false
-	_tool.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(_tool)
+	_hand.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_hand)
 
 
 ## in der pause nur dann, wenn die pause zur ansicht von oben gehört.
@@ -66,6 +78,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not enabled:
 		player.working = false
+		player.aiming = false
 		target = {}
 		hud.show_progress(-1.0)
 		return
@@ -76,38 +89,118 @@ func _physics_process(delta: float) -> void:
 		_update_placement()
 		return
 	if above or not player.input_enabled:
+		player.aiming = false
 		target = {}
 		hud.show_hint(tr("HINT_TOP").format({"key": state.bindings_label.call("top_view"), "build": state.bindings_label.call("build"), "pause": state.bindings_label.call("jump"), "overview": state.bindings_label.call("inventory")}) if above else "")
 		hud.show_progress(-1.0)
 		return
 	target = _look_target()
 	_reload = maxf(_reload - delta, 0.0)
-	if Input.is_action_just_pressed("shoot"):
+	var rifle := rifle_in_hand()
+	player.aiming = rifle and Input.is_action_pressed("aim")
+	# an einem erlegten tier bricht man auf, statt zu schießen
+	var at_carcass: bool = target.get("kind", "") == "carcass"
+	if Input.is_action_just_pressed("shoot") or (rifle and not at_carcass and Input.is_action_just_pressed("use")):
 		shoot()
 	if Input.is_action_just_pressed("interact") and not target.is_empty():
 		act_interact(target)
 	if Input.is_action_just_pressed("drop"):
 		drop_load()
 	var share := -1.0
-	if Input.is_action_pressed("use") and not target.is_empty():
+	if Input.is_action_pressed("use") and not target.is_empty() and (not rifle or at_carcass):
 		var speed := 0.5 if player.stamina.exhausted else 1.0
 		share = act_use(target, delta * minutes_per_second * speed)
 	hud.show_progress(share)
-	hud.show_hint(_hint(target))
+	var text := _hint(target)
+	if player.aiming:
+		text = ""
+	elif text == "" and rifle:
+		text = tr("HINT_RIFLE").format({"use": state.bindings_label.call("use"), "aim": state.bindings_label.call("aim")})
+	hud.show_hint(text)
 	_swing = _swing + delta * 9.0 if player.working else 0.0
 
 
-func _process(_delta: float) -> void:
-	_tool.visible = player.working
-	if not player.working:
+func _process(delta: float) -> void:
+	if state == null or player == null:
 		return
+	state.sync_loadout()
+	hud.show_loadout(state.loadout, state.catalog.tools, func(id: String) -> float: return state.tools[id] / 100.0 if state.tools.has(id) else -1.0)
+	var above: bool = from_above != null and from_above.active
+	var held := state.loadout.held()
+	var visible_now := enabled and player.input_enabled and not above and not get_tree().paused
+	var rifle := held == "gewehr"
+	var reloading := clampf(_reload / RELOAD_SECONDS, 0.0, 1.0)
+	var lowering := sin((1.0 - reloading) * PI) if reloading > 0.0 else 0.0
+	var wants_aim := 1.0 if (player.aiming and visible_now) else 0.0
+	_aim = move_toward(_aim, wants_aim, delta / AIM_SECONDS)
+	player.aim_blend = _aim * (1.0 - lowering) if rifle else 0.0
+	hud.crosshair.modulate.a = 1.0 - clampf(_aim * 2.0, 0.0, 1.0)
+	_kick = maxf(_kick - delta * 4.0, 0.0)
+	_show_held(held if visible_now else "")
+	if _shown == "" or not _models.has(_shown):
+		return
+	var model: Node3D = _models[_shown]
 	var camera := player.camera.global_transform
-	var swing := Basis(Vector3.RIGHT, -0.5 - absf(sin(_swing)) * 0.9)
-	_tool.global_transform = Transform3D(camera.basis * swing, camera * Vector3(0.32, -0.32, -0.6))
+	if rifle:
+		var blend := _aim
+		var pos := RIFLE_HIP.lerp(RIFLE_AIM, blend)
+		pos += Vector3(0.0, -0.1 * lowering, 0.0) + Vector3(0.0, 0.0, _kick * 0.06)
+		var turn := Basis(Vector3.UP, deg_to_rad(4.0) * (1.0 - blend))
+		turn = turn * Basis(Vector3.RIGHT, _kick * 0.09 - 0.5 * lowering * 0.4) * Basis(Vector3.BACK, 0.5 * lowering)
+		if player.working:
+			pos += Vector3(0.0, absf(sin(_swing)) * 0.03, 0.0)
+		model.global_transform = Transform3D(camera.basis * turn, camera * pos)
+		return
+	var swing := Basis(Vector3.RIGHT, -0.5 - absf(sin(_swing)) * 0.9) if player.working else Basis(Vector3.RIGHT, -0.35)
+	model.global_transform = Transform3D(camera.basis * Basis(Vector3.UP, -0.15) * swing, camera * Vector3(0.38, -0.4, -0.78))
+
+
+## zeigt das modell des gewählten gegenstands und versteckt die anderen.
+func _show_held(id: String) -> void:
+	if id == _shown:
+		return
+	if _models.has(_shown):
+		_models[_shown].visible = false
+	_shown = id
+	if id == "":
+		return
+	if not _models.has(id):
+		var model := HeldModels.build(id)
+		if model == null:
+			_shown = ""
+			return
+		_hand.add_child(model)
+		_models[id] = model
+	_models[id].visible = true
+
+
+## welcher gegenstand gerade in der hand zu sehen ist ("" = keiner).
+func held_model() -> String:
+	return _shown
+
+
+func rifle_in_hand() -> bool:
+	return state != null and state.loadout.held() == "gewehr"
+
+
+## so stark streut ein schuss jetzt, als vielfaches der ruhig gezielten streuung.
+func spread_scale() -> float:
+	var scale := 1.0 if player.aiming else HIP_SPREAD
+	var moving := Vector2(player.velocity.x, player.velocity.z).length()
+	if moving > 0.3:
+		scale *= 1.0 + moving * 0.5
+	if player.stamina.exhausted:
+		scale *= 1.8
+	if player.crouching():
+		scale *= 0.7
+	return scale
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var above: bool = from_above != null and from_above.active
+	if _choose_slot(event, above):
+		get_viewport().set_input_as_handled()
+		return
 	if placing == "" or not (player.input_enabled or above) or event.is_echo() or _halted():
 		return
 	if event.is_action_pressed("use"):
@@ -123,6 +216,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## zahlentasten 1–9 und mausrad wählen den platz der leiste. beim platzieren dreht das mausrad den bauplan.
+func _choose_slot(event: InputEvent, above: bool) -> bool:
+	if state == null or above or event.is_echo() or not player.input_enabled or not enabled or _halted():
+		return false
+	if event is InputEventKey and event.pressed:
+		var code := (event as InputEventKey).physical_keycode
+		if code >= KEY_1 and code <= KEY_9:
+			state.loadout.select(code - KEY_1)
+			slot_selected.emit()
+			return true
+	elif event is InputEventMouseButton and event.pressed and placing == "":
+		var button := (event as InputEventMouseButton).button_index
+		if button == MOUSE_BUTTON_WHEEL_DOWN or button == MOUSE_BUTTON_WHEEL_UP:
+			state.loadout.scroll(1 if button == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			slot_selected.emit()
+			return true
+	return false
 
 
 func _ray(length: float, mask: int) -> Dictionary:
@@ -179,16 +291,20 @@ var from_above: Node3D
 
 ## ein schuss mit dem gewehr in blickrichtung (taste "schießen").
 func shoot() -> void:
+	if not rifle_in_hand():
+		hud.message(tr("MSG_RIFLE_NOT_IN_HAND" if state.inventory.count("gewehr") > 0 else "MSG_NO_RIFLE"))
+		return
 	if _reload > 0.0:
 		hud.message(tr("MSG_SHOT_RELOAD"))
 		return
 	var eye := player.global_position + Vector3(0.0, player.eye_height, 0.0)
-	var forward := Basis.from_euler(Vector3(player.pitch, player.yaw, 0.0)) * Vector3.FORWARD
-	var result := state.fire(eye, forward)
+	var result := state.fire(eye, player.view_direction(), spread_scale())
 	if not result.ok:
 		hud.message(tr(result.problem))
 		return
 	_reload = RELOAD_SECONDS
+	_kick = 1.0
+	player.pitch = clampf(player.pitch + 0.012, -1.5, 1.5)
 	hud.message(tr("MSG_SHOT_HIT").format({"animal": tr("WILD_" + result.species)}) if result.hit else tr("MSG_SHOT_MISS"))
 
 
@@ -253,7 +369,7 @@ func act_use(what: Dictionary, minutes: float) -> float:
 			job = "saegen"
 		"ghost":
 			var good := state.part_good(what.site, what.part)
-			if state.inventory.count(good) == 0:
+			if state.inventory.count(good) == 0 or not _in_hand("hammer"):
 				return -1.0
 			player.working = true
 			done = state.build(what.site, what.part, minutes)
@@ -273,6 +389,8 @@ func act_use(what: Dictionary, minutes: float) -> float:
 			if task == "":
 				return -1.0
 			var needed: String = state.catalog.jobs[task].tool
+			if not _in_hand(needed):
+				return -1.0
 			if not state.tool_ok(needed):
 				hud.message(tr("MSG_TOOL_BROKEN").format({"tool": tr("TOOL_" + needed)}))
 				return -1.0
@@ -282,6 +400,8 @@ func act_use(what: Dictionary, minutes: float) -> float:
 		_:
 			return -1.0
 	var tool: String = state.catalog.jobs[job].tool
+	if not _in_hand(tool):
+		return -1.0
 	if not state.tool_ok(tool):
 		hud.message(tr("MSG_TOOL_BROKEN").format({"tool": tr("TOOL_" + tool)}))
 		return -1.0
@@ -294,6 +414,14 @@ func act_use(what: Dictionary, minutes: float) -> float:
 		"saegen":
 			done = state.saw(what.id, minutes)
 	return 1.0 if done else state.work_share(key, job)
+
+
+## hat die figur dieses werkzeug in der hand? sonst sagt eine meldung, was sie nehmen muss.
+func _in_hand(tool: String) -> bool:
+	if state.holding(tool):
+		return true
+	hud.message(tr("MSG_NEED_TOOL").format({"tool": tr("TOOL_" + tool)}))
+	return false
 
 
 ## was auf der schulter oder in den händen ist, vor die füsse legen.

@@ -13,6 +13,7 @@ const Farming = preload("res://sim/farming.gd")
 const Economy = preload("res://sim/economy.gd")
 const Placer = preload("res://sim/placer.gd")
 const Wildlife = preload("res://sim/wildlife.gd")
+const Loadout = preload("res://sim/loadout.gd")
 
 const STONES_PER_ROCK := 10
 const TOOL_WEAR := 0.2
@@ -61,6 +62,8 @@ var rocks: Array = []
 var gold_fields: Array = []
 ## das wild des tals, die erlegten tiere, die schuss in der angebrochenen packung und wo der spieler steht (die herden bleiben fern)
 var wildlife: Wildlife
+## werkzeuge und waffen in leiste und rucksack, gewählter platz = in der hand
+var loadout: Loadout
 var carcasses := {}
 var rounds := 0
 var observer := Vector2.INF
@@ -96,12 +99,14 @@ func _init(game_catalog: RefCounted) -> void:
 		tools[tool] = 100.0
 	wildlife = Wildlife.new(catalog.wildlife)
 	wildlife.populate(Vector2.INF)
+	loadout = Loadout.new()
+	sync_loadout()
 
 
 # --- jagd ---
 
 ## ein schuss mit dem gewehr aus den händen. gibt zurück: ok, problem (text-schlüssel), hit, species, carcass.
-func fire(origin: Vector3, direction: Vector3) -> Dictionary:
+func fire(origin: Vector3, direction: Vector3, spread_scale: float = 1.0) -> Dictionary:
 	if inventory.count("gewehr") == 0:
 		return {"ok": false, "problem": "MSG_NO_RIFLE"}
 	if rounds == 0:
@@ -112,7 +117,7 @@ func fire(origin: Vector3, direction: Vector3) -> Dictionary:
 	rounds -= 1
 	if height_at.is_valid():
 		wildlife.height_at = height_at
-	var shot := wildlife.shoot(origin, direction)
+	var shot := wildlife.shoot(origin, direction, spread_scale)
 	var result := {"ok": true, "problem": "", "hit": shot.hit}
 	if shot.hit:
 		var carcass_id := next_id
@@ -159,6 +164,23 @@ func _spoil_carcasses() -> void:
 
 func work_share(key: String, job_id: String) -> float:
 	return clampf(progress.get(key, 0.0) / float(catalog.jobs[job_id].minutes), 0.0, 1.0)
+
+
+## alles, was in einen platz der leiste oder des rucksacks kommt: die werkzeuge und ein getragenes gewehr.
+func equippable() -> Array:
+	var owned: Array = catalog.tools.duplicate()
+	if inventory.count("gewehr") > 0:
+		owned.append("gewehr")
+	return owned
+
+
+func sync_loadout() -> void:
+	loadout.sync(equippable())
+
+
+## hat die figur dieses werkzeug in der hand? ohne werkzeug ("") geht jede arbeit.
+func holding(tool: String) -> bool:
+	return tool == "" or loadout.held() == tool
 
 
 func tool_ok(tool: String) -> bool:
@@ -1123,7 +1145,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"wildlife": wildlife.to_dict(), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds,
+		"wildlife": wildlife.to_dict(), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1211,6 +1233,8 @@ func from_dict(data: Dictionary) -> void:
 			carcasses[int(key)] = {"species": saved_carcass.species, "x": float(saved_carcass.x), "z": float(saved_carcass.z), "day": int(saved_carcass.day)}
 	rounds = int(data.get("rounds", 0))
 	wildlife.from_dict(data.get("wildlife", {}))
+	loadout.from_dict(data.get("loadout", {}))
+	sync_loadout()
 	# ältere spielstände bekommen eisen und kohle nachgeliefert
 	if not data.has("supplies"):
 		for good: String in ["roheisen", "kohle"]:

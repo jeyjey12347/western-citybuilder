@@ -159,6 +159,10 @@ func _walkthrough() -> void:
 	var trunk := Vector3(state.trees[tree].x, 0.0, state.trees[tree].y)
 	trunk.y = _main.map.terrain.height_at(trunk.x, trunk.z)
 	await _stand(trunk + Vector3(2.0, 0.0, 0.0), trunk + Vector3(0.0, 1.2, 0.0))
+	await _tap(KEY_2)
+	_check(state.loadout.held() == "hammer", "taste 2 nimmt den hammer in die hand")
+	await _tap(KEY_1)
+	_check(state.loadout.held() == "axt", "taste 1 nimmt die axt in die hand")
 	await _key(KEY_T, true)
 	await _mouse(true)
 	await _until(func() -> bool: return state.is_felled(tree))
@@ -209,6 +213,7 @@ func _walkthrough() -> void:
 	centre.y = _main.map.terrain.height_at(centre.x, centre.z)
 	var side := Basis(Vector3.UP, site.yaw) * Vector3(2.6, 0.0, 0.0)
 	await _stand(centre + side, centre + Vector3(0.0, 0.7, 0.0))
+	await _tap(KEY_2)
 	await _key(KEY_T, true)
 	await _mouse(true)
 	await _until(func() -> bool: return site.complete())
@@ -231,7 +236,7 @@ func _walkthrough() -> void:
 	_check(state.needs.values.water > 99.0, "am bach trinken")
 
 
-## ein wapiti: mit f schießen, mit gehaltener maustaste aufbrechen, fleisch und haut liegen da.
+## ein wapiti: mit dem gewehr in der hand schießen, mit gehaltener maustaste aufbrechen, fleisch und haut liegen da.
 func _hunt() -> void:
 	var state: RefCounted = _main.state
 	var player: Node3D = _main.player
@@ -240,6 +245,8 @@ func _hunt() -> void:
 	state.inventory.add("patronen", 1)
 	state.wildlife.herds = {}
 	state.wildlife.animals = {}
+	# hier geht es um die bedienung, nicht um die treffsicherheit
+	state.wildlife.spread_degrees = 0.0
 	var start := player.position
 	state.wildlife.add_herd("wapiti", Vector2(start.x + 30.0, start.z), 1)
 	var id: int = state.wildlife.animals.keys()[0]
@@ -247,8 +254,11 @@ func _hunt() -> void:
 	var at: Vector2 = state.wildlife.position_of(id)
 	var body := Vector3(at.x, _main.map.terrain.height_at(at.x, at.y) + 0.8, at.y)
 	await _stand(start, body)
-	await _tap(KEY_F)
-	_check(state.carcasses.size() == 1, "mit f ein wapiti erlegt")
+	await _tap(KEY_6)
+	_check(state.loadout.held() == "gewehr", "taste 6 nimmt das gewehr in die hand")
+	await _mouse(true)
+	await _mouse(false)
+	_check(state.carcasses.size() == 1, "mit der linken maustaste ein wapiti erlegt")
 	_check(state.wildlife.stock.wapiti == int(state.wildlife.species.wapiti.start) - 1, "der bestand sinkt")
 	if state.carcasses.is_empty():
 		return

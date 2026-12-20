@@ -214,6 +214,7 @@ func _build_state() -> void:
 func _build_village() -> void:
 	tutorial = Tutorial.load_default()
 	errors.append_array(tutorial.errors)
+	interaction.slot_selected.connect(func() -> void: tutorial.note("slot_changed"))
 	population = Population.new(state, Population.load_data())
 	population.total_minutes = clock.total_minutes
 	_rebuild_nav()
@@ -352,10 +353,12 @@ func run_test_aid(kind: String) -> void:
 func _prepare_hunt() -> void:
 	state.inventory.add("gewehr", 1)
 	state.inventory.add("patronen", 1)
+	state.sync_loadout()
+	state.loadout.select_item("gewehr")
 	var turn := Basis(Vector3.UP, player.yaw)
 	var at := player.position + turn * Vector3(0.0, 0.0, -45.0)
 	state.wildlife.add_herd("wapiti", Vector2(at.x, at.z), 4)
-	hud.message(tr("MSG_TEST_HUNT").format({"key": settings.bindings.label("shoot")}), 6.0)
+	hud.message(tr("MSG_TEST_HUNT").format({"key": settings.bindings.label("use"), "aim": settings.bindings.label("aim")}), 6.0)
 
 
 ## zum prüfen: das erste freie grundstück findet sofort jemanden, auch ohne dorf.
@@ -805,6 +808,7 @@ func _apply_settings() -> void:
 	clock.real_minutes_per_day = settings.day_length
 	player.mouse_sensitivity = settings.mouse_sensitivity
 	player.invert_y = settings.invert_y
+	player.base_fov = settings.fov
 	player.camera.fov = settings.fov
 	sky.sun.shadow_enabled = settings.shadows
 	# weitere schatten verteilen dieselbe schärfe auf mehr fläche, deshalb gedeckelt

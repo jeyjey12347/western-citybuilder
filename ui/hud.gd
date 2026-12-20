@@ -2,6 +2,8 @@ extends CanvasLayer
 ## anzeigen im spiel: uhr, ausdauer, fadenkreuz, hinweis.
 
 const GameClock = preload("res://sim/game_clock.gd")
+const Hotbar = preload("res://ui/hotbar.gd")
+const Loadout = preload("res://sim/loadout.gd")
 
 var stamina_bar := ProgressBar.new()
 
@@ -16,6 +18,10 @@ var _message_label := Label.new()
 var _message_left := 0.0
 var _needs_label := Label.new()
 var crosshair := ColorRect.new()
+var hotbar := Hotbar.new()
+var _item_label := Label.new()
+var _item_label_left := 0.0
+var _last_item := ""
 
 var _tutorial_box := PanelContainer.new()
 var _tutorial_title := Label.new()
@@ -54,11 +60,14 @@ func _init() -> void:
 	stamina_bar.size = Vector2(320, 14)
 	stamina_bar.add_theme_stylebox_override("fill", _bar_style)
 	stamina_bar.visible = false
-	_place(root, stamina_bar, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -80))
+	_place(root, stamina_bar, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -138))
 
 	_centered(root, _interact_label, 0.5, 60.0)
 	_centered(root, _message_label, 0.3, 0.0)
-	_centered(root, _carry_label, 1.0, -130.0)
+	_centered(root, _carry_label, 1.0, -180.0)
+	_centered(root, _item_label, 1.0, -112.0)
+	_item_label.add_theme_font_size_override("font_size", 20)
+	_build_hotbar(root)
 	_place(root, _needs_label, Control.PRESET_TOP_LEFT, Vector2(24, 92))
 	_needs_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.4))
 	_build_tutorial(root)
@@ -66,6 +75,27 @@ func _init() -> void:
 	_progress.custom_minimum_size = Vector2(240, 10)
 	_progress.visible = false
 	_place(root, _progress, Control.PRESET_CENTER, Vector2(-120, 108))
+
+
+## die leiste unten in der mitte, wie man es aus minecraft kennt.
+func _build_hotbar(root: Control) -> void:
+	root.add_child(hotbar)
+	hotbar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	var width := Loadout.HOTBAR * 58.0 + (Loadout.HOTBAR - 1) * 4.0
+	hotbar.offset_left = -width / 2.0
+	hotbar.offset_right = width / 2.0
+	hotbar.offset_top = -74.0
+	hotbar.offset_bottom = -16.0
+
+
+## zeigt die leiste. nennt kurz den namen, wenn ein anderer gegenstand in die hand kommt.
+func show_loadout(loadout: Loadout, tools: Array, condition: Callable) -> void:
+	hotbar.show_loadout(loadout, tools, condition)
+	var held := hotbar.selected_name()
+	if held != _last_item:
+		_last_item = held
+		_item_label.text = held
+		_item_label_left = 2.0
 
 
 ## kasten oben rechts mit dem aktuellen ziel des tutorials.
@@ -108,6 +138,8 @@ func tutorial_text() -> String:
 func _process(delta: float) -> void:
 	_message_left -= delta
 	_message_label.visible = _message_left > 0.0
+	_item_label_left -= delta
+	_item_label.visible = _item_label_left > 0.0 and _item_label.text != ""
 
 
 ## zeile unter dem fadenkreuz.

@@ -233,14 +233,15 @@ func kill(animal_id: int) -> Dictionary:
 
 
 ## ein schuss: trifft das erste tier in der linie, und der knall scheucht alle herden im umkreis.
-func shoot(origin: Vector3, direction: Vector3) -> Dictionary:
+## `spread_scale` vergrößert die streuung: 1 = ruhig über kimme und korn gezielt, viel mehr = aus der hüfte oder in bewegung.
+func shoot(origin: Vector3, direction: Vector3, spread_scale: float = 1.0) -> Dictionary:
 	var aim := direction.normalized()
 	if spread_degrees > 0.0:
 		var side := aim.cross(Vector3.UP)
 		if side.length() < 0.001:
 			side = Vector3.RIGHT
 		side = side.normalized()
-		var wobble := deg_to_rad(absf(rng.randfn(0.0, spread_degrees)))
+		var wobble := deg_to_rad(absf(rng.randfn(0.0, spread_degrees * maxf(spread_scale, 0.0))))
 		aim = aim.rotated(side, wobble * cos(rng.randf() * TAU)).rotated(Vector3.UP, wobble * sin(rng.randf() * TAU)).normalized()
 	var best_id := -1
 	var best_along := INF

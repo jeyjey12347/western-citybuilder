@@ -18,6 +18,9 @@ const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
 const Saloon = preload("res://sim/saloon.gd")
 const Placer = preload("res://sim/placer.gd")
+const Loadout = preload("res://sim/loadout.gd")
+const SlotView = preload("res://ui/slot_view.gd")
+const ItemIcon = preload("res://ui/item_icon.gd")
 
 ## um so viel ändert ein druck die menge beim handeln, sonst um 1
 const TRADE_STEPS := {"brett": 10, "stein": 5, "nagelpaket": 10, "verpflegung": 10, "brot": 8, "kohle": 2}
@@ -39,6 +42,7 @@ var _buy := {}
 var _merchant := false
 var _root := Control.new()
 var _title := Label.new()
+var _slot_views: Array[SlotView] = []
 var _list := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _buttons := {}
@@ -230,6 +234,43 @@ func _button(parent: Node, key: String, text: String, action: Callable) -> void:
 	_buttons[key] = button
 
 
+## rucksack (zwei reihen) und leiste (eine reihe) als raster; werkzeuge lassen sich frei verschieben.
+func _fill_slots() -> void:
+	_slot_views.clear()
+	_state.sync_loadout()
+	var loadout := _state.loadout
+	var hint := _line(tr("PANEL_SLOTS_HINT"))
+	(hint.get_child(0) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for part in [["PANEL_SLOTS_BACKPACK", Loadout.HOTBAR, Loadout.HOTBAR + Loadout.BACKPACK], ["PANEL_SLOTS_BAR", 0, Loadout.HOTBAR]]:
+		_line(tr(part[0]))
+		var grid := GridContainer.new()
+		grid.columns = Loadout.HOTBAR
+		grid.add_theme_constant_override("h_separation", 4)
+		grid.add_theme_constant_override("v_separation", 4)
+		_list.add_child(grid)
+		for i: int in range(part[1], part[2]):
+			var slot := SlotView.new()
+			slot.setup(i, true)
+			if i < Loadout.HOTBAR:
+				slot.number = str(i + 1)
+			var id: String = loadout.slots[i]
+			var tools: Array = _state.catalog.tools
+			slot.show_item(id, tr(ItemIcon.name_key(id, tools)) if id != "" else "", i == loadout.selected, _state.tools.get(id, 100.0) / 100.0 if id in tools else -1.0)
+			slot.dropped.connect(slot_drop)
+			grid.add_child(slot)
+			_slot_views.append(slot)
+
+
+func slot_count() -> int:
+	return _slot_views.size()
+
+
+## legt den gegenstand von platz `from` auf platz `to` (tauscht, wenn dort schon etwas liegt).
+func slot_drop(from: int, to: int) -> void:
+	_state.loadout.move(from, to)
+	_refresh.call_deferred()
+
+
 func _good_line(good: String, amount: int) -> HBoxContainer:
 	return _line("%d × %s" % [amount, tr("GOOD_" + good)])
 
@@ -237,6 +278,7 @@ func _good_line(good: String, amount: int) -> HBoxContainer:
 func _fill_inventory() -> void:
 	_title.text = tr("PANEL_INVENTORY")
 	var inventory := _state.inventory
+	_fill_slots()
 	_line(tr("PANEL_WEIGHT").format({"kg": "%.1f" % inventory.weight(), "max": "%d" % inventory.capacity_kg, "money": Economy.text(_state.money)}))
 	for good: String in inventory.counts:
 		var row := _good_line(good, inventory.count(good))

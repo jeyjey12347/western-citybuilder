@@ -10,6 +10,11 @@ const RADIUS := 0.35
 const GROUND_ACCELERATION := 12.0
 const AIR_ACCELERATION := 3.0
 const MOUSE_RADIANS_PER_PIXEL := 0.0022
+## beim zielen über kimme und korn: so viel vom weiten blickfeld bleibt (1,8-fach) und so viel vom tempo
+const AIM_ZOOM := 0.55
+const AIM_WALK_FACTOR := 0.55
+## zittern der waffe beim zielen, im bogenmaß (rund 0,07°)
+const SWAY := 0.0012
 
 var stamina: Stamina
 var gait := "stehen"
@@ -26,6 +31,14 @@ var carrying_heavy := false
 var working := false
 ## bremst z. b. bei müdigkeit
 var speed_factor := 1.0
+## zielt mit dem gewehr (von der interaktion gesetzt): nur gehen, langsam, enger blick
+var aiming := false
+## 0 = hüfte, 1 = ganz angelegt; die interaktion glättet den übergang
+var aim_blend := 0.0
+## das weite blickfeld aus den einstellungen
+var base_fov := 75.0
+## kleine abweichung des blicks durch atem und zittern
+var sway := Vector2.ZERO
 ## sitzt auf dem wagen: keine eigene bewegung, keine schwerkraft
 var seated := false
 var camera: Camera3D
@@ -70,7 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## dreht den blick um eine mausbewegung in pixeln.
 func look(pixels: Vector2) -> void:
-	var step := MOUSE_RADIANS_PER_PIXEL * mouse_sensitivity
+	var step := MOUSE_RADIANS_PER_PIXEL * mouse_sensitivity * lerpf(1.0, AIM_ZOOM, aim_blend)
 	yaw = wrapf(yaw - pixels.x * step, -PI, PI)
 	var vertical := pixels.y * step * (-1.0 if invert_y else 1.0)
 	pitch = clampf(pitch - vertical, -1.5, 1.5)
@@ -78,7 +91,31 @@ func look(pixels: Vector2) -> void:
 
 func _process(_delta: float) -> void:
 	var origin := get_global_transform_interpolated().origin
-	camera.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), origin + Vector3(0.0, eye_height, 0.0))
+	_update_sway()
+	camera.fov = base_fov * lerpf(1.0, AIM_ZOOM, aim_blend)
+	camera.global_transform = Transform3D(view_basis(), origin + Vector3(0.0, eye_height, 0.0))
+
+
+## die blickrichtung samt zittern. schüsse gehen genau dort entlang, wo das bild hinzeigt.
+func view_basis() -> Basis:
+	return Basis.from_euler(Vector3(pitch + sway.y, yaw + sway.x, 0.0))
+
+
+func view_direction() -> Vector3:
+	return view_basis() * Vector3.FORWARD
+
+
+func crouching() -> bool:
+	return _crouching
+
+
+func _update_sway() -> void:
+	if aim_blend <= 0.0 or stamina == null:
+		sway = Vector2.ZERO
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var strength := SWAY * aim_blend * (2.5 if stamina.exhausted else 1.0) * (0.5 if _crouching else 1.0)
+	sway = Vector2(sin(t * 1.1) * 0.7 + sin(t * 2.3) * 0.3, sin(t * 0.9 + 1.0) * 0.8 + sin(t * 3.1) * 0.2) * strength
 
 
 func _physics_process(delta: float) -> void:
@@ -99,14 +136,14 @@ func _physics_process(delta: float) -> void:
 	var wanted := _shift.tick(delta, input_enabled and Input.is_action_pressed("jog"))
 	if _crouching:
 		wanted = "ducken"
-	if carrying_heavy:
+	if carrying_heavy or aiming:
 		wanted = "gehen"
 	if working and input.length() <= 0.1:
 		gait = stamina.tick(delta, "arbeiten", true)
 	else:
 		gait = stamina.tick(delta, wanted, input.length() > 0.1)
 
-	var speed := float(_config.gaits[gait].speed) * speed_factor * (0.5 if carrying_heavy else 1.0)
+	var speed := float(_config.gaits[gait].speed) * speed_factor * (0.5 if carrying_heavy else 1.0) * (AIM_WALK_FACTOR if aiming else 1.0)
 	var target := Basis(Vector3.UP, yaw) * Vector3(input.x, 0.0, input.y) * speed
 	var acceleration := GROUND_ACCELERATION if is_on_floor() else AIR_ACCELERATION
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target, acceleration * delta)
