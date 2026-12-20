@@ -18,6 +18,7 @@
 - **phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht, testoption dorf) ist abgenommen** (19.12. abends: saloon bis 23 uhr, schlägereien und kater "ja"). plan: `docs/superpowers/plans/2026-12-19-phase-5-9.md`.
 - **phase 5.10 (goldmine, seifengold) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-10.md`.
 - **phase 5.11 (tutorial am spielanfang) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-11.md`.
+- **phase 6.4c (alle waren in plätzen, kisten) ist gebaut und wartet auf rückmeldung.** spec design.md 9.16.
 - **phase 6.4b (leiste, inventar, gewehr zielen) ist gebaut und wartet auf rückmeldung; 6.4 (wild, jagd, bestände) ist abgenommen bis auf diese bedienung.** plan: `docs/superpowers/plans/2026-12-19-phase-6-4.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
@@ -31,6 +32,10 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 6.4c kurz
+- auf wunsch ("alle items ins inventar, kisten zum reinlegen"; gewählt: plätze und gewicht, selbstgebaut mit festen plätzen, alle behälter als raster): `sim/slots.gd` (anordnung), `sim/storage.gd` (plätze, `stack_size`, `stacks`, `amount_at`, `move_stack`), `sim/inventory.gd` (27 plätze, werkzeuge reserviert), `stack` je ware in `data/goods.json`. kiste `site.chest` (gebäude `kiste`, 18 plätze, 150 kg), `WorldState.chest_of`, wagen 63 und schuppen 72 plätze, anordnung im spielstand (`wagon_slots`, `layouts`). oberfläche: `ui/panels.gd` (`_fill_storage_slots`, `slot_drop(from, to, from_box, to_box)`, `slot_quick`), `ui/slot_view.gd` (menge, behälter, doppelklick), `ui/item_icon.gd` (farbige waren), hotbar mit mengen. tests: `test_slots`, `test_chest`, angepasst `test_play`, klicktest (doppelklick am wagen); `tools/screenshot_chest.gd`.
+- bekannt: siehe design.md 9.16 "nicht gebaut".
 
 ## phase 6.4b kurz
 - auf wunsch ("taskleiste wie in minecraft, inventar, gewehr mit textur und kimme und korn, werkzeuge frei verschieben und ausrüsten"): `sim/loadout.gd` (9 plätze der leiste + 18 rucksack, tauschen, wählen, speichern), `WorldState.loadout/holding/sync_loadout`, werkzeug muss in der hand sein (interaktion, meldung `MSG_NEED_TOOL`), `ui/hotbar.gd`, `ui/slot_view.gd` (ziehen und ablegen), `ui/item_icon.gd` (gezeichnete symbole), raster im inventarfenster, zahlentasten und mausrad. gewehr: `world/rifle_model.gd` mit texturen aus `world/gun_textures.gd`, rechte maustaste zielt (enges bild, kimme und korn mittig, zittern), linke schießt, hüftschuss streut 15-fach. tutorial-schritt "tools". tests: `test_loadout`, `test_equipment`, `test_hotbar`, `test_rifle_model`, hüfte/zielen in `test_wildlife`; werkzeug `tools/screenshot_rifle.gd`. spezifikation: design.md 9.15.

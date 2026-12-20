@@ -114,6 +114,19 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.4c (waren in plätzen, kisten)
+
+`git pull`, `./start.sh`. testhilfe: menü → "Testhilfe" → "Tutorial überspringen".
+
+1. **waren im inventar:** nimm vom wagen verpflegung und eine plane. `i` zeigt sie als farbige kästchen mit menge unten rechts, auch in der leiste unten. sie belegen plätze; ein stapel verpflegung fasst 20, ein stapel bretter 10. zieh sie auf andere plätze.
+2. **plätze und gewicht:** stapel dir bretter auf (8 kg das stück): bei 30 kg am körper ist schluss, auch wenn noch plätze frei sind. umgekehrt: viele verschiedene waren füllen die 27 plätze.
+3. **kiste bauen:** `b` → "Kiste" (6 bretter, 1 nagelpaket, 30 minuten). stell sie hin, `e`: oben die kiste mit 18 plätzen, darunter dein rucksack und die leiste. zieh einen stapel mit der maus hinein, auch auf einen bestimmten platz; doppelklick schickt ihn auf die andere seite. werkzeuge lassen sich nicht hineinlegen (meldung).
+4. **wagen und schuppen:** `e` am wagen: 63 plätze statt der liste. der vorratsschuppen hat 72. laden, saloon und waffenschmiede bleiben bei der liste mit knöpfen.
+5. **kisten gehören dir:** träger, fuhrmann und händler holen nichts aus einer kiste und legen nichts hinein. in der übersicht (`i` → "Übersicht") stehen kisten als eigener ort.
+6. **speichern und laden:** inhalt und anordnung von kisten, wagen und schuppen bleiben, ebenso die plätze am körper.
+
+bekannt: kisten sind fest, nicht zum mitnehmen; halbe stapel ziehen geht noch nicht; essen aus der leiste geht noch nicht (weiter über das inventar); waren sind platzhalter-kästchen ohne bilder. die stapelgrößen stehen in `data/goods.json` (`stack`), spezifikation in `design.md` 9.16.
+
 ## test von 6.4b (leiste, inventar, gewehr zielen)
 
 `git pull`, `./start.sh`. das tutorial hat jetzt einen schritt für die leiste. wer es nicht braucht: menü → "Testhilfe" → "Tutorial überspringen" (der kasten oben rechts verschwindet; "Tutorial von vorn" holt es zurück).
@@ -127,7 +140,7 @@ gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) un
 7. **aufbrechen mit dem gewehr in der hand:** am erlegten tier bricht die linke maustaste auf, statt zu schießen.
 8. **speichern und laden:** die belegung der plätze bleibt.
 
-bekannt: waren (bretter, fleisch usw.) liegen weiter in der gewichtsliste, nicht in plätzen; es gibt noch kein messer, keinen revolver in der hand und keine entfernungsstellung am visier. die werte der streuung stehen in `design.md` 9.15.
+bekannt: (waren liegen seit 6.4c ebenfalls in plätzen, siehe unten) es gibt noch kein messer, keinen revolver in der hand und keine entfernungsstellung am visier. die werte der streuung stehen in `design.md` 9.15.
 
 ## test von phase 6.4 (wild und jagd)
 

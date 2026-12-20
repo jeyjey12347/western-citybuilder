@@ -102,7 +102,7 @@
   {"good": "nagelpaket", "layer": 14, "boxes": [{"at": [0.0, 2.55, 2.05], "size": [0.14, 0.14, 0.14], "tilt": 0, "shape": "box", "color": "stein"}]},
   {"good": "nagelpaket", "layer": 14, "boxes": [{"at": [2.5, 2.55, 2.05], "size": [0.14, 0.14, 0.14], "tilt": 0, "shape": "box", "color": "stein"}]}
 ]},
-{"id": "vorratsschuppen", "size": [4.8, 4.0], "minutes": 240, "storage_kg": 2000, "parts": [
+{"id": "vorratsschuppen", "size": [4.8, 4.0], "minutes": 240, "storage_kg": 2000, "storage_slots": 72, "parts": [
   {"good": "stamm", "layer": 1, "boxes": [{"at": [-2, 1.15, -1.5], "size": [0.3, 2.3, 0.3], "tilt": 0, "shape": "box", "color": "holz"}]},
   {"good": "stamm", "layer": 1, "boxes": [{"at": [-2, 1.15, 1.5], "size": [0.3, 2.3, 0.3], "tilt": 0, "shape": "box", "color": "holz"}]},
   {"good": "stamm", "layer": 1, "boxes": [{"at": [0, 1.15, -1.5], "size": [0.3, 2.3, 0.3], "tilt": 0, "shape": "box", "color": "holz"}]},
@@ -588,5 +588,7 @@
 {"good": "nagelpaket", "layer": 16, "boxes": [{"at": [6.5, 0.1, -5.0], "size": [0.3, 0.2, 0.3], "tilt": 0, "shape": "box", "color": "stein"}]},
 {"good": "nagelpaket", "layer": 16, "boxes": [{"at": [6.5, 0.1, -5.0], "size": [0.3, 0.2, 0.3], "tilt": 0, "shape": "box", "color": "stein"}]}
 ]}
+,
+{"id": "kiste", "size": [1.4, 1.0], "minutes": 30, "chest_kg": 150, "chest_slots": 18, "parts": [{"good": "brett", "layer": 1, "boxes": [{"at": [0, 0.04, 0], "size": [1.0, 0.05, 0.6], "tilt": 0, "shape": "box", "color": "holz"}]}, {"good": "brett", "layer": 2, "boxes": [{"at": [0, 0.22, -0.28], "size": [1.0, 0.3, 0.05], "tilt": 0, "shape": "box", "color": "holz"}]}, {"good": "brett", "layer": 2, "boxes": [{"at": [0, 0.22, 0.28], "size": [1.0, 0.3, 0.05], "tilt": 0, "shape": "box", "color": "holz"}]}, {"good": "brett", "layer": 3, "boxes": [{"at": [-0.47, 0.22, 0], "size": [0.05, 0.3, 0.5], "tilt": 0, "shape": "box", "color": "holz"}]}, {"good": "brett", "layer": 3, "boxes": [{"at": [0.47, 0.22, 0], "size": [0.05, 0.3, 0.5], "tilt": 0, "shape": "box", "color": "holz"}]}, {"good": "brett", "layer": 4, "boxes": [{"at": [0, 0.4, 0], "size": [1.06, 0.05, 0.66], "tilt": 0, "shape": "box", "color": "dach"}]}, {"good": "nagelpaket", "layer": 5, "boxes": [{"at": [-0.3, 0.44, 0], "size": [0.08, 0.03, 0.66], "tilt": 0, "shape": "box", "color": "stein"}, {"at": [0.3, 0.44, 0], "size": [0.08, 0.03, 0.66], "tilt": 0, "shape": "box", "color": "stein"}]}]}
 ]
 }

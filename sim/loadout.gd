@@ -1,63 +1,20 @@
-extends RefCounted
-## werkzeuge und waffen in plätzen: eine schnellleiste (die ersten 9) und der rucksack danach.
-## was in der leiste gewählt ist, hat die figur in der hand. waren bleiben im gewichts-inventar.
+extends "res://sim/slots.gd"
+## die plätze der figur: eine schnellleiste (die ersten 9) und der rucksack danach, zusammen 27.
+## was in der leiste gewählt ist, hat die figur in der hand. werkzeuge liegen hier, waren auch (siehe inventory.gd).
 
 const HOTBAR := 9
 const BACKPACK := 18
 
-var slots: Array = []
 var selected := 0
 
 
 func _init() -> void:
-	_clear()
-
-
-func _clear() -> void:
-	slots = []
-	slots.resize(HOTBAR + BACKPACK)
-	slots.fill("")
-	selected = 0
+	super(HOTBAR + BACKPACK)
 
 
 ## was gerade in der hand ist ("" = nichts).
 func held() -> String:
 	return slots[selected]
-
-
-func slot_of(id: String) -> int:
-	return slots.find(id) if id != "" else -1
-
-
-## legt neue gegenstände auf den ersten freien platz (zuerst die leiste) und räumt weg, was nicht mehr da ist.
-func sync(owned: Array) -> void:
-	for i in slots.size():
-		if slots[i] != "" and not slots[i] in owned:
-			slots[i] = ""
-	var seen := {}
-	for i in slots.size():
-		if slots[i] == "":
-			continue
-		if seen.has(slots[i]):
-			slots[i] = ""
-		seen[slots[i]] = true
-	for id: String in owned:
-		if seen.has(id):
-			continue
-		var free := slots.find("")
-		if free < 0:
-			return
-		slots[free] = id
-		seen[id] = true
-
-
-## tauscht zwei plätze (ein leerer platz nimmt den gegenstand einfach auf).
-func move(from: int, to: int) -> void:
-	if from == to or from < 0 or to < 0 or from >= slots.size() or to >= slots.size():
-		return
-	var item: String = slots[from]
-	slots[from] = slots[to]
-	slots[to] = item
 
 
 func select(index: int) -> void:
@@ -80,16 +37,14 @@ func select_item(id: String) -> bool:
 
 
 func to_dict() -> Dictionary:
-	return {"slots": slots.duplicate(), "selected": selected}
+	var data := super()
+	data["selected"] = selected
+	return data
 
 
 func from_dict(data: Dictionary) -> void:
-	_clear()
-	var saved: Variant = data.get("slots", [])
-	if typeof(saved) == TYPE_ARRAY:
-		for i in mini(saved.size(), slots.size()):
-			if typeof(saved[i]) == TYPE_STRING:
-				slots[i] = saved[i]
+	super(data)
+	selected = 0
 	var chosen: Variant = data.get("selected", 0)
 	if typeof(chosen) in [TYPE_INT, TYPE_FLOAT] and int(chosen) >= 0 and int(chosen) < HOTBAR:
 		selected = int(chosen)

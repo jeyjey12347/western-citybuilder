@@ -23,6 +23,10 @@ const SlotView = preload("res://ui/slot_view.gd")
 const ItemIcon = preload("res://ui/item_icon.gd")
 
 ## um so viel ändert ein druck die menge beim handeln, sonst um 1
+## plätze des lagers: kleiner und in mehr spalten als die des körpers
+const OTHER_SLOT := 46.0
+const OTHER_COLUMNS := 14
+
 const TRADE_STEPS := {"brett": 10, "stein": 5, "nagelpaket": 10, "verpflegung": 10, "brot": 8, "kohle": 2}
 ## schrittweite der vorratsziele; nur diese waren lassen sich herstellen
 const TARGET_STEPS := {"stamm": 2, "brett": 6, "stein": 4, "nagelpaket": 10, "mehl": 2, "brot": 8, "werkzeug": 1, "moebel": 1}
@@ -43,6 +47,8 @@ var _merchant := false
 var _root := Control.new()
 var _title := Label.new()
 var _slot_views: Array[SlotView] = []
+## kurze meldung im lagerfenster (etwa "kein platz")
+var _note := ""
 var _list := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _buttons := {}
@@ -169,6 +175,7 @@ func press(key: String) -> void:
 
 func _open(kind: String) -> void:
 	_kind = kind
+	_note = ""
 	is_open = true
 	_root.visible = true
 	get_tree().paused = true
@@ -188,8 +195,9 @@ func _input(event: InputEvent) -> void:
 func _refresh() -> void:
 	for child in _list.get_children():
 		child.free()
+	_slot_views.clear()
 	_buttons.clear()
-	_scroll.custom_minimum_size = Vector2(900, clampf(get_viewport().get_visible_rect().size.y - 240.0, 200.0, 640.0))
+	_scroll.custom_minimum_size = Vector2(900, clampf(get_viewport().get_visible_rect().size.y - 240.0, 200.0, 700.0))
 	match _kind:
 		"inventory":
 			_fill_inventory()
@@ -234,41 +242,84 @@ func _button(parent: Node, key: String, text: String, action: Callable) -> void:
 	_buttons[key] = button
 
 
-## rucksack (zwei reihen) und leiste (eine reihe) als raster; werkzeuge lassen sich frei verschieben.
-func _fill_slots() -> void:
-	_slot_views.clear()
+## rucksack (zwei reihen) und leiste (eine reihe) als raster; alles darin lässt sich frei verschieben.
+func _fill_slots(with_hint: bool = true) -> void:
 	_state.sync_loadout()
-	var loadout := _state.loadout
-	var hint := _line(tr("PANEL_SLOTS_HINT"))
-	(hint.get_child(0) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if with_hint:
+		var hint := _line(tr("PANEL_SLOTS_HINT"))
+		(hint.get_child(0) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for part in [["PANEL_SLOTS_BACKPACK", Loadout.HOTBAR, Loadout.HOTBAR + Loadout.BACKPACK], ["PANEL_SLOTS_BAR", 0, Loadout.HOTBAR]]:
 		_line(tr(part[0]))
-		var grid := GridContainer.new()
-		grid.columns = Loadout.HOTBAR
-		grid.add_theme_constant_override("h_separation", 4)
-		grid.add_theme_constant_override("v_separation", 4)
-		_list.add_child(grid)
-		for i: int in range(part[1], part[2]):
-			var slot := SlotView.new()
-			slot.setup(i, true)
-			if i < Loadout.HOTBAR:
-				slot.number = str(i + 1)
-			var id: String = loadout.slots[i]
-			var tools: Array = _state.catalog.tools
-			slot.show_item(id, tr(ItemIcon.name_key(id, tools)) if id != "" else "", i == loadout.selected, _state.tools.get(id, 100.0) / 100.0 if id in tools else -1.0)
-			slot.dropped.connect(slot_drop)
-			grid.add_child(slot)
-			_slot_views.append(slot)
+		_slot_grid("player", _state.inventory, part[1], part[2])
 
 
+## ein raster aus den plätzen `from` bis `to` (ohne `to`) eines behälters.
+func _slot_grid(box: String, container: Storage, from: int, to: int) -> void:
+	var grid := GridContainer.new()
+	# das lager zeigt viele kleine plätze, damit wagen und schuppen mit dem körper auf einen bildschirm passen
+	var small := box == "other"
+	grid.columns = OTHER_COLUMNS if small else Loadout.HOTBAR
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	_list.add_child(grid)
+	var tools: Array = _state.catalog.tools
+	var chosen: int = _state.loadout.selected if box == "player" else -1
+	for i: int in range(from, to):
+		var slot := SlotView.new()
+		slot.setup(i, true, box)
+		if small:
+			slot.custom_minimum_size = Vector2(OTHER_SLOT, OTHER_SLOT)
+			slot.size = slot.custom_minimum_size
+		if box == "player" and i < Loadout.HOTBAR:
+			slot.number = str(i + 1)
+		var id: String = container.layout.slots[i]
+		slot.show_item(id, tr(ItemIcon.name_key(id, tools)) if id != "" else "", i == chosen, _state.tools.get(id, 100.0) / 100.0 if id in tools else -1.0, container.amount_at(i))
+		slot.dropped.connect(slot_drop)
+		slot.quick.connect(slot_quick)
+		grid.add_child(slot)
+		_slot_views.append(slot)
+
+
+## plätze, die der körper zeigt.
 func slot_count() -> int:
-	return _slot_views.size()
+	return _slot_views.filter(func(v: SlotView) -> bool: return v.box == "player").size()
 
 
-## legt den gegenstand von platz `from` auf platz `to` (tauscht, wenn dort schon etwas liegt).
-func slot_drop(from: int, to: int) -> void:
-	_state.loadout.move(from, to)
+## plätze der kiste, des wagens oder des lagers, falls eines offen ist.
+func other_slot_count() -> int:
+	return _slot_views.filter(func(v: SlotView) -> bool: return v.box == "other").size()
+
+
+func _container(box: String) -> Storage:
+	if box == "player":
+		return _state.inventory
+	return _storage if _kind == "storage" and _storage != null and _storage.layout != null else null
+
+
+## legt den stapel von platz `from` auf platz `to` (tauscht, wenn dort schon etwas liegt). die behälter sind
+## "player" (körper) und "other" (das offene lager); zwischen beiden zieht der stapel um, soweit er passt.
+func slot_drop(from: int, to: int, from_box: String = "player", to_box: String = "player") -> void:
+	var source := _container(from_box)
+	var target := _container(to_box)
+	if source == null or target == null:
+		return
+	_note = ""
+	if source == target:
+		source.layout.move(from, to)
+	elif source.slot_good(from) == "":
+		_note = tr("PANEL_STAY_WITH_YOU")
+	elif source.move_stack(from, target, to) == 0:
+		_note = tr("PANEL_NO_ROOM")
+	else:
+		_state.changed.emit("inventory", 0)
 	_refresh.call_deferred()
+
+
+## doppelklick: der stapel wandert auf den ersten freien platz auf der anderen seite.
+func slot_quick(box: String, index: int) -> void:
+	if _kind != "storage" or _container("other") == null:
+		return
+	slot_drop(index, -1, box, "other" if box == "player" else "player")
 
 
 func _good_line(good: String, amount: int) -> HBoxContainer:
@@ -635,7 +686,7 @@ func _fill_goods() -> void:
 			continue
 		var total := 0
 		var places: Array[String] = []
-		for place: String in ["lager", "betrieb", "boden", "baustelle", "unterwegs", "hand", "wagen"]:
+		for place: String in ["lager", "kiste", "betrieb", "boden", "baustelle", "unterwegs", "hand", "wagen"]:
 			if all.get(good, {}).has(place):
 				total += all[good][place]
 				places.append("%s %d" % [tr("PLACE_" + place), all[good][place]])
@@ -718,6 +769,25 @@ func _fill_storage() -> void:
 		_button(_row_of_buttons(), "bozeman", "PANEL_BOZEMAN", func() -> void:
 			# erst nach dem klick: das neue fenster löscht diesen knopf
 			open_trade.call_deferred(false))
+	if _storage.layout != null:
+		_fill_storage_slots()
+	else:
+		_fill_storage_list()
+	if _site >= 0 and _state.is_shop(_state.sites[_site]):
+		_fill_shop()
+	if _site >= 0 and _storage != _state.chest_of(_site):
+		_fill_accept()
+	if _storage == _state.wagon_storage:
+		_fill_wagon_trade()
+	if _drivable:
+		var row := _line("")
+		_button(row, "drive", "PANEL_DRIVE", func() -> void:
+			close()
+			drive_requested.emit())
+
+
+## lager ohne plätze (läden): jede ware als zeile mit knöpfen.
+func _fill_storage_list() -> void:
 	for good: String in _storage.counts.keys():
 		var row := _good_line(good, _storage.count(good))
 		_button(row, "take:" + good, "PANEL_TAKE", func() -> void:
@@ -732,17 +802,19 @@ func _fill_storage() -> void:
 		_button(row, "put:" + good, "PANEL_STORE", func() -> void:
 			_state.store(_storage, good, _state.inventory.count(good))
 			_refresh.call_deferred())
-	if _site >= 0 and _state.is_shop(_state.sites[_site]):
-		_fill_shop()
-	if _site >= 0:
-		_fill_accept()
-	if _storage == _state.wagon_storage:
-		_fill_wagon_trade()
-	if _drivable:
-		var row := _line("")
-		_button(row, "drive", "PANEL_DRIVE", func() -> void:
-			close()
-			drive_requested.emit())
+
+
+## lager mit plätzen (kiste, wagen, schuppen): oben das lager, darunter der körper; stapel werden hinübergezogen.
+func _fill_storage_slots() -> void:
+	_storage.sync_slots()
+	_line(tr("PANEL_SLOTS_USED").format({"used": _storage.stacks(), "max": _storage.slot_count}))
+	var hint := _line(tr("PANEL_STORAGE_HINT"))
+	(hint.get_child(0) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if _note != "":
+		_line(_note)
+	_slot_grid("other", _storage, 0, _storage.layout.slots.size())
+	_line(tr("PANEL_CARRIED"))
+	_fill_slots(false)
 
 
 func _owner_name(site: RefCounted) -> String:

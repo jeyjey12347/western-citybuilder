@@ -11,6 +11,8 @@ var placed := {}
 var pile := {}
 ## nur bei gebäuden mit lager
 var storage: RefCounted
+## nur bei kisten: feste plätze, die nur die figur selbst füllt (träger und händler kennen sie nicht)
+var chest: RefCounted
 ## waren, die träger nicht in dieses lager bringen
 var refused := {}
 ## nur bei betrieben

@@ -6,6 +6,8 @@ signal changed(kind: String, id: int)
 const Catalog = preload("res://sim/catalog.gd")
 const Inventory = preload("res://sim/inventory.gd")
 const Storage = preload("res://sim/storage.gd")
+## plätze im planwagen
+const WAGON_SLOTS := 63
 const Site = preload("res://sim/site.gd")
 const Placement = preload("res://sim/placement.gd")
 const Needs = preload("res://sim/needs.gd")
@@ -92,14 +94,14 @@ func _init(game_catalog: RefCounted) -> void:
 	catalog = game_catalog
 	town.rates = catalog.town.default.duplicate()
 	inventory = Inventory.new(catalog)
-	wagon_storage = Storage.new(catalog.goods, WAGON_KG)
+	wagon_storage = Storage.new(catalog.goods, WAGON_KG, WAGON_SLOTS)
 	for good: String in catalog.start_wagon:
 		wagon_storage.add(good, catalog.start_wagon[good])
 	for tool: String in catalog.tools:
 		tools[tool] = 100.0
 	wildlife = Wildlife.new(catalog.wildlife)
 	wildlife.populate(Vector2.INF)
-	loadout = Loadout.new()
+	loadout = inventory.loadout
 	sync_loadout()
 
 
@@ -166,16 +168,8 @@ func work_share(key: String, job_id: String) -> float:
 	return clampf(progress.get(key, 0.0) / float(catalog.jobs[job_id].minutes), 0.0, 1.0)
 
 
-## alles, was in einen platz der leiste oder des rucksacks kommt: die werkzeuge und ein getragenes gewehr.
-func equippable() -> Array:
-	var owned: Array = catalog.tools.duplicate()
-	if inventory.count("gewehr") > 0:
-		owned.append("gewehr")
-	return owned
-
-
 func sync_loadout() -> void:
-	loadout.sync(equippable())
+	inventory.sync_slots()
 
 
 ## hat die figur dieses werkzeug in der hand? ohne werkzeug ("") geht jede arbeit.
@@ -471,7 +465,9 @@ func finish_site(site_id: int) -> void:
 func _equip(site: Site) -> void:
 	var building: Dictionary = catalog.buildings[site.building]
 	if building.has("storage_kg"):
-		site.storage = Storage.new(catalog.goods, float(building.storage_kg))
+		site.storage = Storage.new(catalog.goods, float(building.storage_kg), int(building.get("storage_slots", 0)))
+	if building.has("chest_kg"):
+		site.chest = Storage.new(catalog.goods, float(building.chest_kg), int(building.get("chest_slots", 0)))
 	if building.has("station") or building.get("field", false):
 		# die grenze eines betriebs zählt in stück, nicht in kilo
 		site.input = Storage.new(catalog.goods, 1000000.0)
@@ -558,6 +554,10 @@ func abandon(site_id: int) -> bool:
 
 func storage_of(site_id: int) -> Storage:
 	return sites[site_id].storage if sites.has(site_id) else null
+
+
+func chest_of(site_id: int) -> Storage:
+	return sites[site_id].chest if sites.has(site_id) else null
 
 
 func store(storage: Storage, good: String, amount: int) -> int:
@@ -1001,7 +1001,7 @@ func goods_overview() -> Dictionary:
 	for item: Dictionary in items.values():
 		add.call("boden", item.good, item.count)
 	for site: Site in _own_sites():
-		for entry: Array in [["lager", site.storage], ["betrieb", site.input], ["betrieb", site.output]]:
+		for entry: Array in [["lager", site.storage], ["kiste", site.chest], ["betrieb", site.input], ["betrieb", site.output]]:
 			if entry[1] != null:
 				for good: String in entry[1].counts:
 					add.call(entry[0], good, entry[1].count(good))
@@ -1055,7 +1055,7 @@ func _spoil() -> void:
 			changed.emit("inventory", 0)
 	for site: Site in sites.values():
 		var touched := false
-		for entry: Array in [["store", site.storage], ["in", site.input], ["out", site.output]]:
+		for entry: Array in [["store", site.storage], ["in", site.input], ["out", site.output], ["chest", site.chest]]:
 			var stored: Storage = entry[1]
 			if stored == null:
 				continue
@@ -1119,7 +1119,28 @@ func _covered(point: Vector2) -> bool:
 
 # --- speichern ---
 
+## anordnung der plätze eines lagers (leer, wenn es keine plätze hat).
+func _layout_of(storage: Storage) -> Dictionary:
+	if storage == null or storage.layout == null:
+		return {}
+	storage.sync_slots()
+	return storage.layout.to_dict()
+
+
+func _layouts_of(site: Site) -> Dictionary:
+	return {"storage": _layout_of(site.storage), "chest": _layout_of(site.chest)}
+
+
+func _restore_layout(storage: Storage, data: Dictionary) -> void:
+	if storage == null or storage.layout == null:
+		return
+	if not data.is_empty():
+		storage.layout.from_dict(data)
+	storage.sync_slots()
+
+
 func to_dict() -> Dictionary:
+	sync_loadout()
 	var site_list := []
 	for site: Site in sites.values():
 		var parts := site.placed.keys()
@@ -1130,12 +1151,14 @@ func to_dict() -> Dictionary:
 			"storage": site.storage.to_dict() if site.storage != null else {},
 			"input": site.input.to_dict() if site.input != null else {},
 			"output": site.output.to_dict() if site.output != null else {},
+			"chest": site.chest.to_dict() if site.chest != null else {},
+			"layouts": _layouts_of(site),
 			"refused": site.refused.keys(), "recipe": site.recipe, "field": site.field.duplicate(),
 			"business": site.business.duplicate(),
 		})
 	return {
 		"money": money, "tools": tools.duplicate(), "day": day, "next_id": next_id,
-		"inventory": inventory.to_dict(), "wagon": wagon_storage.to_dict(),
+		"inventory": inventory.to_dict(), "wagon": wagon_storage.to_dict(), "wagon_slots": _layout_of(wagon_storage),
 		"wagon_x": wagon_position.x, "wagon_z": wagon_position.y, "wagon_yaw": wagon_yaw,
 		"needs": needs.to_dict(), "felled": _string_keys(felled), "rock_taken": _string_keys(rock_taken),
 		"items": _string_keys(items.duplicate(true)), "sites": site_list, "progress": progress.duplicate(),
@@ -1175,6 +1198,7 @@ func from_dict(data: Dictionary) -> void:
 		tools[tool] = float(data.tools[tool])
 	inventory.from_dict(data.inventory)
 	wagon_storage.from_dict(data.wagon)
+	_restore_layout(wagon_storage, data.get("wagon_slots", {}))
 	wagon_position = Vector2(data.wagon_x, data.wagon_z)
 	wagon_yaw = float(data.wagon_yaw)
 	needs.from_dict(data.needs)
@@ -1201,9 +1225,12 @@ func from_dict(data: Dictionary) -> void:
 			site.pile[good] = int(entry.pile[good])
 		if site.complete():
 			_equip(site)
-			for pair: Array in [["storage", site.storage], ["input", site.input], ["output", site.output]]:
+			for pair: Array in [["storage", site.storage], ["input", site.input], ["output", site.output], ["chest", site.chest]]:
 				if pair[1] != null and not entry.get(pair[0], {}).is_empty():
 					pair[1].from_dict(entry[pair[0]])
+			var saved_layouts: Dictionary = entry.get("layouts", {})
+			_restore_layout(site.storage, saved_layouts.get("storage", {}))
+			_restore_layout(site.chest, saved_layouts.get("chest", {}))
 		for good: String in entry.get("refused", []):
 			site.refused[good] = true
 		site.recipe = entry.get("recipe", "")

@@ -124,7 +124,7 @@ func _process(delta: float) -> void:
 	if state == null or player == null:
 		return
 	state.sync_loadout()
-	hud.show_loadout(state.loadout, state.catalog.tools, func(id: String) -> float: return state.tools[id] / 100.0 if state.tools.has(id) else -1.0)
+	hud.show_loadout(state.loadout, state.catalog.tools, func(id: String) -> float: return state.tools[id] / 100.0 if state.tools.has(id) else -1.0, state.inventory.amount_at)
 	var above: bool = from_above != null and from_above.active
 	var held := state.loadout.held()
 	var visible_now := enabled and player.input_enabled and not above and not get_tree().paused

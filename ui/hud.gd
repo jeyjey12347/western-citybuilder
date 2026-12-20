@@ -89,8 +89,8 @@ func _build_hotbar(root: Control) -> void:
 
 
 ## zeigt die leiste. nennt kurz den namen, wenn ein anderer gegenstand in die hand kommt.
-func show_loadout(loadout: Loadout, tools: Array, condition: Callable) -> void:
-	hotbar.show_loadout(loadout, tools, condition)
+func show_loadout(loadout: Loadout, tools: Array, condition: Callable, amount_at: Callable = Callable()) -> void:
+	hotbar.show_loadout(loadout, tools, condition, amount_at)
 	var held := hotbar.selected_name()
 	if held != _last_item:
 		_last_item = held

@@ -25,11 +25,11 @@ func _run() -> void:
 	_check(_main.hud.tutorial_text().contains("Maus"), "tutorial zeigt am anfang das erste ziel")
 
 	_main._on_special({"kind": "wagon"})
-	await _click_button("take:plane")
-	_check(state.inventory.count("plane") == 1, "plane nehmen")
+	await _double_click_slot("other", state.wagon_storage.layout.slots.find("plane"))
+	_check(state.inventory.count("plane") > 0, "plane per doppelklick nehmen")
 	_check(_cursor_free(), "nach 'nehmen' ist der zeiger noch da")
-	await _click_button("take:verpflegung")
-	_check(state.inventory.count("verpflegung") > 0, "zweiter klick: verpflegung nehmen")
+	await _double_click_slot("other", state.wagon_storage.layout.slots.find("verpflegung"))
+	_check(state.inventory.count("verpflegung") > 0, "zweiter doppelklick: verpflegung nehmen")
 	await _click_back()
 	_check(not _main.panels.is_open, "'zurück' schliesst das fenster")
 
@@ -134,6 +134,43 @@ func _click(at: Vector2) -> void:
 	await _frames(3)
 
 
+## doppelklick auf einen platz des offenen fensters (box "player" oder "other")
+func _double_click_slot(box: String, index: int) -> void:
+	await _frames(3)
+	var target: Control = null
+	for view: Control in _main.panels._slot_views:
+		if view.box == box and view.index == index:
+			target = view
+	if target == null:
+		_check(false, "platz fehlt: %s %d" % [box, index])
+		return
+	var scroll: Node = target.get_parent()
+	while scroll != null and not scroll is ScrollContainer:
+		scroll = scroll.get_parent()
+	if scroll != null:
+		(scroll as ScrollContainer).ensure_control_visible(target)
+		await _frames(2)
+	var at: Vector2 = root.get_final_transform() * target.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	Input.warp_mouse(at)
+	Input.parse_input_event(motion)
+	await _frames(2)
+	for click in 2:
+		for pressed: bool in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+			event.pressed = pressed
+			event.double_click = click == 1 and pressed
+			event.position = at
+			event.global_position = at
+			Input.parse_input_event(event)
+			await _frames(2)
+	await _frames(3)
+
+
 func _action(action: String) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventAction.new()
@@ -189,7 +226,7 @@ func _walkthrough() -> void:
 	await _tap(KEY_E)
 	_check(_main.panels.is_open, "e am wagen öffnet ihn")
 	if state.wagon_storage.count("plane") > 0:
-		await _click_button("take:plane")
+		await _double_click_slot("other", state.wagon_storage.layout.slots.find("plane"))
 	else:
 		state.inventory.add("plane", 1)
 	await _click_back()

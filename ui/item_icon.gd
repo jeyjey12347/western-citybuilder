@@ -6,6 +6,10 @@ const DARK_WOOD := Color(0.4, 0.26, 0.14)
 const STEEL := Color(0.72, 0.74, 0.78)
 const DARK_STEEL := Color(0.3, 0.32, 0.37)
 
+const StateView = preload("res://world/state_view.gd")
+## symbole, die von hand gezeichnet sind; alle anderen waren sind farbige kästchen mit kurzem namen
+const DRAWN := ["axt", "hammer", "saege", "schaufel", "spitzhacke", "gewehr"]
+
 
 ## der übersetzungsschlüssel für den namen: werkzeuge heißen TOOL_…, alles andere GOOD_….
 static func name_key(id: String, tools: Array) -> String:
@@ -42,4 +46,6 @@ static func paint(canvas: CanvasItem, rect: Rect2, id: String) -> void:
 		"":
 			pass
 		_:
-			canvas.draw_rect(Rect2(o + Vector2(0.2, 0.2) * s, Vector2(0.6, 0.6) * s), DARK_STEEL)
+			var color: Color = StateView.GOOD_COLORS.get(id, Color(0.5, 0.5, 0.55))
+			canvas.draw_rect(Rect2(o + Vector2(0.08, 0.08) * s, Vector2(0.84, 0.84) * s), color)
+			canvas.draw_rect(Rect2(o + Vector2(0.08, 0.08) * s, Vector2(0.84, 0.84) * s), color.darkened(0.45), false, 2.0)

@@ -179,10 +179,18 @@ func test_panels_pause_and_escape_closes_them() -> void:
 
 func test_storage_panel_moves_goods() -> void:
 	var main := await _setup()
-	main.panels.open_storage(main.state.wagon_storage, "wagen")
-	main.panels.press("take:verpflegung")
-	ok(main.state.inventory.count("verpflegung") > 0, "nichts genommen")
+	var wagon: RefCounted = main.state.wagon_storage
+	main.panels.open_storage(wagon, "wagen")
 	await _frames(2)
-	main.panels.press("put:verpflegung")
+	eq(main.panels.other_slot_count(), wagon.layout.slots.size(), "plätze des wagens")
+	var from: int = wagon.layout.slots.find("verpflegung")
+	ok(from >= 0, "verpflegung liegt im wagen")
+	var free: int = main.state.inventory.layout.slots.find("")
+	main.panels.slot_drop(from, free, "other", "player")
+	ok(main.state.inventory.count("verpflegung") > 0, "nichts genommen")
+	eq(main.state.inventory.layout.slots[free], "verpflegung", "auf den gewählten platz")
+	await _frames(2)
+	var back: int = wagon.layout.slots.find("")
+	main.panels.slot_drop(free, back, "player", "other")
 	eq(main.state.inventory.count("verpflegung"), 0, "nicht eingelagert")
 	_done(main)

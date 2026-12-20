@@ -74,6 +74,7 @@ func _init(goods_data: Dictionary, jobs_data: Dictionary, buildings_data: Dictio
 		if not _has_fields(good, ["id", "kg", "max"], "Ware"):
 			continue
 		good.max = int(good.max)
+		good.stack = maxi(int(good.get("stack", good.max)), 1)
 		goods[good.id] = good
 	for job: Dictionary in jobs_data.jobs:
 		if not _has_fields(job, ["id", "tool", "minutes", "outputs"], "Arbeit"):

@@ -586,6 +586,8 @@ func _on_special(what: Dictionary) -> void:
 			elif building.get("bank", false):
 				if state.sites[what.site].complete():
 					panels.open_bank(what.site)
+			elif state.chest_of(what.site) != null:
+				panels.open_storage(state.chest_of(what.site), "BUILDING_kiste", false, what.site)
 			elif state.storage_of(what.site) != null:
 				panels.open_storage(state.storage_of(what.site), "BUILDING_laden" if building.get("shop", false) else "PANEL_SHED", false, what.site)
 			elif not state.sites[what.site].field.is_empty():

@@ -616,7 +616,7 @@ folgen: die sägemühle ist mit dem historischen bretterpreis mit abstand das ei
 
 ### 9.15 ausrüstung: leiste, inventar, gewehr (6.4b)
 
-**ausrüstung in plätzen.** werkzeuge (axt, hammer, säge, schaufel, spitzhacke) und ein getragenes gewehr liegen in plätzen: eine schnellleiste mit 9 plätzen unten im bild und ein rucksack mit 18 plätzen im inventar (`sim/loadout.gd`). der gewählte platz der leiste ist, was die figur in der hand hält. waren (bretter, fleisch, saatgut …) bleiben im gewichts-inventar (30 kg am körper); sie liegen nicht in plätzen.
+**ausrüstung in plätzen.** werkzeuge (axt, hammer, säge, schaufel, spitzhacke) und ein getragenes gewehr liegen in plätzen: eine schnellleiste mit 9 plätzen unten im bild und ein rucksack mit 18 plätzen im inventar (`sim/loadout.gd`). der gewählte platz der leiste ist, was die figur in der hand hält. waren liegen seit 6.4c ebenfalls in plätzen (9.16).
 
 **werkzeug in der hand.** eine arbeit geht nur mit dem passenden werkzeug in der hand: fällen axt, sägen säge, steine spitzhacke, pflügen und pflegen schaufel, bauen hammer. liegt das werkzeug im rucksack oder ist ein anderes gewählt, sagt eine meldung, was man nehmen muss. aufbrechen, tragen, ernten und reden gehen mit leerer hand. der verschleiß bleibt je werkzeugart (`state.tools`), die leiste zeigt ihn als balken.
 
@@ -628,7 +628,21 @@ folgen: die sägemühle ist mit dem historischen bretterpreis mit abstand das ei
 
 quellen: [springfield modell 1861 (wikipedia)](https://en.wikipedia.org/wiki/Springfield_Model_1861) für klappvisier, lauflänge, gewicht; [nps: waffen im shenandoah-tal](https://www.nps.gov/articles/000/civil-war-weapons-in-the-shenandoah-valley.htm) für laufbänder und visier.
 
-nicht gebaut: eigene plätze für waren, messer zum aufbrechen (das gewehr bleibt beim aufbrechen in der hand), revolver in der hand, nachladen von hand mit animation und patronen im lauf, entfernungsstellung am visier, kugelfall.
+nicht gebaut: messer zum aufbrechen (das gewehr bleibt beim aufbrechen in der hand), revolver in der hand, nachladen von hand mit animation und patronen im lauf, entfernungsstellung am visier, kugelfall.
+
+### 9.16 waren in plätzen und kisten (6.4c)
+
+**jede ware liegt in plätzen.** die 27 plätze der figur (9 leiste + 18 rucksack) halten die 5 werkzeuge (immer, fest eingerechnet) und die waren. ein platz ist ein *stapel*; wie viele stück darauf passen, steht je ware in `data/goods.json` (`stack`: zum beispiel brett 10, nagelpaket 20, verpflegung 20, stein 4, stamm 2, gewehr 2, goldstaub 100). ohne angabe gilt die tragegrenze (`max`). ein stamm bleibt eine last auf der schulter (`shoulder`), sie belegt einen platz.
+
+**plätze und gewicht zusammen.** eine ware wandert nur an den körper, wenn beides stimmt: noch ein platz frei (oder im letzten stapel noch luft) und die 30 kg am körper nicht überschritten. beim lager wird die grenze des behälters in kilo genommen. das gewicht gilt weiter nach den bisherigen werten, die plätze kommen dazu. die rechnung ist reine rechnung auf den zahlen (`Storage.stacks`, `free_slots`); die anordnung (`Storage.layout`, `sim/slots.gd`) ist nur eine ansicht und wird bei jedem zugriff aus den zahlen abgeglichen. was neu ankommt, geht auf den ersten freien platz; was ganz weg ist, macht seinen platz frei.
+
+**kiste.** neues gebäude `kiste` (1,4 × 1,0 m): 6 bretter und 1 nagelpaket, 30 minuten bauzeit, 18 plätze, 150 kg. sie ist ein eigener behälter (`site.chest`), nicht das lager (`site.storage`): träger, fuhrmann, händler und bewohner kennen sie nicht und holen nichts heraus oder hinein; sie zählt auch nicht zum dorfvorrat. waren in kisten verderben wie überall, die übersicht zeigt sie unter "Kisten".
+
+**lagerplätze.** der planwagen hat 63 plätze, der vorratsschuppen 72 (neben dem gewicht von 1000 und 2000 kg). laden, saloon und waffenschmiede behalten die liste mit knöpfen ("nehmen", "einlagern", annahme für träger). die anordnung der plätze von kisten, wagen und schuppen steht im spielstand; alte stände ordnen sich beim laden neu.
+
+**bedienung.** lagerfenster (e an kiste, wagen oder schuppen) zeigen oben das lager, darunter rucksack und leiste. einen stapel zieht man mit der maus auf einen platz in der anderen reihe (er landet dort, wenn der platz frei ist, sonst auf dem ersten freien); innerhalb einer reihe tauscht man. doppelklick schickt den stapel auf den ersten freien platz der anderen seite. werkzeuge bleiben bei der figur. mengen stehen unten rechts im platz, die waren sind farbige kästchen mit den ersten buchstaben des namens (platzhalter). die leiste zeigt mengen mit, eine ware kann man anwählen (leere hand).
+
+**nicht gebaut:** kisten zum mitnehmen, schlösser, kisten im keller, abgleich der leiste beim wagen, waren direkt aus der leiste essen, händler und träger an kisten, werkzeuge in kisten, trennen von stapeln (halbe stapel ziehen).
 
 ## 10. bewohner
 
