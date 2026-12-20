@@ -116,7 +116,7 @@ gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) un
 
 ## test von 6.4b (leiste, inventar, gewehr zielen)
 
-`git pull`, `./start.sh`. das tutorial hat jetzt einen schritt für die leiste.
+`git pull`, `./start.sh`. das tutorial hat jetzt einen schritt für die leiste. wer es nicht braucht: menü → "Testhilfe" → "Tutorial überspringen" (der kasten oben rechts verschwindet; "Tutorial von vorn" holt es zurück).
 
 1. **leiste:** unten im bild liegen neun plätze (1 axt, 2 hammer, 3 säge, 4 schaufel, 5 spitzhacke). der gewählte hat einen goldenen rand und seinen namen kurz darüber. der grüne balken zeigt, wie abgenutzt das werkzeug ist. wähle mit den zahlentasten 1 bis 9 oder dem mausrad; in der hand siehst du das werkzeug.
 2. **werkzeug muss in der hand sein:** versuche mit dem hammer in der hand einen baum zu fällen: es kommt eine meldung. mit der axt (1) fällt er. bauen geht mit dem hammer (2), steine sammeln mit der spitzhacke (5), pflügen und pflegen mit der schaufel (4), sägen mit der säge (3).

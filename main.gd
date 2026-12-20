@@ -319,6 +319,10 @@ func run_test_aid(kind: String) -> void:
 			_tutorial_shown = "-"
 			settings.tutorial = true
 			menu.refresh()
+		"skip_tutorial":
+			tutorial.index = tutorial.steps.size()
+			tutorial.progress = {}
+			_tutorial_shown = "-"
 		"village":
 			population.fill_village(VILLAGE_SIZE)
 			hud.message(tr("MSG_TEST_VILLAGE").format({"count": population.count()}), 5.0)

@@ -41,6 +41,7 @@
 	"TUT_end": "Das war der Anfang. Mehr zeigt dir die Übersicht ({inventory}); das Menü ({pause}) hat alle Einstellungen. Viel Erfolg!",
 	"SET_TUTORIAL": "Tutorial einblenden",
 	"TEST_tutorial": "Tutorial von vorn",
+	"TEST_skip_tutorial": "Tutorial überspringen",
 	"TEST_hunt": "Gewehr, Patronen und Wild vor die Füße",
 	"SET_SHADOWS": "Schatten",
 	"SET_UI_SCALE": "Größe der Anzeigen",

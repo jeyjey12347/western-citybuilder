@@ -183,3 +183,15 @@ func test_the_inventory_shows_slots_and_moves_items_by_drop() -> void:
 	eq(main.state.loadout.slots[20], "hammer", "in den rucksack gelegt")
 	eq(main.state.loadout.slots[1], "", "platz frei")
 	_done(main)
+
+
+func test_the_test_aid_skips_the_tutorial() -> void:
+	var main := await _setup()
+	ok(not main.tutorial.finished(), "das tutorial läuft am anfang")
+	ok(main.hud.tutorial_text() != "", "und zeigt einen text")
+	main.run_test_aid("skip_tutorial")
+	await _frames(3)
+	ok(main.tutorial.finished(), "übersprungen")
+	eq(main.hud.tutorial_text(), "", "der kasten ist weg")
+	ok("skip_tutorial" in main.menu.test_buttons, "knopf im testmenü")
+	_done(main)
