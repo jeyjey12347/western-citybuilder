@@ -10,7 +10,7 @@ const DROPS := 6000
 const FLAKES := 9000
 ## sekunden, bis ein wechsel zu zwei dritteln zu sehen ist
 const EASE := 6.0
-const GLOBALS: Array[String] = ["snow_cover", "ground_wet", "creek_ice"]
+const GLOBALS: Array[String] = ["snow_cover", "ground_wet", "creek_ice", "creek_flood"]
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, skip_vertex_transform, cull_disabled, shadows_disabled, depth_draw_never;
@@ -174,3 +174,5 @@ func _share_ground(weather: Weather) -> void:
 	RenderingServer.global_shader_parameter_set("snow_cover", clampf(weather.snow / 12.0, 0.0, 1.0))
 	RenderingServer.global_shader_parameter_set("ground_wet", weather.wet)
 	RenderingServer.global_shader_parameter_set("creek_ice", weather.ice)
+	# schon unter der schwelle steigt er sichtbar
+	RenderingServer.global_shader_parameter_set("creek_flood", clampf((weather.flow - Weather.FLOOD * 0.6) / (Weather.FLOOD * 0.4 + 0.6), 0.0, 1.0))

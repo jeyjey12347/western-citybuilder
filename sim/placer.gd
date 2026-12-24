@@ -32,6 +32,9 @@ static func factor(state: RefCounted, site_id: int) -> float:
 	if field.is_empty() or int(field.left) <= 0:
 		return 0.0
 	var rich := POOR_SHARE + (1.0 - POOR_SHARE) * float(field.left) / float(field.total)
+	# ohne fließendes wasser geht nichts, und bei hochwasser steht das werk im bach
+	if state.weather.ice > 0.6 or state.weather.flood() > 0.0:
+		return 0.0
 	return float(field.grade) * float(SEASON[state.season()]) * rich
 
 

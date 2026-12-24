@@ -172,6 +172,14 @@ func _feed(state: RefCounted, site: RefCounted) -> void:
 	herd.fed = float(herd.fed) + eaten / need
 
 
+## tiere, die ein ereignis der herde nimmt.
+func lose(state: RefCounted, site: RefCounted, id: String, lost: int, why: String) -> void:
+	site.herd[id] = count(site.herd, id) - lost
+	_clamp_wool(site.herd)
+	_record({"site": site.id, "kind": why, "species": id, "count": lost})
+	state.changed.emit("herd", site.id)
+
+
 func _births(state: RefCounted, site: RefCounted) -> void:
 	var herd: Dictionary = site.herd
 	for id: String in species:

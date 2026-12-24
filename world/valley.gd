@@ -81,6 +81,7 @@ func _build_water(material: Material) -> void:
 func _water_piece(from: float, to: float, material: Material) -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
+	var banks := PackedVector2Array()
 	var indices := PackedInt32Array()
 	var rows := ceili((to - from) / WATER_STEP) + 1
 	var middle := Vector3(Terrain.creek_x((from + to) / 2.0), 0.0, from)
@@ -89,6 +90,7 @@ func _water_piece(from: float, to: float, material: Material) -> void:
 		for offset: float in [-3.6, 3.6]:
 			vertices.append(Vector3(Terrain.creek_x(z) + offset, Terrain.WATER_LEVEL, z) - middle)
 			normals.append(Vector3.UP)
+			banks.append(Vector2(0.0 if offset < 0.0 else 1.0, 0.0))
 	for i in rows - 1:
 		var a := i * 2
 		indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
@@ -96,6 +98,7 @@ func _water_piece(from: float, to: float, material: Material) -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = banks
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

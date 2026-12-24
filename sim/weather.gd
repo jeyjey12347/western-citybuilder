@@ -15,6 +15,13 @@ const CHINOOK_CHANCE := 0.018
 ## so viele tage wetter rechnet ein alter spielstand nach
 const CATCH_UP_DAYS := 20
 
+## ein gewitter bringt so oft hagel
+const HAIL_CHANCE := 0.04
+const NEUTRAL := {"mean": 10.0, "rain": 2, "storm": 0, "hail": false, "flood": 0.0}
+## schmelzwasser und regen in den bach, je monat (märz zuerst): die berge tauen im mai und juni
+const RUNOFF := [0.8, 1.0, 1.5, 1.4, 0.5, 0.3, 0.3, 0.3, 0.4, 0.4, 0.4, 0.5]
+const FLOOD := 1.5
+
 static var _shared := {}
 
 var data := {}
@@ -24,6 +31,12 @@ var snow := 0.0
 var wet := 0.0
 var ice := 0.0
 var minutes := 0.0
+## stand des bachs: 0 = üblich, ab FLOOD tritt er über die ufer
+var flow := 0.0
+## was gestern war: mittlere temperatur, stunden mit regen und schneesturm, hagel, höchster stand über dem ufer
+var yesterday := NEUTRAL.duplicate()
+## für tests und läufe ohne wetter: die zeit geht weiter, sonst ändert sich nichts
+var still := false
 ## harter winter? func(jahr) -> bool, dieselbe antwort wie bei der viehzucht
 var is_hard := func(_year: int) -> bool: return false
 
@@ -35,6 +48,7 @@ var _air_goal := 0.0
 var _air_left := 0
 var _push := 0.0
 var _forced := NAN
+var _today := {"sum": 0.0, "hours": 0, "rain": 0, "storm": 0, "hail": false, "flood": 0.0}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -66,11 +80,16 @@ func restart(seed_value: int) -> void:
 	_air_left = 24
 	_push = 0.0
 	_forced = NAN
+	flow = 0.0
+	yesterday = NEUTRAL.duplicate()
+	_clear_today()
 
 
 ## bringt das wetter auf den stand der spieluhr; sprünge werden stunde für stunde nachgerechnet.
 func advance_to(total_minutes: float) -> void:
 	minutes = maxf(total_minutes, minutes)
+	if still:
+		_hour = int(minutes / 60.0)
 	while (_hour + 1) * 60.0 <= minutes:
 		_hour += 1
 		_step()
@@ -107,6 +126,11 @@ func felt(sheltered: bool) -> float:
 	return temperature() - 8.0 * float(look().wind) - (5.0 if kind in ["regen", "gewitter"] else 0.0)
 
 
+## wie weit der bach über die ufer steht, 0 bis 1.
+func flood() -> float:
+	return clampf((flow - FLOOD) / 0.6, 0.0, 1.0)
+
+
 # --- boden ---
 
 ## aufgeweichter boden bremst, gefrorener und verschneiter nicht.
@@ -116,6 +140,14 @@ func mud() -> float:
 
 func walk_factor() -> float:
 	return (1.0 - 0.45 * smoothstep(8.0, 60.0, snow)) * (1.0 - 0.2 * mud())
+
+
+## arbeit im freien: regen, strenger frost und tiefer schnee bremsen.
+func work_factor() -> float:
+	var factor := 0.85 if kind in ["regen", "gewitter"] else 1.0
+	if temperature() < -10.0:
+		factor *= 0.8
+	return factor * (1.0 - 0.2 * smoothstep(15.0, 60.0, snow))
 
 
 func horse_factor() -> float:
@@ -155,6 +187,23 @@ func _step() -> void:
 		_change()
 	_move_air()
 	_ground()
+	_note()
+
+
+func _clear_today() -> void:
+	_today = {"sum": 0.0, "hours": 0, "rain": 0, "storm": 0, "hail": false, "flood": 0.0}
+
+
+## führt tagebuch; um mitternacht wird aus heute gestern.
+func _note() -> void:
+	_today.sum += _temperature_at(_hour * 60.0)
+	_today.hours += 1
+	_today.rain += int(kind in ["regen", "gewitter"])
+	_today.storm += int(kind == "schneesturm")
+	_today.flood = maxf(_today.flood, flood())
+	if _hour % 24 == 0:
+		yesterday = {"mean": _today.sum / _today.hours, "rain": _today.rain, "storm": _today.storm, "hail": _today.hail, "flood": _today.flood}
+		_clear_today()
 
 
 func _hard() -> bool:
@@ -187,6 +236,8 @@ func _ground() -> void:
 	if melted <= 0.0 and float(look().rain) <= 0.0:
 		wet -= 0.012 + maxf(degrees, 0.0) * 0.002 + float(look().wind) * 0.02
 	wet = clampf(wet, 0.0, 1.0)
+	var running: float = RUNOFF[_month_at(_hour * 60.0)]
+	flow = maxf(flow + (float(look().rain) * 0.085 + melted * 0.03) * running * (0.5 + wet) - flow * 0.045, 0.0)
 	ice = clampf(ice + (minf(degrees + 3.0, 0.0) * -0.0012 if degrees < 0.0 else -degrees * 0.004), 0.0, 1.0)
 
 
@@ -243,6 +294,7 @@ func _begin_wet(hour: int) -> void:
 			kind = "schneefall"
 	elif _warm_month() and hour >= 12 and hour <= 21 and _rng.randf() < 0.75:
 		kind = "gewitter"
+		_today.hail = _today.hail or _rng.randf() < HAIL_CHANCE
 		_left = _rng.randi_range(1, 4)
 	else:
 		kind = "regen"
@@ -255,6 +307,7 @@ func to_dict() -> Dictionary:
 	return {
 		"kind": kind, "snow": snow, "wet": wet, "ice": ice, "hour": _hour, "minutes": minutes, "left": _left,
 		"air": _air, "air_goal": _air_goal, "air_left": _air_left, "push": _push,
+		"flow": flow, "yesterday": yesterday.duplicate(), "today": _today.duplicate(),
 		"seed": str(_rng.seed), "state": str(_rng.state),
 	}
 
@@ -279,5 +332,18 @@ func from_dict(saved: Dictionary, now: float) -> void:
 	_air_left = int(saved.air_left)
 	_push = float(saved.push)
 	_forced = NAN
+	flow = maxf(float(saved.get("flow", 0.0)), 0.0)
+	yesterday = _diary(saved.get("yesterday", {}), NEUTRAL)
+	_clear_today()
+	_today = _diary(saved.get("today", {}), _today)
 	_rng.seed = String(saved.seed).to_int()
 	_rng.state = String(saved.state).to_int()
+
+
+## json kennt keine ganzen zahlen: jedes feld bekommt die art zurück, die es im muster hat.
+func _diary(saved: Dictionary, pattern: Dictionary) -> Dictionary:
+	var result := pattern.duplicate()
+	for key: String in pattern:
+		if saved.has(key):
+			result[key] = type_convert(saved[key], typeof(pattern[key]))
+	return result

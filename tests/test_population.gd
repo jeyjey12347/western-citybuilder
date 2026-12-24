@@ -13,6 +13,8 @@ func _flat(_x: float, _z: float) -> float:
 
 func _new() -> Population:
 	var state := WorldState.new(Catalog.load_default())
+	# hier zählen die regeln ohne wetter; was es anrichtet, prüft test_hardship.gd
+	state.weather.still = true
 	state.height_at = _flat
 	state.water_at = func(_x: float, _z: float) -> bool: return false
 	state.trees = [Vector2(12, 0), Vector2(16, 6)]

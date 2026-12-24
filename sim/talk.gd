@@ -11,6 +11,10 @@ static func greeting(people: RefCounted, r: RefCounted) -> String:
 
 
 static func mood(people: RefCounted, r: RefCounted, temperature: float) -> String:
+	if r.cold_day >= people.state.day - 1:
+		return "Bei uns im Haus ist es eiskalt. Wir brauchen Brennholz."
+	if people.state.weather.kind == "schneesturm":
+		return "Bei dem Sturm setzt keiner einen Fuß vor die Tür."
 	if temperature < 0.0:
 		return "Diese Kälte geht in die Knochen."
 	var parts: Dictionary = people.satisfaction_parts(r)

@@ -27,7 +27,7 @@ func _shot(name: String, at: Vector2, target: Vector2, kind: String, degrees: fl
 	main.population.skip_to(main.clock.total_minutes)
 	main._jump_weather()
 	main.state.weather.force(kind, degrees)
-	for key: String in ["snow", "wet", "ice"]:
+	for key: String in ["snow", "wet", "ice", "flow"]:
 		main.state.weather.set(key, ground.get(key, 0.0))
 	main._jump_weather()
 	main.travel_to(at)
@@ -69,7 +69,26 @@ func _run() -> void:
 	await _shot("wetter_9_winter_wald", Vector2(5200, 100), Vector2(0, 0), "klar", -14.0, 12.0, 53, {"snow": 25.0, "ice": 1.0})
 	await _shot("wetter_10_eis", Vector2(Terrain.creek_x(-40.0) + 5.0, -40), Vector2(Terrain.creek_x(-48.0), -48), "klar", -14.0, 11.0, 53, {"snow": 14.0, "ice": 1.0}, -0.35)
 	await _shot("wetter_11_nacht", start, creek, "schneefall", -8.0, 21.0, 50, {"snow": 18.0, "ice": 0.6})
+	await _shot("wetter_13_hochwasser", start, creek, "regen", 9.0, 12.0, 12, {"wet": 1.0, "flow": 2.1})
+	await _shot("wetter_14_hochwasser_nah", Vector2(Terrain.creek_x(-40.0) + 9.0, -40), Vector2(Terrain.creek_x(-52.0), -52), "bewoelkt", 9.0, 12.0, 12, {"wet": 1.0, "flow": 2.1}, -0.2)
 	var state: RefCounted = main.state
+	if only.is_empty() or "fenster" in only:
+		var field: int = state.start_site("feld", Terrain.creek_x(30.0) + 25.0, 30.0, 0.0)
+		state.sites[field].field = {"crop": "getreide", "stage": "gesaet", "care": true, "water": 0.2, "dry": 2}
+		for i in 3:
+			main.population.add_resident(Vector2(0, i))
+		main.panels.open_field(field)
+		for i in 4:
+			await process_frame
+		root.get_texture().get_image().save_png(out + "/wetter_15_feld.png")
+		main.state.weather.yesterday.mean = -6.0
+		state.finish_site(state.start_site("blockhuette", -20.0, 24.0, 0.0))
+		main.population.assign_homes()
+		main.panels.open_overview()
+		for i in 4:
+			await process_frame
+		root.get_texture().get_image().save_png(out + "/wetter_16_uebersicht.png")
+		main.panels.close()
 	var id: int = state.start_site("blockhuette", -6.0, 10.0, 0.0)
 	state.finish_site(id)
 	await _shot("wetter_12_unterm_dach", start, creek, "regen", 8.0, 12.0, 6, {"wet": 1.0})

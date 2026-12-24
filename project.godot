@@ -34,6 +34,10 @@ ground_wet={
 "type": "float",
 "value": 0.0
 }
+creek_flood={
+"type": "float",
+"value": 0.0
+}
 creek_ice={
 "type": "float",
 "value": 0.0

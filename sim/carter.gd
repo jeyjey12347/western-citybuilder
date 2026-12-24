@@ -4,6 +4,7 @@ extends RefCounted
 ## essen, material für die betriebe, saatgut und die waren, die die dörfler im laden kaufen.
 
 const Economy = preload("res://sim/economy.gd")
+const Hardship = preload("res://sim/hardship.gd")
 const Bank = preload("res://sim/bank.gd")
 
 
@@ -15,6 +16,8 @@ static func _data(state: RefCounted, key: String) -> float:
 static func plan(state: RefCounted, people: RefCounted) -> Dictionary:
 	# last = -1: noch nie gefahren
 	var since: int = state.day - int(state.trip.last) if int(state.trip.last) >= 0 else state.day
+	if Hardship.snowed_in(state):
+		return {}
 	if not state.wagon_here() or state.wagon_busy or int(state.trip.last) >= 0 and since < int(_data(state, "trip_days")):
 		return {}
 	var sell := {}
@@ -153,7 +156,7 @@ static func depart(state: RefCounted, people: RefCounted, r: RefCounted) -> Stri
 	if trouble != "":
 		return trouble
 	state.wagon_away = true
-	state.trip = {"carter": r.id, "back": state.day + int(_data(state, "trip_days")), "last": state.day, "wage": wage_for_trip(state, trip.sell, trip.buy)}
+	state.trip = {"carter": r.id, "back": state.day + Hardship.trip_days(state), "last": state.day, "wage": wage_for_trip(state, trip.sell, trip.buy)}
 	r.away = state.day
 	return ""
 

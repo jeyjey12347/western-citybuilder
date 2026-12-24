@@ -8,6 +8,7 @@ extends SceneTree
 const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
 const Economy = preload("res://sim/economy.gd")
+const Hardship = preload("res://sim/hardship.gd")
 const Business = preload("res://sim/business.gd")
 
 const TRIP_MINUTES := 2880
@@ -29,6 +30,10 @@ var free_growth := false
 ## `betriebe=privat`: der bot baut mühle, bäckerei, schmiede und schreinerei nicht selbst, das überlässt er den bewohnern
 var leave_trades := false
 var use_carter := false
+## `wetter=aus` zum vergleichen; gezählt wird, was es anrichtet
+var with_weather := true
+var weather_seed := 1865
+var hardship := {}
 var carter_id := -1
 var seen_trip := -1
 var back_day := -1
@@ -50,6 +55,8 @@ func _initialize() -> void:
 			"bank": bank_on = parts[1] == "an"
 			"wachstum": ambitious = parts[1] == "ehrgeizig"
 			"zuzug": free_growth = parts[1] == "frei"
+			"wetter": with_weather = parts[1] != "aus"
+			"zufall": weather_seed = int(parts[1])
 			"fuhrmann": use_carter = parts[1] == "an"
 			"betriebe": leave_trades = parts.size() > 1 and parts[1] == "privat"
 	_run.call_deferred()
@@ -288,7 +295,7 @@ func _trip(day: int) -> void:
 	if state.trade(sell, buy, false) != "":
 		return
 	state.wagon_away = true
-	back_day = day + 2
+	back_day = day + Hardship.trip_days(state)
 	last_trip = day
 	counters.trips += 1
 	counters.sold += Economy.revenue(state, sell)
@@ -420,6 +427,8 @@ func _run() -> void:
 	if free_growth:
 		state.catalog.growth.gate_from = 1000000
 	people.observer = Vector2.INF
+	state.weather.restart(weather_seed)
+	state.weather.still = not with_weather
 	people.arrived.connect(func(_r: RefCounted) -> void: counters.arrived += 1)
 	people.left.connect(func(_r: RefCounted) -> void: counters.left += 1)
 	people.closed.connect(func(_r: RefCounted, b: String) -> void:
@@ -444,6 +453,9 @@ func _run() -> void:
 				continue
 			if int(now / 1440.0) != state.day:
 				state.new_day(day)
+			for event: Dictionary in state.weather_log:
+				hardship[event.kind] = int(hardship.get(event.kind, 0)) + maxi(int(event.count), int(event.get("fields", 0)))
+			state.weather_log.clear()
 			if minute == 21 * 60:
 				sample.sat += _fed(day)
 				sample.mood += _mood()
@@ -462,4 +474,5 @@ func _run() -> void:
 		if day % state.catalog.days_per_year == state.catalog.days_per_year - 1:
 			_report(day, false)
 	_report(days, true)
+	print("folgen des wetters: ", hardship)
 	quit()

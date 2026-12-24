@@ -44,7 +44,7 @@ func _run() -> void:
 	var stock := state.livestock
 	var site: RefCounted = state.sites[id]
 	var days_in_year: int = state.catalog.days_per_year
-	var lost := {"winter": 0, "hard_winter": 0, "starved": 0}
+	var lost := {"winter": 0, "hard_winter": 0, "starved": 0, "blizzard": 0}
 	var born := 0
 	var earned := 0.0
 	print("jahr  rinder schafe  heu  wolle  geboren  verlust  erlös")

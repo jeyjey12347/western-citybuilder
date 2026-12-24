@@ -1,6 +1,6 @@
 extends SceneTree
 ## ein bauer mit eigenem hof über viele jahre, mit den echten regeln für betrieb, arbeit und markt.
-## aufruf: godot --headless --path . -s res://tools/bauer_lauf.gd -- jahre=10 [alles]
+## aufruf: godot --headless --path . -s res://tools/bauer_lauf.gd -- jahre=10 [alles] [wetter=aus] [haus=aus] [zufall=1865]
 
 const Catalog = preload("res://sim/catalog.gd")
 const WorldState = preload("res://sim/world_state.gd")
@@ -10,12 +10,22 @@ const Business = preload("res://sim/business.gd")
 var years := 10
 ## `alles`: jeden verkaufstag zeigen
 var verbose := false
+## zum vergleichen: ohne wetter, ohne haus (dann friert der bauer im winter)
+var with_weather := true
+var with_house := true
+var seed_value := 1865
 
 
 func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "alles":
 			verbose = true
+		if arg == "wetter=aus":
+			with_weather = false
+		if arg == "haus=aus":
+			with_house = false
+		if arg.begins_with("zufall="):
+			seed_value = int(arg.get_slice("=", 1))
 		if arg.begins_with("jahre="):
 			years = int(arg.get_slice("=", 1))
 	_run.call_deferred()
@@ -28,6 +38,13 @@ func _run() -> void:
 	state.trees = []
 	state.rocks = []
 	state.wagon_storage.counts.clear()
+	state.weather.restart(seed_value)
+	state.weather.still = not with_weather
+	if with_house:
+		# eine hütte und genug brennholz, wie es der bürgermeister stellt
+		for z: float in [-30.0, -45.0]:
+			state.finish_site(state.start_site("blockhuette", -20.0, z, 0.0))
+		state.drop("stamm", 12 * years, -10.0, -30.0)
 	state.catalog.buildings.koppel.min_eaters = 0
 	for trade: String in Business.trades(state):
 		if trade != "koppel":

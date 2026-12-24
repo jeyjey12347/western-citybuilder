@@ -26,8 +26,12 @@ render_mode blend_mix, cull_disabled;
 varying vec3 world;
 global uniform float creek_ice;
 global uniform float snow_cover;
+global uniform float creek_flood;
 
 void vertex() {
+	// bei hochwasser steigt der bach und tritt über die ufer (UV.x: linkes und rechtes ufer)
+	VERTEX.x += (UV.x * 2.0 - 1.0) * 8.4 * creek_flood;
+	VERTEX.y += 0.75 * creek_flood;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -41,10 +45,17 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(ripple, 0.0)).xyz);
 	float glint = smoothstep(0.82, 1.0, sin(world.z * 0.8 + TIME * 1.4 + a * 3.0) * sin(world.x * 2.7 + b * 2.0));
 	ALBEDO = mix(vec3(0.05, 0.17, 0.23), vec3(0.45, 0.62, 0.7), glint * 0.5);
+	// hochwasser führt erde mit
+	ALBEDO = mix(ALBEDO, vec3(0.17, 0.11, 0.055), creek_flood * 0.85);
 	ALBEDO = mix(ALBEDO, mix(vec3(0.42, 0.55, 0.62), vec3(0.8, 0.84, 0.9), snow_cover * 0.85), ice);
-	ROUGHNESS = mix(0.08, 0.45, ice);
-	METALLIC = 0.2 * (1.0 - ice);
-	ALPHA = mix(0.86, 1.0, ice);
+	ROUGHNESS = mix(mix(0.08, 0.4, creek_flood), 0.45, ice);
+	METALLIC = 0.2 * (1.0 - ice) * (1.0 - creek_flood);
+	SPECULAR = mix(0.5, 0.25, creek_flood);
+	// über den ufern läuft es unregelmäßig aus statt an einer geraden kante
+	float bank = min(UV.x, 1.0 - UV.x) * 2.0;
+	float ragged = sin(world.z * 0.9 + sin(world.x * 0.6) * 1.5) * 0.06 + sin(world.z * 2.7 + world.x) * 0.03 + 0.1;
+	float runs_out = mix(1.0, smoothstep(ragged, ragged + 0.14, bank), smoothstep(0.0, 0.15, creek_flood));
+	ALPHA = mix(0.86, 1.0, ice) * runs_out;
 }
 """
 
@@ -155,6 +166,7 @@ func _build_ground() -> void:
 func _build_water() -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
+	var banks := PackedVector2Array()
 	var indices := PackedInt32Array()
 	var rows := Terrain.SIZE / 2 + 1
 	for i in rows:
@@ -162,6 +174,7 @@ func _build_water() -> void:
 		for offset: float in [-3.6, 3.6]:
 			vertices.append(Vector3(Terrain.creek_x(z) + offset, Terrain.WATER_LEVEL, z))
 			normals.append(Vector3.UP)
+			banks.append(Vector2(0.0 if offset < 0.0 else 1.0, 0.0))
 	for i in rows - 1:
 		var a := i * 2
 		indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
@@ -172,6 +185,7 @@ func _build_water() -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = banks
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var water := ArrayMesh.new()
 	water.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

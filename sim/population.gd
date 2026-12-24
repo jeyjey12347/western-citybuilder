@@ -24,6 +24,7 @@ const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
 const Saloon = preload("res://sim/saloon.gd")
 const Carter = preload("res://sim/carter.gd")
+const Hardship = preload("res://sim/hardship.gd")
 const Placer = preload("res://sim/placer.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
@@ -40,6 +41,8 @@ const MAX_FARMERS := 4
 ## aufträge, die an einem bestimmten betrieb hängen
 const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern", "schneidern", "waschen", "hueten"]
 const PATHS_PER_CALL := 4
+## arbeit unter freiem himmel
+const OUTDOOR := ["faellen", "holen", "bauen", "brechen", "feld", "waschen", "hueten", "tragen"]
 ## so weit weg braucht niemand einen richtigen weg
 const PATH_RANGE := 200.0
 
@@ -65,6 +68,9 @@ var _arrival_day := 0
 var _arrival_pool := 0.0
 var _reserved := {}
 var _paths_left := PATHS_PER_CALL
+## wie das wetter wege und arbeit im freien bremst, einmal je stunde nachgesehen
+var _pace := 1.0
+var _outdoors := 1.0
 
 
 static func load_data() -> Dictionary:
@@ -294,6 +300,8 @@ func plan(_r: Resident, minutes: float) -> String:
 		return "schlafen"
 	if hour < 7.0:
 		return "aufstehen"
+	if state.weather.kind == "schneesturm":
+		return "unterstand"
 	if hour >= 19.0:
 		return "feuer"
 	# nach einer schlägerei oder einem schuss sitzt man am lager
@@ -312,6 +320,7 @@ func plan(_r: Resident, minutes: float) -> String:
 func advance(minutes: float) -> void:
 	var before := total_minutes
 	total_minutes += minutes
+	state.weather.advance_to(total_minutes)
 	_paths_left = PATHS_PER_CALL
 	if int(before / 60.0) != int(total_minutes / 60.0):
 		_hourly()
@@ -328,6 +337,8 @@ func advance(minutes: float) -> void:
 
 
 func _hourly() -> void:
+	_pace = state.weather.walk_factor()
+	_outdoors = state.weather.work_factor()
 	var bar := Saloon.site(state)
 	_bar_id = bar.id if bar != null else -1
 	var day := int(total_minutes / 1440.0)
@@ -355,7 +366,7 @@ func _step(r: Resident) -> void:
 			_start_standing(r)
 	r.previous = r.position
 	match now:
-		"schlafen", "aufstehen":
+		"schlafen", "aufstehen", "unterstand":
 			_walk_to(r, door(r))
 		"essen":
 			_walk_to(r, camp() + _seat(r, 2.2))
@@ -393,7 +404,7 @@ func _walk_to(r: Resident, goal: Vector2, near: float = 0.3) -> bool:
 	else:
 		r.path = PackedVector2Array()
 		r.path_goal = Vector2.INF
-	var left := HEAVY_WALK if r.carrying == "stamm" else WALK
+	var left := (HEAVY_WALK if r.carrying == "stamm" else WALK) * _pace
 	while left > 0.0:
 		var next := goal if r.path.is_empty() or r.path_goal.distance_to(goal) > 1.0 else r.path[0]
 		var gap := r.position.distance_to(next)
@@ -522,6 +533,8 @@ func _work_speed(r: Resident) -> float:
 		speed *= float(trait_data(id).get("work", 1.0))
 	if r.hangover == int(r.clock / 1440.0):
 		speed *= Saloon.HANGOVER_SPEED
+	if r.order in OUTDOOR:
+		speed *= _outdoors
 	return speed
 
 
@@ -832,6 +845,9 @@ func satisfaction_parts(r: Resident) -> Dictionary:
 		if other != r and other.position.distance_to(r.position) < 40.0:
 			neighbours += 1
 	var day := int(total_minutes / 1440.0)
+	# in einem kalten haus wohnt keiner gern
+	if r.cold_day >= day - 1:
+		home = maxf(home - 30.0, 0.0)
 	var food := 35.0 if state.season() == 3 else 50.0
 	if r.fed_day >= day - 1:
 		food = 90.0 if r.variety else 80.0
@@ -982,6 +998,7 @@ func _new_day(day: int) -> void:
 			_rent(r)
 			_eat(r, day)
 			_spend(r, day)
+	Hardship.heat(state, self, day)
 	var total := 0.0
 	var real := 0
 	for r: Resident in residents.values():

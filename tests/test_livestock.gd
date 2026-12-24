@@ -11,6 +11,8 @@ const Business = preload("res://sim/business.gd")
 
 func _new() -> WorldState:
 	var state := WorldState.new(Catalog.load_default())
+	# hier zählen die regeln ohne wetter; was es anrichtet, prüft test_hardship.gd
+	state.weather.still = true
 	state.predators.clear()
 	# weit weg, damit es nicht vom heu der koppel mitfrisst
 	state.horse.position = Vector2(-140, -140)

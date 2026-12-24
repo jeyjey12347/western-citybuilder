@@ -19,6 +19,7 @@ const Placer = preload("res://sim/placer.gd")
 const Wildlife = preload("res://sim/wildlife.gd")
 const Horse = preload("res://sim/horse.gd")
 const Predators = preload("res://sim/predators.gd")
+const Hardship = preload("res://sim/hardship.gd")
 const Livestock = preload("res://sim/livestock.gd")
 const Weather = preload("res://sim/weather.gd")
 const Loadout = preload("res://sim/loadout.gd")
@@ -78,6 +79,13 @@ var livestock: Livestock
 ## wolf, puma und bär
 var predators: Predators
 var weather := Weather.new()
+## was das wetter angerichtet hat, bis es jemand abholt: {"kind", "count", ..}
+var weather_log: Array = []
+## haus -> angebrochener stamm im herd, und wie viele häuser heute kalt sind
+var hearth := {}
+var cold_homes := 0
+## abstand zur bachmitte in metern; kommt von der karte
+var creek_gap := func(_x: float, _z: float) -> float: return INF
 ## koppel -> tag, an dem zuletzt jemand bei der herde war
 var tended := {}
 ## bäume und felsen außerhalb der mitte. sie stehen nicht in listen, sondern kommen aus der geländeformel;
@@ -969,6 +977,21 @@ func collect(site_id: int) -> int:
 	return moved
 
 
+## nimmt einen stamm zum heizen: erst aus lagern und ausgängen, dann vom boden in der mitte.
+func burn_log() -> bool:
+	for site: Site in near_sites():
+		if site.business.has("owner"):
+			continue
+		for stored: Storage in [site.storage, site.output]:
+			if stored != null and stored.remove("stamm", 1) > 0:
+				changed.emit("station", site.id)
+				return true
+	for id: int in items:
+		if items[id].good == "stamm" and is_near(Vector2(items[id].x, items[id].z)):
+			return take_item(id, 1) > 0
+	return false
+
+
 # --- felder ---
 
 func field_task(site_id: int) -> String:
@@ -1249,6 +1272,7 @@ func new_day(day_index: int) -> void:
 	while day < day_index:
 		var before := season()
 		day += 1
+		weather.advance_to(day * 1440.0)
 		Economy.new_day(self)
 		_spoil()
 		if season() != before:
@@ -1256,12 +1280,13 @@ func new_day(day_index: int) -> void:
 			wildlife.on_season(season())
 			livestock.on_season(self, season())
 			predators.on_season(season())
+		Hardship.new_day(self)
 		_spoil_carcasses()
 		wildlife.new_day(observer)
 		livestock.new_day(self)
 		predators.new_day(self)
 		horse.new_day(season(), _hay_for_horse)
-		var coming := day % Economy.MERCHANT_DAYS == 0 and is_settlement()
+		var coming := day % Economy.MERCHANT_DAYS == 0 and is_settlement() and not Hardship.snowed_in(self)
 		merchant = {"day": day, "stock": Economy.MERCHANT_STOCK.duplicate()} if coming else {}
 	day = day_index
 	for tree_id: int in felled.keys():
@@ -1437,7 +1462,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "hearth": _string_keys(hearth), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1548,6 +1573,10 @@ func from_dict(data: Dictionary) -> void:
 	known_places = {}
 	for key: String in data.get("known_places", {}):
 		known_places[key] = int(data.known_places[key])
+	hearth = {}
+	for key: String in data.get("hearth", {}):
+		hearth[int(key)] = float(data.hearth[key])
+	weather_log = []
 	tended = {}
 	for key: String in data.get("tended", {}):
 		tended[int(key)] = int(data.tended[key])

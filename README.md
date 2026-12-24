@@ -114,6 +114,18 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.3b (wetter wirkt auf das dorf)
+
+`git pull`, `./start.sh`. am schnellsten mit den testhilfen "Dorf mit 45 Bewohnern", "Baumaterial hinlegen", "Zur nächsten Jahreszeit springen" und "Hagel, Hochwasser, Dürre, Frost (reihum)".
+
+1. **feld am bach:** feld höchstens 45 m vom bach anlegen, säen, testhilfe bis "Dürre" drücken. das feldfenster (`e`) zeigt den boden und die erwartete ernte. bewässern (schaufel, linke maustaste) oder jemanden mit "Feldarbeit" beauftragen.
+2. **hagel:** die erwartete ernte sinkt.
+3. **hochwasser:** ein paar bretter ans ufer legen, testhilfe bis "Hochwasser": sie sind weg, der bach ist breit und braun.
+4. **winter:** bewohner in hütten, übersicht: "Brennholz". ohne stämme im lager kommt die meldung, dass es kalt ist; frag jemanden, wie es ihm geht.
+5. **schneesturm** (testhilfe "Nächstes Wetter"): alle gehen nach hause. nach bozeman kommst du nicht.
+
+bekannt: gebäude nehmen keinen schaden. am spielanfang im märz brauchen auch zelte schon etwas holz und nehmen es sich von stapeln am boden.
+
 ## test von 6.3a (wetter)
 
 `git pull`, `./start.sh`. oben links stehen jetzt wetter, temperatur und schneehöhe. die testhilfe "Nächstes Wetter" zeigt reihum jede art.
@@ -125,7 +137,7 @@ gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) un
 5. **ein winter im echten spiel:** testhilfe "Zur nächsten Jahreszeit springen" bis zum winter, dann ein paar tage spielen.
 6. **messen:** `F3` bei klarem himmel, regen und schneesturm an derselben stelle.
 
-bekannt: dorf, felder und vieh merken vom wetter noch nichts (6.3b). auf dächern, wagen und felsen liegt kein schnee. kein ton.
+bekannt: auf dächern, wagen und felsen liegt kein schnee. kein ton.
 
 ## test der bodentexturen
 

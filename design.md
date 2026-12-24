@@ -113,7 +113,7 @@ werte gerundet nach den [klimamitteln von bozeman 1991–2020](https://www.clima
 | herbst | 22 bis 6 / 6 bis −6 | 33 % | ernte, vorräte anlegen |
 | winter | 1 bis 3 / −9 bis −8 | 34 %, meist schnee | heizen, kein wachstum, tiefschnee |
 
-**wetter:** gebaut in 6.3a mit monatswerten, siehe 9.23. die wirkung auf felder, wege, vieh und bewohner kommt mit 6.3b.
+**wetter:** gebaut in 6.3a mit monatswerten, siehe 9.23. die wirkung auf felder, wege, vieh und bewohner steht in 9.24.
 
 ### 4.4 nachwachsen
 - gefällte bäume wachsen in 4 jahreszeiten (60 tagen, ein jahr) nach (so gebaut in 5.6): erst bleibt nur der stumpf (etwa 6 tage), dann wächst ein setzling neben ihm, der stumpf verschwindet bei 60 % und am ende steht wieder ein ausgewachsener baum. das wachsen ist sichtbar und fliesst mit der tageszeit (`regrowth()` in `sim/world_state.gd`, anzeige in `world/state_view.gd`). ein setzling ist kein hindernis und lässt sich nicht fällen. unter einem gebäude wächst nichts.
@@ -344,7 +344,7 @@ brot 2 NE, frischfleisch 12, trockenfleisch 10, gemüse 8. getreide und mehl zä
 
 kontrolle bei 500 bewohnern: 30 000 NE je jahr ≈ 234 feldeinheiten zu 400 m² (gut 9 hektar) ≈ 3 % der arbeitskraft für den feldbau, falls nur brot gegessen wird. mahlen und backen kommen dazu.
 
-**heizen:** jedes bewohnte haus braucht 0,5 stämme je wintertag. bei 125 häusern sind das etwa 2 holzfäller.
+**heizen (gebaut in 6.3b, siehe 9.24):** jedes bewohnte haus braucht 0,5 stämme je wintertag. bei 125 häusern sind das etwa 2 holzfäller.
 
 ### 8.5 lager und transport
 - jedes lager hat plätze in kg und eine warenliste.
@@ -788,7 +788,29 @@ ein bauer hält mit raubtieren im lauf 10 statt 18 jahre durch (`tools/bauer_lau
 
 **aufbau.** `sim/weather.gd` rechnet, `world/weather_view.gd` zeigt niederschlag und blitze, `world/sky.gd` malt himmel und wolken. schneedecke, nässe und eis sind globale shaderwerte (`snow_cover`, `ground_wet`, `creek_ice`), die boden, bäume, gras und bach lesen.
 
-**nicht gebaut:** wirkung auf felder, bewohner, träger, vieh und goldwäsche (6.3b); dürre, hagel, hochwasser; warme kleidung für dich; schnee auf dächern, wagen und felsblöcken; spuren im schnee; donner und wind als ton (es gibt noch keinen ton).
+**wirkung auf das dorf:** siehe 9.24.
+
+**nicht gebaut:** warme kleidung für dich; schnee auf dächern, wagen und felsblöcken; spuren im schnee; donner und wind als ton (es gibt noch keinen ton).
+
+### 9.24 das wetter wirkt auf das dorf (6.3b)
+
+gerechnet wird einmal am tag aus dem tagebuch des wetters (`Weather.yesterday`), in `sim/hardship.gd`.
+
+**felder.** jedes gesäte feld hat eine feuchte (0 bis 1): regen füllt sie, sonne und wärme zehren. unter 0,25 zählt der tag als dürretag und kostet 10 % der ernte, höchstens 50 % (8.3). hagel kostet 30 %, er kommt mit jedem 25. gewitter. **bewässern:** felder bis 45 m vom bach lassen sich vom bach her wässern (60 minuten, schaufel); wer den auftrag "Feldarbeit" hat, macht es von selbst. beleg: das territorium montana hat die bewässerung am [12. januar 1865 per gesetz](https://www.law.cornell.edu/supremecourt/text/87/670) geregelt, zugunsten derer, die am wasser land haben. der graben selbst wird nicht gezeigt.
+
+**heizen.** jedes bewohnte haus verbrennt stämme aus lagern, ausgängen und vom boden der mitte: 0,5 am mittleren wintertag (−4 °c), bis 1,6 bei strengem frost, ab 5 °c nichts; ein zelt braucht das 1,4-fache, wer heizkohle gekauft hat, drei tage lang die hälfte. über den winter sind das je hütte 7 bis 9 stämme. zum vergleich: [ein bericht der armee von 1884](https://historicaltidbits.blogspot.com/2016/10/cords-of-wood.html) nennt fünf klafter für das haus eines offiziers in dakota, offene kamine verbrauchten ein vielfaches. fehlt holz, ist das haus kalt: zufriedenheit mit dem wohnen −30, nach drei kalten tagen zwei tage krank. niemand stirbt. die übersicht nennt den tagesbedarf.
+
+**schneesturm.** alle bleiben im haus, der lohn läuft weiter. auf offener weide sterben 5 % der schafe und 1,5 % der rinder; mit hirte oder besitzer zwei fünftel davon, im pferch ein fünftel.
+
+**wege und arbeit.** bewohner gehen im schnee und schlamm so viel langsamer wie du (9.23). arbeit im freien: regen −15 %, unter −10 °c −20 %, tiefer schnee bis −20 %.
+
+**fahrten nach bozeman:** im schneesturm oder über 50 cm schnee keine (auch kein händler), über 15 cm oder bei hochwasser drei tage statt zwei.
+
+**bach.** er steigt durch regen und schmelzwasser, am stärksten im mai und juni, wenn die berge tauen; etwa jedes vierte jahr tritt er bis 12 m weit über die ufer. hochwasser nimmt liegende waren und die saat mit, die goldwäsche ruht (auch bei eis). gebäude nehmen noch keinen schaden, weil es noch keinen verfall gibt (7.4).
+
+**läufe mit und ohne wetter.** `tools/schnelllauf.gd` (180 tage, 7 leute, `wetter=aus` zum vergleich): gleich viele leute, niemand friert, solange einer fällt, kasse im selben bereich. `tools/bauer_lauf.gd`: ein hof hält 7 bis 8 jahre statt 10.
+
+**spielwerte:** alle prozente, schwellen und die häufigkeit von hagel und hochwasser. **nicht gebaut:** schäden an gebäuden, feuer bei dürre (6.5), heuschrecken, krankheiten außer der erkältung, figur im hochwasser, wetter im gespräch über zwei sätze hinaus.
 
 ## 10. bewohner
 
@@ -884,10 +906,10 @@ nur bei beidseitiger herausforderung: blick halten, signal nach zufälligen 1,5�
 | gefahr | auslöser | gegenmittel |
 |---|---|---|
 | seuche | abort näher als 20 m am brunnen, überbelegung | brunnen, arzt, trennung |
-| dürre | 10 % je sommer | vorräte, bewässerung |
+| dürre (gebaut, 9.24) | entsteht aus dem wetter, feld für feld | vorräte, bewässerung |
 | präriefeuer | dürre und gewitter | brandschneise, löschtrupp |
-| schneesturm | 20 % je winter | brennholz, heu, vorräte |
-| hochwasser | frühling nach starkem regen | nicht am ufer bauen |
+| schneesturm (gebaut, 9.23) | etwa alle zwei jahre | brennholz, heu, vorräte |
+| hochwasser (gebaut, 9.24) | etwa jedes vierte jahr, meist mai und juni | nicht am ufer bauen |
 | raubtiere | vieh ohne zaun, winter | zaun, hund, jagd |
 
 ---

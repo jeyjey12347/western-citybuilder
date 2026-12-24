@@ -1,6 +1,8 @@
 extends RefCounted
 ## geld, talpreise und handel mit aussen (design 9). der stand liegt in world_state.
 
+const Hardship = preload("res://sim/hardship.gd")
+
 const DAYS := 5
 const MIN_DEMAND := 10.0
 const STEP := 0.2
@@ -77,6 +79,8 @@ static func problem(state: RefCounted, sell: Dictionary, buy: Dictionary, mercha
 		return "TRADE_WAGON_AWAY"
 	if merchant and not state.is_near(state.wagon_position):
 		return "TRADE_WAGON_FAR"
+	if not merchant and Hardship.snowed_in(state):
+		return "TRADE_SNOWED_IN"
 	var weight: float = state.wagon_storage.weight()
 	var any := false
 	for good: String in sell:

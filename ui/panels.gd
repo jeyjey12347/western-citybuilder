@@ -12,6 +12,7 @@ const WorldState = preload("res://sim/world_state.gd")
 const Storage = preload("res://sim/storage.gd")
 const Talk = preload("res://sim/talk.gd")
 const Economy = preload("res://sim/economy.gd")
+const Hardship = preload("res://sim/hardship.gd")
 const Farming = preload("res://sim/farming.gd")
 const Business = preload("res://sim/business.gd")
 const Town = preload("res://sim/town.gd")
@@ -686,6 +687,12 @@ func _fill_field() -> void:
 	var task := _state.field_task(_site)
 	_text(tr("FIELD_NEXT").format({"task": tr("JOB_" + task)}) if task != "" else tr("FIELD_WAIT_" + field.stage))
 	_line(tr("FIELD_CROP").format({"good": tr("GOOD_" + field.crop)}))
+	if field.stage == "gesaet":
+		var water := float(field.get("water", Farming.FRESH_WATER))
+		_line(tr("FIELD_WATER_" + ("parched" if water < Farming.THIRSTY else "dry" if water < Farming.WATER_BELOW else "wet")))
+		_text(tr("FIELD_DITCH" if Farming.has_ditch(_state, site) else "FIELD_NO_DITCH"))
+	if field.stage in ["gesaet", "reif"]:
+		_line(tr("FIELD_HARVEST").format({"count": Farming.harvest(field), "full": Farming.YIELD}))
 	if field.stage in ["brach", "gepfluegt"]:
 		var choice := _row_of_buttons()
 		for crop: String in Farming.CROPS:
@@ -718,6 +725,9 @@ func _fill_goods() -> void:
 		_text(tr("PANEL_NOTHING_TO_EAT"))
 	if people.growth_note != "":
 		_text(tr("GROWTH_HELD_" + people.growth_note))
+	var need := Hardship.wood_today(_state, people)
+	if need > 0.0:
+		_line(tr("PANEL_WOOD").format({"need": ("%.1f" % need).replace(".", ","), "stock": _state.stock("stamm")}))
 	_line(tr("PANEL_CASH").format({"money": Economy.text(_state.money)}))
 	_line(tr("PANEL_INDEX").format({"year": _state.year(), "percent": roundi(_state.price_index() * 100.0), "wage": Economy.text(_state.wage())}))
 	_button(_row_of_buttons(), "town", "PANEL_TOWN", func() -> void:

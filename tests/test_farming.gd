@@ -10,6 +10,8 @@ const SEASON := 15
 
 func _state() -> WorldState:
 	var state := WorldState.new(Catalog.load_default())
+	# hier zählen die regeln ohne wetter; was es anrichtet, prüft test_hardship.gd
+	state.weather.still = true
 	state.height_at = func(_x: float, _z: float) -> float: return 0.0
 	state.water_at = func(_x: float, _z: float) -> bool: return false
 	state.trees = []

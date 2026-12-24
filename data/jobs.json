@@ -19,6 +19,7 @@
 	{"id": "pfluegen", "tool": "schaufel", "minutes": 210, "outputs": {}},
 	{"id": "saeen", "tool": "", "minutes": 150, "inputs": {"saatgut": 1}, "outputs": {}},
 	{"id": "pflegen", "tool": "schaufel", "minutes": 210, "outputs": {}},
+	{"id": "bewaessern", "tool": "schaufel", "minutes": 60, "outputs": {}},
 	{"id": "ernten", "tool": "", "minutes": 300, "outputs": {}}
 ],
 "tools": ["axt", "hammer", "saege", "schaufel", "spitzhacke"],

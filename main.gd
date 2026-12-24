@@ -27,6 +27,7 @@ const Interaction = preload("res://player/interaction.gd")
 const Panels = preload("res://ui/panels.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Valley = preload("res://world/valley.gd")
+const Hardship = preload("res://sim/hardship.gd")
 const Placer = preload("res://sim/placer.gd")
 const Tutorial = preload("res://sim/tutorial.gd")
 const SaveGame = preload("res://sim/save_game.gd")
@@ -53,7 +54,7 @@ const WAGON_TURN := 0.55
 
 const FAST_TIME_FACTOR := 30.0
 ## hin und zurück nach bozeman
-const TRIP_MINUTES := 2 * 1440
+const DISASTERS: Array[String] = ["hail", "flood", "drought", "frost"]
 ## so viel gibt die testhilfe je druck
 const TEST_MONEY := 100.0
 const MERCHANT_SPOTS: Array[Vector2] = [Vector2(-1.0, 7.0), Vector2(8.0, 1.0), Vector2(-9.0, 0.0), Vector2(0.0, -8.0), Vector2(9.0, 9.0), Vector2(-10.0, 9.0), Vector2(0.0, 14.0)]
@@ -77,6 +78,8 @@ var weather_view: WeatherView
 ## womit das wetter anfängt; 0 = jedes spiel anders
 var weather_seed := 0
 var _last_weather := "klar"
+var _creek_high := false
+var _disaster := -1
 var _sleeping := false
 var _night_news: Array[String] = []
 var wagon: Wagon
@@ -233,6 +236,7 @@ func _build_state() -> void:
 	state.gold_fields = [Terrain.gold_field()]
 	state.height_at = map.terrain.height_at
 	state.water_at = func(x: float, z: float) -> bool: return absf(x - Terrain.creek_x(z)) < 4.5
+	state.creek_gap = func(x: float, z: float) -> float: return absf(x - Terrain.creek_x(z))
 	state.bindings_label = settings.bindings.label
 	state.wagon_position = Vector2(map.spawn_point().x + 3.0, map.spawn_point().z + 6.0)
 	state.home_camp = state.wagon_position
@@ -443,6 +447,8 @@ func run_test_aid(kind: String) -> void:
 			_skip_season()
 		"weather":
 			_next_weather()
+		"disaster":
+			_next_disaster()
 		"merchant":
 			_call_merchant()
 		"tenant":
@@ -541,7 +547,8 @@ func trade(sell: Dictionary, buy: Dictionary, from_merchant: bool) -> void:
 	# unterwegs läuft alles weiter; niemand schaut zu, also gehen die leute gerade
 	state.wagon_away = true
 	population.observer = Vector2.INF
-	for minute in TRIP_MINUTES:
+	var days := Hardship.trip_days(state)
+	for minute in days * 1440:
 		clock.total_minutes += 1.0
 		if clock.day_index() != state.day:
 			state.new_day(clock.day_index())
@@ -552,7 +559,7 @@ func trade(sell: Dictionary, buy: Dictionary, from_merchant: bool) -> void:
 		state.needs.values[key] = maxf(state.needs.values[key], 80.0)
 	_jump_weather()
 	save_to_slot(SaveGame.next_auto_slot(save_folder))
-	hud.message(tr("MSG_TRIP").format({"money": Economy.text(state.money)}), 7.0)
+	hud.message(tr("MSG_TRIP").format({"days": days, "money": Economy.text(state.money)}), 7.0)
 
 
 ## material für die betriebe, ein paar schritte vor der figur.
@@ -603,6 +610,46 @@ func _run_weather(delta: float) -> void:
 	weather_view.shift = world.position
 	weather_view.update(delta, weather, Daylight.factor(Daylight.sun_elevation(clock.hour_float(), clock.season())),
 		[above.position, Vector2(size[0], size[1]), above.yaw] if above != null else null)
+
+
+## zum prüfen: reihum hagel, hochwasser, eine dürrewoche und eine frostnacht, mit allen folgen.
+func _next_disaster() -> void:
+	_disaster = (_disaster + 1) % DISASTERS.size()
+	var day := {"mean": 18.0, "rain": 0, "storm": 0, "hail": false, "flood": 0.0}
+	match DISASTERS[_disaster]:
+		"hail":
+			day.hail = true
+			state.weather.force("gewitter", 20.0)
+		"flood":
+			day.flood = 1.0
+			state.weather.force("regen", 10.0)
+			state.weather.flow = Weather.FLOOD + 0.6
+		"drought":
+			day.mean = 27.0
+			state.weather.force("klar", 30.0)
+			for site: RefCounted in state.sites.values():
+				if not site.field.is_empty():
+					site.field.water = 0.2
+		"frost":
+			day.mean = -18.0
+			state.weather.force("klar", -20.0)
+	state.weather.yesterday = day
+	Hardship.new_day(state)
+	if DISASTERS[_disaster] == "frost":
+		Hardship.heat(state, population, state.day)
+	_jump_weather()
+	hud.message(tr("MSG_TEST_WEATHER").format({"weather": tr("DISASTER_" + DISASTERS[_disaster])}), 4.0)
+
+
+## was das wetter seit gestern angerichtet hat, das neueste zuletzt.
+func _show_weather_news() -> void:
+	for event: Dictionary in state.weather_log:
+		_news(tr("WEATHER_NEWS_" + event.kind).format(event), 9.0)
+	state.weather_log.clear()
+	var high := state.weather.flow > Weather.FLOOD * 0.85
+	if high and not _creek_high:
+		_news(tr("WEATHER_NEWS_flood_near"), 7.0)
+	_creek_high = high
 
 
 func _weather_text() -> String:
@@ -1093,6 +1140,7 @@ func _process(delta: float) -> void:
 	interaction.minutes_per_second = 24.0 / settings.day_length * (FAST_TIME_FACTOR if fast else 1.0)
 	hud.show_carry(_carry_text())
 	_run_weather(delta)
+	_show_weather_news()
 	sky.update(clock.hour_float(), clock.season(), weather_view.now)
 	hud.show_clock(clock, fast, _weather_text())
 	hud.show_stamina(player.stamina.value, player.stamina.maximum, player.stamina.exhausted)
