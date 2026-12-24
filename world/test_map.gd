@@ -6,6 +6,7 @@ const Shapes = preload("res://world/shapes.gd")
 const Models = preload("res://world/models.gd")
 const Plants = preload("res://world/plants.gd")
 const Scenery = preload("res://world/scenery.gd")
+const GroundMaterial = preload("res://world/ground_material.gd")
 const LandPaint = preload("res://world/land_paint.gd")
 
 const PINES := ["pine_tree_1", "pine_tree_2", "pine_tree_3"]
@@ -55,6 +56,9 @@ var paint := LandPaint.new()
 ## für sich allein mit wänden und kulisse; im spiel liegt das ganze tal darum (world/valley.gd)
 var standalone := true
 var water_material := ShaderMaterial.new()
+## boden der mitte und des ganzen tals
+var ground_material := GroundMaterial.new()
+var ground: MeshInstance3D
 
 var _tree_scales: Array[float] = []
 ## je baum: [multimesh, platz darin, stellung]
@@ -107,10 +111,12 @@ func _build_ground() -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var covers := PackedByteArray()
 	var indices := PackedInt32Array()
 	vertices.resize(side * side)
 	normals.resize(side * side)
 	colors.resize(side * side)
+	covers.resize(side * side * 4)
 	for z in side:
 		for x in side:
 			var i := z * side + x
@@ -123,17 +129,15 @@ func _build_ground() -> void:
 			var up := heights[i - side] if z > 0 else h
 			var down := heights[i + side] if z < side - 1 else h
 			normals[i] = Vector3(left - right, 2.0, up - down).normalized()
-			colors[i] = paint.home(wx, wz, h)
+			var parts := paint.cover(wx, wz, h, 0.0, 0.0)
+			colors[i] = parts[0]
+			GroundMaterial.put(covers, i, parts[1])
 	for z in side - 1:
 		for x in side - 1:
 			var a := z * side + x
 			indices.append_array([a, a + 1, a + side, a + 1, a + side + 1, a + side])
 
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = 1.0
-	_add_mesh(_array_mesh(vertices, normals, colors, indices), material, Vector3.ZERO)
+	ground = _add_mesh(GroundMaterial.mesh(vertices, normals, colors, covers, indices), ground_material, Vector3.ZERO)
 
 	var shape := HeightMapShape3D.new()
 	shape.map_width = side
@@ -486,18 +490,6 @@ func _flat(color: Color) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = 1.0
 	return material
-
-
-func _array_mesh(vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> ArrayMesh:
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
 
 
 func _add_mesh(mesh: Mesh, material: Material, at: Vector3) -> MeshInstance3D:

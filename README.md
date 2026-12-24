@@ -114,6 +114,16 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test der bodentexturen
+
+`git pull`, `./start.sh` (der erste start importiert die neuen bilder und dauert etwas länger).
+
+1. **ansehen:** wiese am start, kies am bach, hang am rand der mitte; mit der testhilfe "Zum nächsten Ort im Tal springen" canyon, stollen und hangwald.
+2. **reiten:** 1 bis 2 km geradeaus. das muster am boden darf nie springen oder flimmern.
+3. **messen:** `F3`, an derselben stelle die fps mit und ohne "Texturen auf Boden und Bergen" (Esc, Einstellungen).
+
+bekannt: im winter liegt im tal noch kein schnee. bäume, felsblöcke, gebäude und tiere haben noch keine texturen.
+
 ## test von 6.1b (draußen leben)
 
 `git pull`, `./start.sh`. testhilfe "Zum nächsten Ort im Tal springen" bringt dich mit dem pferd hinaus.

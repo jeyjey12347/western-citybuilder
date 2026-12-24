@@ -18,7 +18,7 @@ var visuals := true
 var _growing := 0
 
 
-func setup(terrain: Terrain, paint: LandPaint, water: Material, show_things: bool) -> void:
+func setup(terrain: Terrain, paint: LandPaint, water: Material, show_things: bool, ground: Material = null) -> void:
 	visuals = show_things
 	near.setup(terrain, paint, visuals)
 	add_child(near)
@@ -26,7 +26,7 @@ func setup(terrain: Terrain, paint: LandPaint, water: Material, show_things: boo
 	if not visuals:
 		return
 	tiles = LandTiles.new()
-	tiles.setup(terrain, paint)
+	tiles.setup(terrain, paint, ground)
 	add_child(tiles)
 	_build_water(water)
 

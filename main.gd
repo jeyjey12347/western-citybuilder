@@ -146,7 +146,7 @@ func _ready() -> void:
 	map.build()
 	valley = Valley.new()
 	world.add_child(valley)
-	valley.setup(map.terrain, map.paint, map.water_material, show_valley)
+	valley.setup(map.terrain, map.paint, map.water_material, show_valley, map.ground_material)
 	player = Player.new()
 	player.setup(movement.data)
 	player.spawn = map.spawn_point()
@@ -1192,6 +1192,7 @@ func _apply_settings() -> void:
 	player.base_fov = settings.fov
 	player.camera.fov = settings.fov
 	sky.sun.shadow_enabled = settings.shadows
+	map.ground_material.set_detail(settings.ground_detail)
 	# weitere schatten verteilen dieselbe schärfe auf mehr fläche, deshalb gedeckelt
 	sky.sun.directional_shadow_max_distance = 120.0 * clampf(settings.view_distance, 0.6, 2.5)
 	map.set_view_distance(settings.view_distance)

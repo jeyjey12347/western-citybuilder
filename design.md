@@ -751,6 +751,22 @@ ein bauer hält mit raubtieren im lauf 10 statt 18 jahre durch (`tools/bauer_lau
 
 **nicht gebaut:** siedlungen von bewohnern außerhalb der mitte, wege und straßen, wege der träger zu fernen lagern, eigene tierarten je landschaft, fische.
 
+### 9.22 boden und berge mit texturen
+
+**sorten:** gras, dürres gras, waldboden, bachkies, geröll, fels, schnee. je sorte ein farbbild und ein reliefbild (1024 × 1024, nahtlos, `assets/ground/`), gemalt von `tools/boden_texturen.py`. eigenes werk, passend zum low-poly.
+
+**was wo liegt** sagt `LandPaint.cover` je eckpunkt: tönung des grases und gewichte für waldboden, fels, schnee, kies und steinigen hang. fels ab etwa 40° neigung und über der baumgrenze, davor ein streifen geröll, schnee ab etwa 930 m über dem bach, kies am ufer.
+
+**der shader** (`world/ground_material.gd`, ein material für mitte und tal) zeichnet an jedem punkt nur die zwei stärksten sorten; das höhere liegt oben, steine schauen also aus dem gras. steile wände bekommen das bild von der seite. fels und schnee haben drei größen (8, 64, 256 m) und behalten ihr muster bis zum horizont, der rest wird ab 60 m langsam glatt. vom bild zählt nur die abweichung von seinem mittel, die farbe kommt aus `LandPaint`.
+
+**regel:** jede kachelgröße muss 512 m glatt teilen, sonst springt das muster, wenn der nullpunkt nachrückt (`tests/test_ground.gd` prüft das).
+
+**bilder tauschen:** gleiche namen, gleiche größe, relief mit normale in r und g, höhe in b. dann neu importieren und `assets.md` ändern.
+
+**einstellung** "Texturen auf Boden und Bergen": aus = nur farben wie vorher.
+
+**nicht gebaut:** schnee im winter und nasser boden (kommt mit dem wetter, 6.3), ausgetretene wege, texturen auf bäumen, felsblöcken, gebäuden, wagen und tieren.
+
 ## 10. bewohner
 
 ### 10.1 person

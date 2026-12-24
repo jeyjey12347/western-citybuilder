@@ -268,6 +268,7 @@ func _build_settings() -> void:
 	_add_control(grid, "fps_limit", "SET_FPS_LIMIT", fps)
 	_add_check(grid, "vsync", "SET_VSYNC")
 	_add_check(grid, "shadows", "SET_SHADOWS")
+	_add_check(grid, "ground_detail", "SET_GROUND_DETAIL")
 	_add_slider(grid, "ui_scale", "SET_UI_SCALE", 0.05)
 	_add_slider(grid, "fov", "SET_FOV", 1.0)
 	_add_slider(grid, "day_length", "SET_DAY_LENGTH", 1.0)

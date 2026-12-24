@@ -20,6 +20,7 @@
 - **phase 5.11 (tutorial am spielanfang) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-11.md`.
 - **phase 6.1a (großes tal: erkunden) ist gebaut und wartet auf rückmeldung.** spec design.md 9.20. 
 - **phase 6.1b (draußen fällen, bauen, jagen, wagen) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-1b.md`, spec design.md 9.21.
+- **bodentexturen (wunsch vom 24.12.) sind gebaut und warten auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-boden-texturen.md`, spec design.md 9.22.
 - **phase 6.2 (pferd und reiten) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-2.md`, spec design.md 9.19.
 - **phase 6.5b (raubtiere: wolf, puma, bär; hund, nachtpferch, hirte) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5b.md`, spec design.md 9.18.
 - **phase 6.5a (viehzucht: schafe und rinder auf der koppel, bauern halten vieh) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5a.md`, spec design.md 9.17.
@@ -28,7 +29,7 @@
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 695 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 704 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -37,6 +38,11 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## bodentexturen kurz
+- `tools/boden_texturen.py` -> `assets/ground/`; `world/ground_material.gd` (shader, texture-arrays); `LandPaint.cover` (tönung + gewichte), `ground` und `home` leiten sich daraus ab; einstellung `ground_detail`; tests `test_ground`.
+- `.import`-dateien der bilder gehören ins repo: farbe komprimiert, relief verlustfrei, beide mit mipmaps.
+- bekannt: siehe design.md 9.22 "nicht gebaut". kosten auf der grafikkarte sind ungemessen.
 
 ## phase 6.1b kurz
 - `WorldState`: `wild_felled`, `wild_rock_taken`, `fell_wild`, `gather_wild`, `wild_growth`, signal `wild_changed`, `near_sites`, `is_near`, `wagon_here`, `wagon_camp`, `home_camp`. bewohner, träger, fuhrmann, saloon und betriebe gehen über `near_sites`. `Placement.WORLD_EDGE`. `LandNear`: schlüssel, `trees_near`, `stones_near`, `refresh`, `resow`, `reset`, stände (`_version`) für veraltete kacheln. `Valley.connect_state`. `Wildlife.follow`, `zone_at`; `Predators._edge`. tests `test_outback`, werkzeug `screenshot_draussen`.

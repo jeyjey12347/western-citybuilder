@@ -57,4 +57,9 @@ func _run() -> void:
 	await _look("tal_5_hangwald", Vector2(5200, 100), Vector2(0, 0))
 	await _look("tal_6_flusswiesen", Vector2(Terrain.creek_x(3600.0) + 30.0, 3600), Vector2(Terrain.creek_x(3500.0), 3500))
 	await _look("tal_7_von_oben", Vector2(3000, 3000), Vector2(-5000, 1000), -0.15, 350.0)
+	await _look("tal_8_bergfuss", Vector2(4300, -900), Vector2(7000, -1500), 0.12)
+	await _look("tal_9_bach", Vector2(Terrain.creek_x(-40.0) + 5.0, -40), Vector2(Terrain.creek_x(-48.0), -48), -0.45)
+	# zum vergleich ohne texturen
+	main.map.ground_material.set_detail(false)
+	await _look("tal_10_ohne_texturen", Terrain.MINE + Vector2(9, 5), Terrain.MINE + Vector2(-13, 0))
 	quit()

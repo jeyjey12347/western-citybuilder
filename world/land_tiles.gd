@@ -3,6 +3,7 @@ extends Node3D
 
 const Terrain = preload("res://world/terrain.gd")
 const LandPaint = preload("res://world/land_paint.gd")
+const GroundMaterial = preload("res://world/ground_material.gd")
 const Jobs = preload("res://world/jobs.gd")
 
 const CELLS := 32
@@ -22,16 +23,14 @@ var jobs := Jobs.new()
 var _tiles := {}
 var _wanted := {}
 var _last := Vector2.INF
-var _material := StandardMaterial3D.new()
+var _material: Material
 var _indices := PackedInt32Array()
 
 
-func setup(new_terrain: Terrain, new_paint: LandPaint) -> void:
+func setup(new_terrain: Terrain, new_paint: LandPaint, ground: Material = null) -> void:
 	terrain = new_terrain
 	paint = new_paint
-	_material.vertex_color_use_as_albedo = true
-	_material.vertex_color_is_srgb = true
-	_material.roughness = 1.0
+	_material = ground if ground != null else GroundMaterial.new()
 	_indices = _build_indices()
 
 
@@ -111,10 +110,8 @@ func _swap() -> void:
 func _show(key: Vector3, arrays: Array) -> void:
 	if not _wanted.has(key) or _tiles.has(key):
 		return
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var node := MeshInstance3D.new()
-	node.mesh = mesh
+	node.mesh = GroundMaterial.from_arrays(arrays)
 	node.material_override = _material
 	node.position = Vector3(key.x, 0.0, key.y)
 	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -124,7 +121,7 @@ func _show(key: Vector3, arrays: Array) -> void:
 	_tiles[key] = node
 
 
-## im nebenlauf: punkte, normalen und farben eines quadrats, mit schürze gegen ritzen.
+## im nebenlauf: punkte, normalen, tönung und gewichte eines quadrats, mit schürze gegen ritzen.
 func _compute(key: Vector3) -> Array:
 	var side := CELLS + 1
 	var step := key.z / CELLS
@@ -137,9 +134,11 @@ func _compute(key: Vector3) -> Array:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var covers := PackedByteArray()
 	vertices.resize(side * side + side * 4)
 	normals.resize(side * side + side * 4)
 	colors.resize(side * side + side * 4)
+	covers.resize((side * side + side * 4) * 4)
 	for zi in side:
 		for xi in side:
 			var w := (zi + 1) * wide + xi + 1
@@ -150,7 +149,9 @@ func _compute(key: Vector3) -> Array:
 			var slope_z := (heights[w - wide] - heights[w + wide]) / (2.0 * step)
 			var i := zi * side + xi
 			normals[i] = Vector3(slope_x, 1.0, slope_z).normalized()
-			colors[i] = paint.ground(x, z, h, sqrt(slope_x * slope_x + slope_z * slope_z), terrain.forest_at(x, z, h))
+			var parts := paint.cover(x, z, h, sqrt(slope_x * slope_x + slope_z * slope_z), terrain.forest_at(x, z, h))
+			colors[i] = parts[0]
+			GroundMaterial.put(covers, i, parts[1])
 			# die mitte hat ihr eigenes, feineres netz
 			if absf(x) < Terrain.HALF - 3.0 and absf(z) < Terrain.HALF - 3.0:
 				h -= SUNK
@@ -163,11 +164,13 @@ func _compute(key: Vector3) -> Array:
 			vertices[j] = vertices[edge[s]] - Vector3(0.0, drop, 0.0)
 			normals[j] = normals[edge[s]]
 			colors[j] = colors[edge[s]]
+			covers.encode_u32(j * 4, covers.decode_u32(edge[s] * 4))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_CUSTOM0] = covers
 	arrays[Mesh.ARRAY_INDEX] = _indices
 	return arrays
 

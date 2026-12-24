@@ -19,6 +19,7 @@ const FLAGS := {
 	"fullscreen": "grafik",
 	"vsync": "grafik",
 	"shadows": "grafik",
+	"ground_detail": "grafik",
 	"invert_y": "steuerung",
 	"tutorial": "spiel",
 }
@@ -31,6 +32,8 @@ var view_distance := 1.5
 var fps_limit := 120
 var vsync := false
 var shadows := true
+## texturen auf boden und bergen; aus = nur farben
+var ground_detail := true
 var ui_scale := 1.0
 var fov := 75.0
 var mouse_sensitivity := 1.0
