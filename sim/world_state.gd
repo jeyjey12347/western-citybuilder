@@ -15,6 +15,7 @@ const Farming = preload("res://sim/farming.gd")
 const Economy = preload("res://sim/economy.gd")
 const Placer = preload("res://sim/placer.gd")
 const Wildlife = preload("res://sim/wildlife.gd")
+const Livestock = preload("res://sim/livestock.gd")
 const Loadout = preload("res://sim/loadout.gd")
 
 const STONES_PER_ROCK := 10
@@ -64,6 +65,8 @@ var rocks: Array = []
 var gold_fields: Array = []
 ## das wild des tals, die erlegten tiere, die schuss in der angebrochenen packung und wo der spieler steht (die herden bleiben fern)
 var wildlife: Wildlife
+## viehzucht: regeln für die herden an den koppeln (die herden selbst hängen an den gebäuden)
+var livestock: Livestock
 ## werkzeuge und waffen in leiste und rucksack, gewählter platz = in der hand
 var loadout: Loadout
 var carcasses := {}
@@ -100,6 +103,7 @@ func _init(game_catalog: RefCounted) -> void:
 	for tool: String in catalog.tools:
 		tools[tool] = 100.0
 	wildlife = Wildlife.new(catalog.wildlife)
+	livestock = Livestock.new(catalog.livestock)
 	wildlife.populate(Vector2.INF)
 	loadout = inventory.loadout
 	sync_loadout()
@@ -474,6 +478,8 @@ func _equip(site: Site) -> void:
 		site.output = Storage.new(catalog.goods, 1000000.0)
 	if building.get("field", false) and site.field.is_empty():
 		site.field = Farming.fresh()
+	if building.get("herd", false) and site.herd.is_empty():
+		site.herd = Livestock.fresh()
 
 
 func _finish(site: Site) -> void:
@@ -595,6 +601,11 @@ func recipe(site_id: int) -> Dictionary:
 	for entry: Dictionary in data.recipes:
 		if entry.job == sites[site_id].recipe:
 			chosen = entry
+	# ein betrieb mit herde, in dem ein bewohner arbeitet, nimmt den nächsten auftrag, der geht
+	if is_private(site_id) and livestock.blocked(self, site_id, chosen.job):
+		for entry: Dictionary in data.recipes:
+			if not livestock.blocked(self, site_id, entry.job):
+				return entry
 	# deine vorratsziele gelten nicht für fremde betriebe
 	if _goal_reached(chosen.job) and not is_private(site_id):
 		for entry: Dictionary in data.recipes:
@@ -612,7 +623,7 @@ func set_recipe(site_id: int, job_id: String) -> void:
 ## ruht der betrieb, weil das vorratsziel erreicht ist?
 func paused(site_id: int) -> bool:
 	var active := recipe(site_id)
-	if Placer.halted(self, site_id):
+	if Placer.halted(self, site_id) or (not active.is_empty() and livestock.blocked(self, site_id, active.job)):
 		return true
 	return not active.is_empty() and not is_private(site_id) and _goal_reached(active.job)
 
@@ -669,7 +680,7 @@ func input_max(site_id: int) -> int:
 
 func station_ready(site_id: int) -> bool:
 	var active := recipe(site_id)
-	if active.is_empty() or Placer.halted(self, site_id):
+	if active.is_empty() or Placer.halted(self, site_id) or livestock.blocked(self, site_id, active.job):
 		return false
 	var site: Site = sites[site_id]
 	var needed := station_inputs(site_id)
@@ -707,6 +718,7 @@ func produce(site_id: int, minutes: float) -> bool:
 		site.output.add(good, int(made[good]))
 	if bound:
 		Placer.record(self, site_id, int(made.get("goldstaub", 0)))
+	livestock.apply(self, site_id, active.job)
 	changed.emit("station", site_id)
 	return true
 
@@ -725,6 +737,18 @@ func supply(site_id: int) -> int:
 		changed.emit("station", site_id)
 		changed.emit("inventory", 0)
 	return moved
+
+
+## legt heu aus den händen in den betrieb, damit die herde im winter zu fressen hat.
+func put_hay(site_id: int) -> int:
+	if not sites.has(site_id) or sites[site_id].herd.is_empty() or sites[site_id].input == null:
+		return 0
+	var amount := inventory.remove("heu", inventory.count("heu"))
+	sites[site_id].input.add("heu", amount)
+	if amount > 0:
+		changed.emit("station", site_id)
+		changed.emit("inventory", 0)
+	return amount
 
 
 ## nimmt fertige waren mit, so viel die hände fassen.
@@ -1026,8 +1050,10 @@ func new_day(day_index: int) -> void:
 		if season() != before:
 			Farming.on_season(self)
 			wildlife.on_season(season())
+			livestock.on_season(self, season())
 		_spoil_carcasses()
 		wildlife.new_day(observer)
+		livestock.new_day(self)
 		var coming := day % Economy.MERCHANT_DAYS == 0 and is_settlement()
 		merchant = {"day": day, "stock": Economy.MERCHANT_STOCK.duplicate()} if coming else {}
 	day = day_index
@@ -1153,7 +1179,7 @@ func to_dict() -> Dictionary:
 			"output": site.output.to_dict() if site.output != null else {},
 			"chest": site.chest.to_dict() if site.chest != null else {},
 			"layouts": _layouts_of(site),
-			"refused": site.refused.keys(), "recipe": site.recipe, "field": site.field.duplicate(),
+			"refused": site.refused.keys(), "recipe": site.recipe, "field": site.field.duplicate(), "herd": site.herd.duplicate(true),
 			"business": site.business.duplicate(),
 		})
 	return {
@@ -1238,6 +1264,8 @@ func from_dict(data: Dictionary) -> void:
 		for key: String in ["owner", "broke"]:
 			if site.business.has(key):
 				site.business[key] = int(site.business[key])
+		if not entry.get("herd", {}).is_empty():
+			site.herd = Livestock.from_saved(entry.herd)
 		if not entry.get("field", {}).is_empty():
 			site.field = {"crop": entry.field.crop, "stage": entry.field.stage, "care": bool(entry.field.care)}
 		sites[site.id] = site

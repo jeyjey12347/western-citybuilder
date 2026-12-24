@@ -581,6 +581,8 @@ func _fill_station() -> void:
 			_button(choice, "recipe:" + id, tr("PANEL_CHOSEN").format({"job": label}) if id == chosen else label, func() -> void:
 				_state.set_recipe(_site, id)
 				_refresh.call_deferred())
+	if not site.herd.is_empty():
+		_fill_herd(site)
 	if Placer.bound(_state, _site):
 		_fill_gold_note()
 	elif _state.paused(_site):
@@ -602,6 +604,35 @@ func _fill_station() -> void:
 	for good: String in made:
 		_line(tr("PANEL_STATION_OUT").format({"count": site.output.count(good), "good": tr("GOOD_" + good), "max": int(data.output_max)}))
 	_collect_button(site)
+
+
+## die herde einer koppel: weide, tiere kaufen und verkaufen, wolle, heu.
+func _fill_herd(site: RefCounted) -> void:
+	var stock := _state.livestock
+	var herd: Dictionary = site.herd
+	_line(tr("PANEL_HERD_PASTURE").format({"load": Economy.text(stock.load_of(herd)), "cap": int(stock.capacity(_state, _site))}))
+	for id: String in stock.ids():
+		var row := _line(tr("PANEL_HERD_COUNT").format({"count": stock.count(herd, id), "animals": tr("ANIMALS_" + id)}))
+		_button(row, "buy:" + id, tr("PANEL_HERD_BUY").format({"animal": tr("ANIMAL_" + id), "price": Economy.text(stock.price(_state, id))}), func() -> void:
+			_note = ""
+			if stock.buy(_state, _site, id, 1) == 0:
+				_note = tr("PANEL_HERD_NO_BUY")
+			_refresh.call_deferred())
+		if stock.count(herd, id) > 0:
+			_button(row, "sell:" + id, tr("PANEL_HERD_SELL").format({"animal": tr("ANIMAL_" + id), "price": Economy.text(stock.price(_state, id) * stock.sell_share)}), func() -> void:
+				_note = ""
+				stock.sell(_state, _site, id, 1)
+				_refresh.call_deferred())
+	if stock.count(herd, "schaf") > 0:
+		_line(tr("PANEL_HERD_WOOL").format({"wool": Economy.text(float(herd.wool))}))
+	var hay_row := _line(tr("PANEL_HERD_HAY").format({"hay": stock.hay_on_hand(site), "need": ceili(stock.daily_hay(_state, herd) * _state.catalog.days_per_season)}))
+	if _state.inventory.count("heu") > 0:
+		_button(hay_row, "hay", "PANEL_HERD_HAY_PUT", func() -> void:
+			_state.put_hay(_site)
+			_refresh.call_deferred())
+	_text(tr("PANEL_HERD_WINTER"))
+	if _note != "":
+		_text(_note)
 
 
 ## was die goldwäsche über den fund sagt: restgold, ertrag, frost.

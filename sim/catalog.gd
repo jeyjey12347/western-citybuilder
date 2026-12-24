@@ -30,6 +30,8 @@ var carter := {}
 var wage_factor := {}
 ## das wild des tals (data/wildlife.json), nach art
 var wildlife := {}
+## viehzucht (data/livestock.json): arten, verluste, preise
+var livestock := {}
 
 
 static func load_default() -> RefCounted:
@@ -65,6 +67,13 @@ static func load_default() -> RefCounted:
 	if wildlife_file.errors.is_empty():
 		for species: Dictionary in wildlife_file.data.species:
 			result.wildlife[species.id] = species
+	var livestock_file := DataLoader.load_dict("res://data/livestock.json", {"species": TYPE_ARRAY})
+	result.errors.append_array(livestock_file.errors)
+	if livestock_file.errors.is_empty():
+		result.livestock = livestock_file.data.duplicate()
+		result.livestock.species = {}
+		for entry: Dictionary in livestock_file.data.species:
+			result.livestock.species[entry.id] = entry
 	return result
 
 

@@ -20,6 +20,8 @@ var input: RefCounted
 var output: RefCounted
 ## gewähltes rezept eines betriebs ("" = das erste)
 var recipe := ""
+## nur bei koppeln: die herde, siehe livestock.gd
+var herd := {}
 ## nur bei feldern: {"crop", "stage", "care"}
 var field := {}
 ## grundstück: {"offer"}; betrieb eines bewohners, siehe business.gd

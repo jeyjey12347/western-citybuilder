@@ -24,6 +24,7 @@
 	{"id": "gewehr", "kg": 4, "max": 2, "stack": 2, "price": 25.0, "depth": 10, "import": true, "habit": {"every": 3000, "share": 0.3}},
 	{"id": "patronen", "kg": 1, "max": 10, "stack": 20, "price": 0.5, "depth": 30, "import": true, "habit": {"every": 30, "share": 0.5, "needs": ["revolver", "gewehr"]}},
 	{"id": "frischfleisch", "kg": 10, "max": 2, "stack": 4, "spoils": 2, "spoils_winter": 6, "food": 60, "ne": 12, "price": 1.8, "depth": 20},
-	{"id": "haut", "kg": 15, "max": 1, "stack": 4, "spoils": 8, "price": 0.7, "depth": 20}
+	{"id": "haut", "kg": 15, "max": 1, "stack": 4, "spoils": 8, "price": 0.7, "depth": 20},
+	{"id": "heu", "kg": 20, "max": 2, "stack": 4, "spoils": 120, "price": 0.15, "depth": 40}
 ]
 }

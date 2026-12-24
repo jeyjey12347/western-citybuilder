@@ -16,6 +16,7 @@ const Catalog = preload("res://sim/catalog.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const StateView = preload("res://world/state_view.gd")
 const WildlifeView = preload("res://world/wildlife_view.gd")
+const LivestockView = preload("res://world/livestock_view.gd")
 const Wildlife = preload("res://sim/wildlife.gd")
 const Wagon = preload("res://world/wagon.gd")
 const Shapes = preload("res://world/shapes.gd")
@@ -58,6 +59,7 @@ var catalog: Catalog
 var state: WorldState
 var state_view: StateView
 var wildlife_view: WildlifeView
+var livestock_view: LivestockView
 var wagon: Wagon
 ## der wagen des händlers, solange er da ist
 var merchant_wagon: Wagon
@@ -197,6 +199,10 @@ func _build_state() -> void:
 	world.add_child(wildlife_view)
 	wildlife_view.viewer = func() -> Vector3: return player.position
 	wildlife_view.setup(state, map)
+	livestock_view = LivestockView.new()
+	world.add_child(livestock_view)
+	livestock_view.viewer = func() -> Vector3: return player.position
+	livestock_view.setup(state, map)
 	state.wildlife.height_at = map.terrain.height_at
 	wagon = Wagon.new()
 	world.add_child(wagon)
@@ -267,6 +273,17 @@ func _on_world_changed(kind: String, id: int) -> void:
 			_cover_site(id)
 			_block_site(id)
 			population.assign_homes()
+		"herd":
+			_show_herd_events()
+
+
+## nachwuchs, winterverluste und verhungerte tiere auf deinen koppeln.
+func _show_herd_events() -> void:
+	for event: Dictionary in state.livestock.log:
+		if state.is_private(int(event.site)):
+			continue
+		hud.message(tr("MSG_HERD_" + String(event.kind)).format({"count": event.count, "animals": tr("ANIMALS_" + String(event.species))}), 8.0)
+	state.livestock.log.clear()
 
 
 ## wo gebaut wird, wachsen kein gras und keine büsche.
@@ -553,6 +570,7 @@ func load_slot(slot: String) -> String:
 	_place_wagon()
 	state_view.rebuild()
 	wildlife_view.rebuild()
+	livestock_view.rebuild()
 	# spielstände aus phase 2 haben noch keine bewohner
 	population.total_minutes = clock.total_minutes
 	population.from_dict(data.get("people", {}))

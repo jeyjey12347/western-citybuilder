@@ -1,0 +1,38 @@
+{
+ "source": "spielwerte; belege: rinder im westen montanas seit den 1850ern, texas-herden ab 1866 (montana historical society), erste größere schafherde im westen 1869 (dp.la, montana ranching), winterverluste 2 bis 3 % im offenen land (wyohistory, nelson story), heubedarf 1/2 bis 3/4 tonne je rind und 1/40 tonne je schaf (emerson, montana agriculture), vlies 5,1 lb im jahr 1889 (volkszählung 1940, tabelle 10). preise, geburtenraten, ausbeute und weideplätze sind schätzungen.",
+ "species": [
+  {
+   "id": "rind",
+   "unit": 1.0,
+   "price": 20.0,
+   "births": 0.4,
+   "keep": 2,
+   "meat": 15,
+   "hide": 1,
+   "hay": 30.0
+  },
+  {
+   "id": "schaf",
+   "unit": 0.2,
+   "price": 4.0,
+   "births": 0.5,
+   "keep": 4,
+   "meat": 2,
+   "hide": 1,
+   "hay": 1.25,
+   "wool": 0.44
+  }
+ ],
+ "winter_loss": {
+  "open": 0.03,
+  "hay": 0.005,
+  "hard_open": 0.3,
+  "hard_hay": 0.03
+ },
+ "hard_winter": 0.1,
+ "sell_share": 0.85,
+ "start": {
+  "rind": 6,
+  "schaf": 20
+ }
+}

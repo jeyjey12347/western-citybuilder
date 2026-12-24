@@ -11,7 +11,11 @@ func _run() -> void:
 	var failed := 0
 	var files := Array(DirAccess.get_files_at("res://tests"))
 	files.sort()
+	# TESTS=chest führt nur dateien aus, deren name das wort enthält (zum schnellen prüfen)
+	var only := OS.get_environment("TESTS")
 	for file: String in files:
+		if only != "" and not only in file:
+			continue
 		if not file.begins_with("test_") or file == "test_case.gd" or not file.ends_with(".gd"):
 			continue
 		var script: GDScript = load("res://tests/" + file)
