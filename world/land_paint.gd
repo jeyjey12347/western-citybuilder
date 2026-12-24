@@ -7,7 +7,7 @@ const Terrain = preload("res://world/terrain.gd")
 const STONY := Color(0.46, 0.41, 0.3)
 const FOREST := Color(0.29, 0.33, 0.19)
 const ROCK := Color(0.46, 0.42, 0.38)
-const SNOW := Color(0.9, 0.92, 0.96)
+const SNOW := Color(0.86, 0.89, 0.94)
 const GRAVEL := Color(0.52, 0.46, 0.35)
 
 var _patches := FastNoiseLite.new()

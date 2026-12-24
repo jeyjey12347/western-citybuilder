@@ -18,6 +18,8 @@ var winter_loss := {}
 var hard_chance := 0.1
 var sell_share := 0.85
 var start := {}
+## belegte harte winter (jahr, in dem der winter beginnt)
+var historic_hard: Array = []
 ## nur für tests: diese jahre haben einen harten winter, null = nach dem jahr gewürfelt
 var hard_years: Variant = null
 ## ereignisse für die anzeige: {"site", "kind", "species", "count"}
@@ -28,6 +30,7 @@ func _init(data: Dictionary) -> void:
 	species = data.get("species", {})
 	winter_loss = data.get("winter_loss", {})
 	hard_chance = float(data.get("hard_winter", 0.1))
+	historic_hard = data.get("hard_winter_years", [])
 	sell_share = float(data.get("sell_share", 0.85))
 	start = data.get("start", {})
 
@@ -105,6 +108,8 @@ func sell(state: RefCounted, site_id: int, id: String, amount: int) -> int:
 func is_hard(year: int) -> bool:
 	if hard_years != null:
 		return (hard_years as Array).has(year)
+	if historic_hard.has(float(year)) or historic_hard.has(year):
+		return true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = year * 7919 + 17
 	return rng.randf() < hard_chance

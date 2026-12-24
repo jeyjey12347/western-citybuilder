@@ -1,0 +1,35 @@
+{
+	"days_per_month": 5,
+	"months": [
+		{"high": 7.8, "low": -4.4, "wet": 0.39, "cloudy": 0.61, "spread": 5.0},
+		{"high": 12.8, "low": -0.6, "wet": 0.47, "cloudy": 0.60, "spread": 4.5},
+		{"high": 17.2, "low": 3.9, "wet": 0.48, "cloudy": 0.58, "spread": 4.0},
+		{"high": 22.2, "low": 7.8, "wet": 0.50, "cloudy": 0.43, "spread": 3.5},
+		{"high": 27.8, "low": 11.1, "wet": 0.32, "cloudy": 0.19, "spread": 3.0},
+		{"high": 27.2, "low": 10.0, "wet": 0.32, "cloudy": 0.23, "spread": 3.0},
+		{"high": 21.7, "low": 5.6, "wet": 0.30, "cloudy": 0.37, "spread": 4.0},
+		{"high": 13.9, "low": 0.0, "wet": 0.35, "cloudy": 0.52, "spread": 5.0},
+		{"high": 5.6, "low": -5.6, "wet": 0.33, "cloudy": 0.60, "spread": 6.0},
+		{"high": 0.6, "low": -9.4, "wet": 0.35, "cloudy": 0.58, "spread": 6.5},
+		{"high": 1.1, "low": -9.4, "wet": 0.35, "cloudy": 0.56, "spread": 7.0},
+		{"high": 2.8, "low": -8.3, "wet": 0.32, "cloudy": 0.57, "spread": 6.0}
+	],
+	"kinds": {
+		"klar": {"cloud": 0.12, "wind": 0.1, "rain": 0.0, "snow": 0.0, "fog": 0.0},
+		"bewoelkt": {"cloud": 0.75, "wind": 0.2, "rain": 0.0, "snow": 0.0, "fog": 0.0},
+		"regen": {"cloud": 0.95, "wind": 0.3, "rain": 0.7, "snow": 0.0, "fog": 0.0006},
+		"gewitter": {"cloud": 1.0, "wind": 0.6, "rain": 1.0, "snow": 0.0, "fog": 0.0010},
+		"schneefall": {"cloud": 0.95, "wind": 0.15, "rain": 0.0, "snow": 0.4, "fog": 0.0025},
+		"schneesturm": {"cloud": 1.0, "wind": 1.0, "rain": 0.0, "snow": 1.0, "fog": 0.035},
+		"nebel": {"cloud": 0.55, "wind": 0.0, "rain": 0.0, "snow": 0.0, "fog": 0.018},
+		"chinook": {"cloud": 0.35, "wind": 0.8, "rain": 0.0, "snow": 0.0, "fog": 0.0}
+	},
+	"snow_per_hour": {"schneefall": 2.2, "schneesturm": 4.0},
+	"melt_per_degree_hour": 0.15,
+	"settle_per_hour": 0.003,
+	"blizzard_chance": 0.05,
+	"blizzard_chance_hard": 0.3,
+	"hard_cold": 7.0,
+	"chinook_warmth": 12.0,
+	"blizzard_cold": 10.0
+}

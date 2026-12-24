@@ -51,6 +51,10 @@ func _init() -> void:
 	_place(root, _compass_label, Control.PRESET_TOP_LEFT, Vector2(24, 54))
 	_place(root, _hint_label, Control.PRESET_BOTTOM_LEFT, Vector2(24, -52))
 	_hint_label.modulate.a = 0.7
+	# auf schnee und nebel wäre weiße schrift sonst nicht zu lesen
+	for label: Label in [_clock_label, _compass_label, _hint_label, _fast_label, _needs_label]:
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		label.add_theme_constant_override("outline_size", 6)
 	_place(root, _fast_label, Control.PRESET_TOP_LEFT, Vector2(24, 56))
 	_fast_label.text = "HUD_FAST_TIME"
 	_fast_label.visible = false
@@ -217,9 +221,13 @@ func compass_text() -> String:
 	return _compass_label.text
 
 
-func show_clock(clock: GameClock, fast: bool) -> void:
-	_clock_label.text = clock_text(clock)
+func show_clock(clock: GameClock, fast: bool, weather: String = "") -> void:
+	_clock_label.text = clock_text(clock) + ("" if weather == "" else "   " + weather)
 	_fast_label.visible = fast
+
+
+func clock_line() -> String:
+	return _clock_label.text
 
 
 func show_stamina(value: float, maximum: float, exhausted: bool) -> void:

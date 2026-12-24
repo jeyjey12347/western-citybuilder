@@ -12,6 +12,8 @@ var moon_direction := Vector3.UP
 
 ## hinter den bergen am rand des tals
 const MOON_DISTANCE := 11000.0
+## dunst bei klarem wetter
+const HAZE := 0.00016
 const MOON_DEGREES := 3.0
 const MOON_PEAK := deg_to_rad(36.0)
 const MOON_SHADER := """
@@ -43,10 +45,65 @@ void fragment() {
 """
 
 var _moon_material := ShaderMaterial.new()
-var _sky_material := ProceduralSkyMaterial.new()
+const SKY_SHADER := """
+shader_type sky;
+
+uniform vec3 top : source_color;
+uniform vec3 horizon : source_color;
+uniform vec3 cloud_bright : source_color;
+uniform vec3 cloud_dark : source_color;
+uniform float cloud = 0.1;
+uniform float haze = 0.0;
+uniform float veil = 0.0;
+uniform vec2 drift;
+uniform sampler2D shapes : filter_linear_mipmap, repeat_enable;
+
+void sky() {
+	float height = max(EYEDIR.y, 0.0);
+	vec3 color = mix(horizon, top, 1.0 - pow(1.0 - height, 4.0));
+	if (LIGHT0_ENABLED) {
+		float toward = dot(EYEDIR, LIGHT0_DIRECTION);
+		float disk = smoothstep(0.99985, 0.9999, toward);
+		float glow = pow(max(toward, 0.0), 400.0) * 0.5 + pow(max(toward, 0.0), 12.0) * 0.12;
+		color += LIGHT0_COLOR * (disk * 4.0 + glow) * min(LIGHT0_ENERGY, 1.0) * (1.0 - smoothstep(0.5, 0.95, cloud));
+	}
+	if (EYEDIR.y > 0.0 && !AT_CUBEMAP_PASS) {
+		vec2 at = EYEDIR.xz / (EYEDIR.y + 0.12) * 0.16;
+		float big = texture(shapes, at + drift).r;
+		float small = texture(shapes, at * 3.1 + drift * 1.7).r;
+		float shape = big * 0.72 + small * 0.28;
+		float edge = 1.0 - cloud * 0.92;
+		float cover = smoothstep(edge - 0.02, edge + 0.2, shape + smoothstep(0.7, 1.0, cloud) * 0.5);
+		vec3 body = mix(cloud_bright, cloud_dark, clamp((shape - edge) * 1.6 + smoothstep(0.55, 1.0, cloud) * 0.5, 0.0, 1.0));
+		color = mix(color, body, cover * smoothstep(0.0, 0.12, EYEDIR.y));
+	} else if (EYEDIR.y > 0.0) {
+		color = mix(color, mix(cloud_bright, cloud_dark, 0.5), cloud * 0.8);
+	}
+	// unten verschwimmt der himmel im selben dunst wie die berge davor
+	float low = veil * (1.0 - smoothstep(0.06, 0.4, EYEDIR.y));
+	COLOR = mix(color, horizon, max(haze, low));
+}
+"""
+
+## so schnell ziehen die wolken (kacheln je sekunde bei vollem wind)
+const DRIFT := 0.006
+
+var _sky_material := ShaderMaterial.new()
+var _drift := Vector2.ZERO
+var _wind := 0.1
 
 
 func _init() -> void:
+	var shader := Shader.new()
+	shader.code = SKY_SHADER
+	_sky_material.shader = shader
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.012
+	noise.fractal_octaves = 5
+	var shapes := noise.get_seamless_image(256, 256)
+	shapes.generate_mipmaps()
+	_sky_material.set_shader_parameter("shapes", ImageTexture.create_from_image(shapes))
 	var sky := Sky.new()
 	sky.sky_material = _sky_material
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
@@ -56,7 +113,7 @@ func _init() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	# dünner dunst: die berge in 5 bis 7 km entfernung bleiben blass zu sehen
-	environment.fog_density = 0.00016
+	environment.fog_density = HAZE
 	environment.fog_sky_affect = 0.0
 	var holder := WorldEnvironment.new()
 	holder.environment = environment
@@ -72,7 +129,13 @@ func _init() -> void:
 	_build_moon_disk()
 
 
-func update(hour: float, season: Dictionary) -> void:
+## `weather`: geglättete werte aus world/weather_view.gd (cloud, fog, wind, flash); leer = klar.
+func update(hour: float, season: Dictionary, weather: Dictionary = {}) -> void:
+	var cloud: float = weather.get("cloud", 0.12)
+	var fog: float = weather.get("fog", 0.0)
+	var flash: float = weather.get("flash", 0.0)
+	_wind = weather.get("wind", 0.1)
+	var gloom := smoothstep(0.4, 1.0, cloud)
 	var elevation := Daylight.sun_elevation(hour, season)
 	var day := Daylight.factor(elevation)
 	var progress := (hour - float(season.sunrise)) / (float(season.sunset) - float(season.sunrise))
@@ -84,26 +147,37 @@ func update(hour: float, season: Dictionary) -> void:
 
 	var low := 1.0 - clampf(elevation / 20.0, 0.0, 1.0)
 	sun.light_color = Color(1.0, 0.96, 0.9).lerp(Color(1.0, 0.6, 0.35), low)
-	sun.light_energy = 1.2 * day
+	sun.light_energy = 1.2 * day * lerpf(1.0, 0.16, gloom)
 	sun.visible = day > 0.0
-	moon.light_energy = 0.22 * (1.0 - day)
+	moon.light_energy = 0.22 * (1.0 - day) * lerpf(1.0, 0.25, gloom)
 	moon.visible = day < 1.0
 	_update_moon(hour, season, day)
+	_moon_material.set_shader_parameter("strength", (1.0 - day) * (1.0 - gloom))
 
-	environment.ambient_light_color = Color(0.35, 0.43, 0.68).lerp(Color(0.75, 0.78, 0.82), day)
-	environment.ambient_light_energy = lerpf(0.45, 0.6, day)
+	environment.ambient_light_color = Color(0.35, 0.43, 0.68).lerp(Color(0.4, 0.44, 0.54), 0.3 + 0.7 * gloom).lerp(Color(0.75, 0.78, 0.82), day)
+	# bei bedecktem himmel kommt das licht von überall
+	environment.ambient_light_energy = lerpf(0.45, 0.6, day) * lerpf(1.0, 1.25, gloom * day) * lerpf(1.0, 0.75, gloom * (1.0 - day)) + flash * 1.6
 	var top := Color(0.015, 0.02, 0.06).lerp(Color(0.3, 0.52, 0.85), day)
 	var horizon := Color(0.04, 0.05, 0.1).lerp(Color(0.72, 0.8, 0.9), day)
-	horizon = horizon.lerp(Color(0.95, 0.55, 0.3), low * day * (1.0 - day * 0.5))
-	_sky_material.sky_top_color = top
-	_sky_material.sky_horizon_color = horizon
-	_sky_material.ground_horizon_color = horizon
-	# hinter dem rand des tals sieht man nur dunst, keine dunkle kante
-	_sky_material.ground_bottom_color = horizon
+	horizon = horizon.lerp(Color(0.95, 0.55, 0.3), low * day * (1.0 - day * 0.5) * (1.0 - gloom))
+	var grey := Color(0.03, 0.035, 0.05).lerp(Color(0.6, 0.64, 0.69), day)
+	horizon = horizon.lerp(grey, gloom * 0.85)
+	top = top.lerp(grey.darkened(0.2), gloom)
+	var bright := Color(0.05, 0.06, 0.09).lerp(Color(0.96, 0.96, 0.97), day).lerp(Color(0.95, 0.6, 0.42), low * day * (1.0 - gloom) * 0.6)
+	var dark := Color(0.025, 0.03, 0.045).lerp(Color(0.5, 0.54, 0.6), day)
+	for color: Array in [["top", top], ["horizon", horizon], ["cloud_bright", bright], ["cloud_dark", dark]]:
+		_sky_material.set_shader_parameter(color[0], (color[1] as Color).lerp(Color(0.85, 0.88, 1.0), flash * 0.5))
+	_sky_material.set_shader_parameter("cloud", cloud)
+	_sky_material.set_shader_parameter("drift", _drift)
+	# im dichten nebel verschwindet auch der himmel
+	_sky_material.set_shader_parameter("haze", smoothstep(0.004, 0.02, fog))
+	_sky_material.set_shader_parameter("veil", maxf(smoothstep(0.0, 0.0006, fog), gloom * 0.6))
+	environment.fog_density = HAZE + fog
 	environment.fog_light_color = horizon
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_drift = (_drift + Vector2(0.8, 0.35) * DRIFT * (0.15 + _wind) * delta).posmod(1.0)
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or not moon_disk.visible:
 		return

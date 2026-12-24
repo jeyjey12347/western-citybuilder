@@ -18,6 +18,7 @@ func _run() -> void:
 	config.save(path)
 	_main = (load("res://main.tscn") as PackedScene).instantiate()
 	_main.settings_path = path
+	_main.weather_seed = 1865
 	_main.save_folder = "user://saves_klicktest"
 	root.add_child(_main)
 	await _frames(20)

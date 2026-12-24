@@ -24,6 +24,8 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled;
 
 varying vec3 world;
+global uniform float creek_ice;
+global uniform float snow_cover;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -32,13 +34,17 @@ void vertex() {
 void fragment() {
 	float a = sin(world.z * 2.1 + TIME * 1.7 + sin(world.x * 1.3)) * 0.5;
 	float b = sin(world.x * 3.4 - TIME * 1.2 + world.z * 0.9) * 0.5;
-	vec3 ripple = normalize(vec3(b * 0.12, 1.0, a * 0.12));
+	// eis wächst vom ufer her in schollen zu
+	float cell = sin(world.x * 0.9 + sin(world.z * 0.7) * 1.4) * sin(world.z * 0.55 + sin(world.x * 0.8)) * 0.5 + 0.5;
+	float ice = smoothstep(cell * 0.7, cell * 0.7 + 0.3, creek_ice * 1.05) * smoothstep(0.0, 0.05, creek_ice);
+	vec3 ripple = normalize(vec3(b * 0.12 * (1.0 - ice), 1.0, a * 0.12 * (1.0 - ice)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(ripple, 0.0)).xyz);
 	float glint = smoothstep(0.82, 1.0, sin(world.z * 0.8 + TIME * 1.4 + a * 3.0) * sin(world.x * 2.7 + b * 2.0));
 	ALBEDO = mix(vec3(0.05, 0.17, 0.23), vec3(0.45, 0.62, 0.7), glint * 0.5);
-	ROUGHNESS = 0.08;
-	METALLIC = 0.2;
-	ALPHA = 0.86;
+	ALBEDO = mix(ALBEDO, mix(vec3(0.42, 0.55, 0.62), vec3(0.8, 0.84, 0.9), snow_cover * 0.85), ice);
+	ROUGHNESS = mix(0.08, 0.45, ice);
+	METALLIC = 0.2 * (1.0 - ice);
+	ALPHA = mix(0.86, 1.0, ice);
 }
 """
 
@@ -340,10 +346,13 @@ func _plant_trees() -> void:
 	_tree_growth.fill(1.0)
 	_tree_scale_now.resize(tree_positions.size())
 	_tree_scale_now.fill(1.0)
+	var models := {}
 	for key: Array in groups:
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = Models.mesh(key[0])
+		if not models.has(key[0]):
+			models[key[0]] = plants.snowy(Models.mesh(key[0]))
+		multimesh.mesh = models[key[0]]
 		multimesh.instance_count = groups[key].size()
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = multimesh

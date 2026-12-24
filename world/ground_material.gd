@@ -27,6 +27,8 @@ uniform vec3 rock : source_color;
 uniform vec3 snow : source_color;
 uniform vec3 gravel : source_color;
 uniform bool detail = true;
+global uniform float snow_cover;
+global uniform float ground_wet;
 
 varying vec3 place;
 varying vec3 up;
@@ -125,14 +127,19 @@ void fragment() {
 	vec3 tint = pow(COLOR.rgb, vec3(2.2));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.2;
+	vec3 normal_up = normalize(up);
+	// gefallener schnee: nicht an steilen wänden, nicht im bach
+	float holds = smoothstep(0.5, 0.75, normal_up.y) * smoothstep(-0.6, -0.42, place.y);
+	float soaked = ground_wet * (1.0 - snow_cover);
 	if (!detail) {
 		vec3 flat_color = mix(tint, stony, COLOR.a);
 		flat_color = mix(flat_color, forest, cover.r);
 		flat_color = mix(flat_color, rock, cover.g);
 		flat_color = mix(flat_color, snow, cover.b);
-		ALBEDO = mix(flat_color, gravel, cover.a);
+		flat_color = mix(flat_color, gravel, cover.a) * (1.0 - 0.3 * soaked);
+		ALBEDO = mix(flat_color, snow, snow_cover * holds);
 	} else {
-		vec3 n = normalize(up);
+		vec3 n = normal_up;
 		vec3 dx = dFdx(place);
 		vec3 dy = dFdy(place);
 		float gap = length(VERTEX);
@@ -144,10 +151,12 @@ void fragment() {
 		// geröll liegt am fuß der felsen
 		float loose = smoothstep(0.02, 0.35, cover.g);
 		float weight[7];
-		weight[3] = edge.a;
-		float left = 1.0 - edge.a;
-		weight[6] = edge.b * left;
-		left -= weight[6];
+		// erst flecken, dann eine geschlossene decke
+		float lying = clamp(snow_cover * 2.2 - 0.6 + rough * 1.3, 0.0, 1.0) * smoothstep(0.0, 0.1, snow_cover) * holds;
+		weight[6] = max(lying, edge.b * (1.0 - edge.a));
+		float left = 1.0 - weight[6];
+		weight[3] = edge.a * left;
+		left -= weight[3];
 		weight[5] = edge.g * left;
 		left -= weight[5];
 		weight[2] = edge.r * left;
@@ -204,6 +213,10 @@ void fragment() {
 			bump = mix(bump, bump_b, over);
 		}
 		color *= 1.0 + spot * 0.22 + field * 0.3;
+		// nasser boden ist dunkler und glänzt ein wenig
+		float damp = soaked * (1.0 - weight[6]);
+		color *= 1.0 - 0.32 * damp;
+		ROUGHNESS = 1.0 - 0.35 * damp;
 		ALBEDO = clamp(color, 0.0, 1.0);
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + bump), 0.0)).xyz);
 	}

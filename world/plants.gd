@@ -12,10 +12,15 @@ render_mode cull_disabled;
 uniform vec3 albedo : source_color = vec3(1.0);
 uniform bool per_plant = false;
 uniform float fade_end = 100.0;
+global uniform float snow_cover;
 
 void vertex() {
 	float gap = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	VERTEX *= 1.0 - smoothstep(fade_end * 0.75, fade_end, gap);
+	if (per_plant) {
+		// gras und kraut versinken im schnee
+		VERTEX.y *= 1.0 - 0.75 * snow_cover;
+	}
 }
 
 void fragment() {
@@ -24,6 +29,8 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	ALBEDO = mix(ALBEDO, vec3(0.79, 0.83, 0.9), snow_cover * 0.9 * smoothstep(0.15, 0.6, up));
 }
 """
 
@@ -80,6 +87,15 @@ func _fading(model: ArrayMesh, per_plant: bool, materials: Array) -> ArrayMesh:
 		material.set_shader_parameter("per_plant", per_plant)
 		copy.surface_set_material(i, material)
 		materials.append(material)
+	return copy
+
+
+## dasselbe modell ohne ausblenden in der ferne, aber mit schnee auf den ästen (für die bäume der mitte).
+func snowy(model: ArrayMesh) -> ArrayMesh:
+	var materials := []
+	var copy := _fading(model, false, materials)
+	for material: ShaderMaterial in materials:
+		material.set_shader_parameter("fade_end", 1000000.0)
 	return copy
 
 

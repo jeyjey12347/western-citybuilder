@@ -23,3 +23,18 @@ common/physics_interpolation=true
 [rendering]
 
 anti_aliasing/quality/msaa_3d=1
+
+[shader_globals]
+
+snow_cover={
+"type": "float",
+"value": 0.0
+}
+ground_wet={
+"type": "float",
+"value": 0.0
+}
+creek_ice={
+"type": "float",
+"value": 0.0
+}

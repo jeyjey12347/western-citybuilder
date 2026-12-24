@@ -30,7 +30,9 @@ const Valley = preload("res://world/valley.gd")
 const Placer = preload("res://sim/placer.gd")
 const Tutorial = preload("res://sim/tutorial.gd")
 const SaveGame = preload("res://sim/save_game.gd")
-const Temperature = preload("res://sim/temperature.gd")
+const Weather = preload("res://sim/weather.gd")
+const WeatherView = preload("res://world/weather_view.gd")
+const Daylight = preload("res://sim/daylight.gd")
 const TopView = preload("res://player/top_view.gd")
 const Population = preload("res://sim/population.gd")
 const Business = preload("res://sim/business.gd")
@@ -71,6 +73,10 @@ var state: WorldState
 var state_view: StateView
 var wildlife_view: WildlifeView
 var livestock_view: LivestockView
+var weather_view: WeatherView
+## womit das wetter anfängt; 0 = jedes spiel anders
+var weather_seed := 0
+var _last_weather := "klar"
 var _sleeping := false
 var _night_news: Array[String] = []
 var wagon: Wagon
@@ -140,6 +146,8 @@ func _ready() -> void:
 	add_child(world)
 	sky = SkyScene.new()
 	add_child(sky)
+	weather_view = WeatherView.new()
+	add_child(weather_view)
 	map = TestMap.new()
 	map.standalone = false
 	world.add_child(map)
@@ -171,7 +179,7 @@ func _ready() -> void:
 	add_child(panels)
 	panels.setup(state)
 	panels.people = population
-	panels.temperature = func() -> float: return Temperature.at(clock.hour_float(), clock.season())
+	panels.temperature = func() -> float: return state.weather.temperature()
 	interaction.crowd = crowd
 	perf.extra = func() -> String: return tr("PERF_PEOPLE").format({"count": population.count(), "near": crowd.near_count, "mid": crowd.mid_count, "ms": "%.2f" % _sim_ms})
 	menu.test_requested.connect(run_test_aid)
@@ -207,12 +215,17 @@ func _ready() -> void:
 	interaction.from_above = top_view
 
 	_apply_settings()
-	sky.update(clock.hour_float(), clock.season())
+	_jump_weather()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _build_state() -> void:
 	state = WorldState.new(catalog)
+	# tests ohne fenster brauchen immer dasselbe wetter
+	if weather_seed != 0:
+		state.weather.restart(weather_seed)
+	elif DisplayServer.get_name() != "headless":
+		state.weather.restart(randi())
 	for p in map.tree_positions:
 		state.trees.append(Vector2(p.x, p.z))
 	for p in map.rock_positions:
@@ -428,6 +441,8 @@ func run_test_aid(kind: String) -> void:
 			_travel_next()
 		"season":
 			_skip_season()
+		"weather":
+			_next_weather()
 		"merchant":
 			_call_merchant()
 		"tenant":
@@ -535,7 +550,7 @@ func trade(sell: Dictionary, buy: Dictionary, from_merchant: bool) -> void:
 	_last_minutes = clock.total_minutes
 	for key: String in state.needs.values:
 		state.needs.values[key] = maxf(state.needs.values[key], 80.0)
-	sky.update(clock.hour_float(), clock.season())
+	_jump_weather()
 	save_to_slot(SaveGame.next_auto_slot(save_folder))
 	hud.message(tr("MSG_TRIP").format({"money": Economy.text(state.money)}), 7.0)
 
@@ -558,7 +573,55 @@ func _skip_season() -> void:
 	_last_minutes = clock.total_minutes
 	state.new_day(clock.day_index())
 	population.skip_to(clock.total_minutes)
-	sky.update(clock.hour_float(), clock.season())
+	_jump_weather()
+
+
+## nach schlaf, reise oder zeitsprung: wetter nachrechnen und sofort zeigen.
+func _jump_weather() -> void:
+	state.weather.advance_to(clock.total_minutes)
+	_last_weather = state.weather.kind
+	weather_view.settle(state.weather)
+	sky.update(clock.hour_float(), clock.season(), weather_view.now)
+
+
+func _run_weather(delta: float) -> void:
+	var weather := state.weather
+	weather.advance_to(clock.total_minutes)
+	if weather.kind != _last_weather:
+		_last_weather = weather.kind
+		match weather.kind:
+			"schneesturm":
+				hud.message(tr("MSG_BLIZZARD"), 8.0)
+			"gewitter":
+				hud.message(tr("MSG_STORM"), 4.0)
+			"chinook":
+				if weather.snow > 3.0:
+					hud.message(tr("MSG_CHINOOK"), 6.0)
+	var eye := player.position if not top_view.active else top_view.focus
+	var above := state.roof_over(Vector2(eye.x, eye.z))
+	var size: Array = catalog.buildings[above.building].size if above != null else [0.0, 0.0]
+	weather_view.shift = world.position
+	weather_view.update(delta, weather, Daylight.factor(Daylight.sun_elevation(clock.hour_float(), clock.season())),
+		[above.position, Vector2(size[0], size[1]), above.yaw] if above != null else null)
+
+
+func _weather_text() -> String:
+	var degrees := roundi(state.weather.temperature())
+	var text := tr("HUD_WEATHER").format({"weather": tr("WEATHER_" + state.weather.kind), "degrees": ("−%d" % -degrees) if degrees < 0 else str(degrees)})
+	return text + (tr("HUD_SNOW").format({"depth": roundi(state.weather.snow)}) if state.weather.snow >= 1.0 else "")
+
+
+## zum prüfen: reihum jede art von wetter, mit passender temperatur und schneehöhe.
+func _next_weather() -> void:
+	var kind: String = Weather.KINDS[(Weather.KINDS.find(state.weather.kind) + 1) % Weather.KINDS.size()]
+	var degrees: float = {"schneefall": -4.0, "schneesturm": -16.0, "chinook": 9.0}.get(kind, NAN)
+	state.weather.force(kind, degrees)
+	if kind == "schneefall":
+		state.weather.snow = maxf(state.weather.snow, 6.0)
+	elif kind == "schneesturm":
+		state.weather.snow = maxf(state.weather.snow, 40.0)
+	_jump_weather()
+	hud.message(tr("MSG_TEST_WEATHER").format({"weather": tr("WEATHER_" + kind)}), 4.0)
 
 
 func _place_wagon() -> void:
@@ -664,7 +727,7 @@ func _physics_process(delta: float) -> void:
 	if climb / 2.0 > WAGON_CLIMB:
 		hud.message(tr("MSG_WAGON_STEEP"), 2.0)
 	else:
-		wagon.move_and_collide(Vector3(forward.x, 0.0, forward.z) * throttle * WAGON_SPEED * delta)
+		wagon.move_and_collide(Vector3(forward.x, 0.0, forward.z) * throttle * WAGON_SPEED * state.weather.wagon_factor() * delta)
 	wagon.position.x = clampf(wagon.position.x, -WORLD_EDGE, WORLD_EDGE)
 	wagon.position.z = clampf(wagon.position.z, -WORLD_EDGE, WORLD_EDGE)
 	wagon.position.y = map.terrain.height_at(wagon.position.x, wagon.position.z)
@@ -715,6 +778,7 @@ func _ride(delta: float) -> void:
 	var ground := {
 		"water": state.water_at.call(here.x, here.y),
 		"grade": map.terrain.height_at(here.x + ahead.x, here.y + ahead.y) - map.terrain.height_at(here.x, here.y),
+		"going": state.weather.horse_factor(),
 	}
 	var before := horse.yaw
 	var fresh := not horse.stamina.exhausted
@@ -903,6 +967,7 @@ func load_slot(slot: String) -> String:
 	crowd.clear()
 	_last_minutes = clock.total_minutes
 	top_view.close()
+	_jump_weather()
 	return ""
 
 
@@ -1027,8 +1092,9 @@ func _process(delta: float) -> void:
 	wagon.collision_layer = 0 if state.wagon_away else Shapes.WORLD
 	interaction.minutes_per_second = 24.0 / settings.day_length * (FAST_TIME_FACTOR if fast else 1.0)
 	hud.show_carry(_carry_text())
-	sky.update(clock.hour_float(), clock.season())
-	hud.show_clock(clock, fast)
+	_run_weather(delta)
+	sky.update(clock.hour_float(), clock.season(), weather_view.now)
+	hud.show_clock(clock, fast, _weather_text())
 	hud.show_stamina(player.stamina.value, player.stamina.maximum, player.stamina.exhausted)
 	valley.update(Vector2(player.position.x, player.position.z))
 	_notice_places()
@@ -1080,11 +1146,12 @@ func _carry_text() -> String:
 func _live(minutes: float, asleep: bool) -> void:
 	if minutes <= 0.0 or minutes > 600.0:
 		return
-	var outside := Temperature.at(clock.hour_float(), clock.season())
+	state.weather.advance_to(clock.total_minutes)
+	var outside := state.weather.felt(state.roof_over(Vector2(player.position.x, player.position.z)) != null)
 	state.needs.tick(minutes, {"asleep": asleep, "outside": outside, "warm": asleep or is_warm()})
 	player.stamina.maximum = player.stamina.full * state.needs.stamina_factor()
 	player.stamina.value = minf(player.stamina.value, player.stamina.maximum)
-	player.speed_factor = state.needs.speed_factor()
+	player.speed_factor = state.needs.speed_factor() * state.weather.walk_factor()
 
 
 ## nah an einem feuer oder in einem gebäude mit betten.
@@ -1126,6 +1193,7 @@ func sleep() -> void:
 		left -= step
 	_last_minutes = clock.total_minutes
 	_sleeping = false
+	_jump_weather()
 	var news := _night_news
 	_night_news = []
 	# höchstens drei zeilen, die neuesten
@@ -1155,6 +1223,7 @@ func collapse() -> void:
 		state.horse.position = state.wagon_position + WorldState.HORSE_SPOT
 		_place_horse()
 	_arrive()
+	_jump_weather()
 	hud.message(tr("MSG_COLLAPSED"), 6.0)
 
 

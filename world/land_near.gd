@@ -29,6 +29,7 @@ shader_type spatial;
 
 uniform float near_end = 150.0;
 uniform float far_end = 1900.0;
+global uniform float snow_cover;
 
 void vertex() {
 	float gap = distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
@@ -36,7 +37,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	ALBEDO = mix(pow(COLOR.rgb, vec3(2.2)), vec3(0.79, 0.83, 0.9), snow_cover * 0.8 * smoothstep(0.0, 0.5, up));
 	ROUGHNESS = 1.0;
 }
 """

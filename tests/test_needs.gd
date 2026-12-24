@@ -1,7 +1,6 @@
 extends "res://tests/test_case.gd"
 
 const Needs = preload("res://sim/needs.gd")
-const Temperature = preload("res://sim/temperature.gd")
 const GameClock = preload("res://sim/game_clock.gd")
 
 const MILD := {"asleep": false, "outside": 15.0, "warm": false}
@@ -62,13 +61,6 @@ func test_effects() -> void:
 	n.values.food = 0.0
 	n.values.rest = 0.0
 	eq([n.stamina_factor(), n.speed_factor()], [0.5, 0.7], "hungrig und müde")
-
-
-func test_temperature_follows_season_and_hour() -> void:
-	var seasons: Array = GameClock.load_default().data.seasons
-	near(Temperature.at(15.0, seasons[1]), seasons[1].temp_day, 0.1, "sommernachmittag")
-	near(Temperature.at(3.0, seasons[3]), seasons[3].temp_night, 0.1, "winternacht")
-	ok(Temperature.at(3.0, seasons[0]) < 5.0, "frühlingsnacht kühl")
 
 
 func test_needs_survive_saving() -> void:

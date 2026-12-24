@@ -30,6 +30,7 @@
   "hard_hay": 0.03
  },
  "hard_winter": 0.1,
+ "hard_winter_years": [1886],
  "sell_share": 0.85,
  "start": {"rind": 8, "schaf": 36}
 }

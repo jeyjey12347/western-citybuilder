@@ -20,6 +20,7 @@ const Wildlife = preload("res://sim/wildlife.gd")
 const Horse = preload("res://sim/horse.gd")
 const Predators = preload("res://sim/predators.gd")
 const Livestock = preload("res://sim/livestock.gd")
+const Weather = preload("res://sim/weather.gd")
 const Loadout = preload("res://sim/loadout.gd")
 
 const STONES_PER_ROCK := 10
@@ -76,6 +77,7 @@ var wildlife: Wildlife
 var livestock: Livestock
 ## wolf, puma und bär
 var predators: Predators
+var weather := Weather.new()
 ## koppel -> tag, an dem zuletzt jemand bei der herde war
 var tended := {}
 ## bäume und felsen außerhalb der mitte. sie stehen nicht in listen, sondern kommen aus der geländeformel;
@@ -130,6 +132,7 @@ func _init(game_catalog: RefCounted) -> void:
 		tools[tool] = 100.0
 	wildlife = Wildlife.new(catalog.wildlife)
 	livestock = Livestock.new(catalog.livestock)
+	weather.is_hard = livestock.is_hard
 	predators = Predators.new(catalog.predators)
 	horse = Horse.new(catalog.horse, catalog.goods)
 	wildlife.populate(Vector2.INF)
@@ -1368,6 +1371,14 @@ func _take_oldest(batches: Array, amount: int) -> void:
 			batches.remove_at(0)
 
 
+## das fertige gebäude mit dach über diesem punkt, sonst null.
+func roof_over(point: Vector2) -> Site:
+	for site: Site in sites.values():
+		if catalog.buildings[site.building].get("roof", false) and site.complete() and Placement.contains(_size(site.building), site.position, site.yaw, point, 0.0):
+			return site
+	return null
+
+
 func _covered(point: Vector2) -> bool:
 	for site: Site in sites.values():
 		if Placement.contains(_size(site.building), site.position, site.yaw, point, Placement.CLEARANCE):
@@ -1426,7 +1437,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1530,6 +1541,7 @@ func from_dict(data: Dictionary) -> void:
 			carcasses[int(key)] = {"species": saved_carcass.species, "x": float(saved_carcass.x), "z": float(saved_carcass.z), "day": int(saved_carcass.day)}
 	rounds = int(data.get("rounds", 0))
 	wildlife.from_dict(data.get("wildlife", {}))
+	weather.from_dict(data.get("weather", {}), day * 1440.0)
 	predators.from_dict(data.get("predators", {}))
 	horse.from_dict(data.get("horse", {}), wagon_position + HORSE_SPOT)
 	_restore_layout(horse.bags, data.get("bags_slots", {}))

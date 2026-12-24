@@ -114,6 +114,19 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.3a (wetter)
+
+`git pull`, `./start.sh`. oben links stehen jetzt wetter, temperatur und schneehöhe. die testhilfe "Nächstes Wetter" zeigt reihum jede art.
+
+1. **ansehen:** jedes wetter einmal, bei tag und bei nacht (`t` hält die zeit schnell).
+2. **dach:** bei regen in eine blockhütte gehen: drinnen ist es trocken.
+3. **schneesturm:** draußen stehen bleiben: "Wärme" sinkt. am lagerfeuer oder im haus steigt sie wieder.
+4. **tiefer schnee:** gehen, reiten und mit dem wagen fahren: alles langsamer, das pferd kommt am besten durch.
+5. **ein winter im echten spiel:** testhilfe "Zur nächsten Jahreszeit springen" bis zum winter, dann ein paar tage spielen.
+6. **messen:** `F3` bei klarem himmel, regen und schneesturm an derselben stelle.
+
+bekannt: dorf, felder und vieh merken vom wetter noch nichts (6.3b). auf dächern, wagen und felsen liegt kein schnee. kein ton.
+
 ## test der bodentexturen
 
 `git pull`, `./start.sh` (der erste start importiert die neuen bilder und dauert etwas länger).
@@ -124,7 +137,7 @@ gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) un
 
 boden und berge sind fotos, nur der waldboden (hangwald) ist gemalt.
 
-bekannt: im winter liegt im tal noch kein schnee. bäume, felsblöcke, gebäude und tiere haben noch keine texturen.
+bekannt: bäume, felsblöcke, gebäude und tiere haben noch keine texturen.
 
 ## test von 6.1b (draußen leben)
 

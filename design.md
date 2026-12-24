@@ -113,7 +113,7 @@ werte gerundet nach den [klimamitteln von bozeman 1991–2020](https://www.clima
 | herbst | 22 bis 6 / 6 bis −6 | 33 % | ernte, vorräte anlegen |
 | winter | 1 bis 3 / −9 bis −8 | 34 %, meist schnee | heizen, kein wachstum, tiefschnee |
 
-**wetterzustände:** klar, bewölkt, regen, gewitter, schneefall, schneesturm, nebel, hitze, sturm. wechsel alle 3–8 spielstunden nach einer übergangstabelle je jahreszeit.
+**wetter:** gebaut in 6.3a mit monatswerten, siehe 9.23. die wirkung auf felder, wege, vieh und bewohner kommt mit 6.3b.
 
 ### 4.4 nachwachsen
 - gefällte bäume wachsen in 4 jahreszeiten (60 tagen, ein jahr) nach (so gebaut in 5.6): erst bleibt nur der stumpf (etwa 6 tage), dann wächst ein setzling neben ihm, der stumpf verschwindet bei 60 % und am ende steht wieder ein ausgewachsener baum. das wachsen ist sichtbar und fliesst mit der tageszeit (`regrowth()` in `sim/world_state.gd`, anzeige in `world/state_view.gd`). ein setzling ist kein hindernis und lässt sich nicht fällen. unter einem gebäude wächst nichts.
@@ -765,7 +765,30 @@ ein bauer hält mit raubtieren im lauf 10 statt 18 jahre durch (`tools/bauer_lau
 
 **einstellung** "Texturen auf Boden und Bergen": aus = nur farben wie vorher.
 
-**nicht gebaut:** schnee im winter und nasser boden (kommt mit dem wetter, 6.3), ausgetretene wege, texturen auf bäumen, felsblöcken, gebäuden, wagen und tieren.
+**seit 6.3a:** schneedecke und nasser boden (9.23).
+
+**nicht gebaut:** ausgetretene wege, texturen auf bäumen, felsblöcken, gebäuden, wagen und tieren.
+
+### 9.23 wetter (6.3a)
+
+**klima.** monatswerte von bozeman 1991 bis 2020 ([climate-zone.com](https://www.climate-zone.com/climate/us/bozeman/), nach noaa) in `data/weather.json`: höchst- und tiefstwert, anteil nasser und trüber tage. fünf spieltage sind ein monat, das jahr beginnt im märz. durchgehende messreihen aus dem tal für 1865 bis 1905 haben wir nicht gefunden; der winter 1886/87 ist als harter winter fest eingetragen ([outside bozeman](https://www.outsidebozeman.com/winter-2001-2002/little-bit-everything): schneestürme im wechsel mit chinook, schwere viehverluste). schwankungen, dauer der wechsel und alle wirkungen sind spielwerte.
+
+**arten:** klar, bewölkt, regen, gewitter, schneefall, schneesturm, nebel, chinook (warmer westwind im winterhalbjahr). wechsel alle 3 bis 8 stunden, niederschlag nur aus wolken, bis 1 °c als schnee. gewitter mai bis september nachmittags. ein eigener zufall je spiel, gespeichert; schlaf, reise und zeitsprünge werden stunde für stunde nachgerechnet.
+
+**gemessen über 41 jahre** (`tools/wetter_lauf.gd`): nasse tage je monat höchstens zehn punkte neben dem klima, je jahreszeit höchstens sechs; im üblichen winter meist 16 cm schnee, höchstens rund 1 m; im harten meist 48 cm; −30 bis 35 °c; etwa alle zwei jahre ein schneesturm.
+
+| was | wirkung |
+|---|---|
+| wind und regen | fühlen sich kälter an (−8 grad im sturm, −5 im regen), daraus rechnet die wärme (5.1); unter einem dach zählt nur die lufttemperatur, am feuer wird man warm |
+| schnee | ab 8 cm langsamer, ab 60 cm zu fuß −45 %, wagen −60 %; das pferd ab 20 cm, höchstens −40 % |
+| schlamm | bis −20 %; gefrorener boden trägt |
+| tauwetter | 0,15 cm je stunde und grad über 1 °c, macht den boden nass |
+| bach | friert in kalten wochen zu (nur zu sehen, trinken geht weiter) |
+| sicht | nebel und schneesturm nehmen sie |
+
+**aufbau.** `sim/weather.gd` rechnet, `world/weather_view.gd` zeigt niederschlag und blitze, `world/sky.gd` malt himmel und wolken. schneedecke, nässe und eis sind globale shaderwerte (`snow_cover`, `ground_wet`, `creek_ice`), die boden, bäume, gras und bach lesen.
+
+**nicht gebaut:** wirkung auf felder, bewohner, träger, vieh und goldwäsche (6.3b); dürre, hagel, hochwasser; warme kleidung für dich; schnee auf dächern, wagen und felsblöcken; spuren im schnee; donner und wind als ton (es gibt noch keinen ton).
 
 ## 10. bewohner
 

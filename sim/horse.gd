@@ -56,7 +56,7 @@ func max_stamina() -> float:
 	return stamina.full * (0.5 if food <= 0.0 else 1.0)
 
 
-## ein schritt im sattel. `ground`: water (im bach), grade (steigung in laufrichtung). gibt das tempo in m/s zurück.
+## ein schritt im sattel. `ground`: water (im bach), grade (steigung in laufrichtung), going (tempo auf schnee und schlamm, 1 = trocken). gibt das tempo in m/s zurück.
 func ride(delta: float, throttle: float, steer: float, wanted: String, ground: Dictionary) -> float:
 	stamina.maximum = max_stamina()
 	stamina.value = minf(stamina.value, stamina.maximum)
@@ -68,7 +68,7 @@ func ride(delta: float, throttle: float, steer: float, wanted: String, ground: D
 		change_trust(float(data.exhaust_trust))
 	var target := 0.0
 	if throttle > 0.1:
-		target = float(data.gaits[gait].speed)
+		target = float(data.gaits[gait].speed) * float(ground.get("going", 1.0))
 	elif throttle < -0.1:
 		target = -float(data.back_speed)
 	if float(ground.grade) > float(data.max_climb):
