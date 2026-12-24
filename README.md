@@ -114,6 +114,20 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.1b (draußen leben)
+
+`git pull`, `./start.sh`. testhilfe "Zum nächsten Ort im Tal springen" bringt dich mit dem pferd hinaus.
+
+1. **fällen:** im hangwald einen baum fällen (axt, linke maustaste halten). stumpf und stämme bleiben, reite weg und komm zurück: der baum fehlt noch. nach 60 tagen steht er wieder.
+2. **steine:** im canyon oder in der prärie einen felsblock mit der spitzhacke brechen.
+3. **bauen:** `b`, zelt oder blockhütte draußen aufstellen, bauen und darin schlafen. die meldung sagt, dass dir dort niemand hilft.
+4. **jagen:** in der prärie warten: gabelböcke und wapiti tauchen in 200 bis 400 m auf. ein erlegtes tier passt in satteltaschen oder wagen.
+5. **wagen:** mit dem planwagen aus der talmitte fahren (meldung), draußen beladen, zurückfahren. steile hänge nimmt er nicht.
+6. **dorf:** solange der wagen draußen ist, beladen ihn träger nicht und der fuhrmann fährt nicht. ist er zurück, geht es weiter.
+7. **speichern und laden** draußen: gefällte bäume, hütte und wagen bleiben.
+
+bekannt: bewohner kommen nicht hinaus, es gibt keine straßen, der wagen fährt langsam und holpert nicht. herden erscheinen in der ferne auch mal im freien blick.
+
 ## test von 6.1a (das große tal erkunden)
 
 `git pull`, `./start.sh`. alte spielstände gehen weiter: die mitte ist unverändert, das tal liegt drumherum. in den ersten sekunden nach dem start baut sich die ferne auf.
@@ -125,7 +139,7 @@ gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) un
 5. **ferne:** springen berge, wald oder boden sichtbar um, wenn du näher kommst?
 6. **speichern** weit draußen und laden.
 
-bekannt: draußen kann man noch nicht bauen, fällen oder jagen, und der planwagen bleibt in der mitte (6.1b). zu fuß dauert eine durchquerung drei stunden echte zeit. der stollen ist ein platzhalter. eine karte gibt es erst mit 6.6.
+bekannt: zu fuß dauert eine durchquerung drei stunden echte zeit. der stollen ist ein platzhalter. eine karte gibt es erst mit 6.6.
 
 ## test von 6.2 (pferd und reiten)
 

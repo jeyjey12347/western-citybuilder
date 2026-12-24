@@ -55,7 +55,7 @@ static func obstacles(state: RefCounted, people: RefCounted) -> Array:
 	if people.eaters() < int(_data(state, "village")):
 		result.append("people")
 	for building: String in ["laden", "saegemuehle"]:
-		if not state.sites.values().any(func(s: RefCounted) -> bool: return s.building == building and s.complete()):
+		if not state.near_sites().any(func(s: RefCounted) -> bool: return s.building == building and s.complete()):
 			result.append(building)
 	return result
 

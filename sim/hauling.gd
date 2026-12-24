@@ -29,7 +29,7 @@ static func _exists(state: RefCounted, place: String) -> bool:
 		"pile":
 			return state.sites.has(id) and not state.sites[id].complete()
 		"wagon":
-			return not state.wagon_away
+			return state.wagon_here()
 	return false
 
 
@@ -60,7 +60,7 @@ static func _stock(state: RefCounted, place: String, good: String) -> int:
 		"out":
 			return state.sites[id].output.count(good)
 		"wagon":
-			return 0 if state.wagon_away else state.wagon_storage.count(good)
+			return 0 if not state.wagon_here() else state.wagon_storage.count(good)
 	return 0
 
 
@@ -89,7 +89,7 @@ static func room(people: RefCounted, place: String, good: String) -> int:
 		return 0
 	var id := _number(place)
 	if _kind(place) == "wagon":
-		return _fits(people, place, good, state.wagon_storage) if state.wagon_load.has(good) and not state.wagon_away else 0
+		return _fits(people, place, good, state.wagon_storage) if state.wagon_load.has(good) and state.wagon_here() else 0
 	var site: RefCounted = state.sites[id]
 	match _kind(place):
 		"pile":
@@ -156,7 +156,7 @@ static func _free_cart(people: RefCounted, r: RefCounted) -> int:
 		taken[other.cart] = true
 	var best := -1
 	var gap := INF
-	for site: RefCounted in people.state.sites.values():
+	for site: RefCounted in people.state.near_sites():
 		if site.complete() and _cart_kg(people.state, site.id) > 0.0 and not taken.has(site.id) and r.position.distance_squared_to(site.position) < gap:
 			best = site.id
 			gap = r.position.distance_squared_to(site.position)
@@ -198,7 +198,7 @@ static func _source(people: RefCounted, r: RefCounted, good: String, kinds: Arra
 		for id: int in state.items:
 			if state.items[id].good == good and people.reachable(Vector2(state.items[id].x, state.items[id].z)):
 				places.append("item:%d" % id)
-	for site: RefCounted in state.sites.values():
+	for site: RefCounted in state.near_sites():
 		# was jemand anderem gehört, rührt keiner an
 		if site.business.has("owner"):
 			continue
@@ -224,7 +224,7 @@ static func _nearest(people: RefCounted, r: RefCounted, places: Array[String], g
 static func _store_for(people: RefCounted, r: RefCounted, good: String) -> String:
 	var best := ""
 	var gap := INF
-	for site: RefCounted in people.state.sites.values():
+	for site: RefCounted in people.state.near_sites():
 		var place := "store:%d" % site.id
 		if site.storage != null and not site.business.has("owner") and r.position.distance_squared_to(site.position) < gap and room(people, place, good) > 0:
 			best = place
@@ -236,7 +236,7 @@ static func _store_for(people: RefCounted, r: RefCounted, good: String) -> Strin
 static func find_fetch(people: RefCounted, r: RefCounted) -> bool:
 	var best := {}
 	var gap := INF
-	for site: RefCounted in people.state.sites.values():
+	for site: RefCounted in people.state.near_sites():
 		if site.complete() or site.business.has("owner"):
 			continue
 		var to := "pile:%d" % site.id
@@ -286,10 +286,10 @@ static func find_input(people: RefCounted, r: RefCounted, site_id: int, only_whe
 ## träger: erst betriebe versorgen, dann ausgänge leeren, dann liegendes einräumen.
 static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 	var state: RefCounted = people.state
-	for site: RefCounted in state.sites.values():
+	for site: RefCounted in state.near_sites():
 		if site.input != null and not state.is_private(site.id) and find_input(people, r, site.id, false):
 			return true
-	for site: RefCounted in state.sites.values():
+	for site: RefCounted in state.near_sites():
 		if not state.is_shop(site) or state.is_private(site.id):
 			continue
 		var shelf := "store:%d" % site.id
@@ -299,7 +299,7 @@ static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 			var from := _source(people, r, good, ["item", "store", "out"])
 			if from != "" and _start(people, r, from, shelf, good):
 				return true
-	for site: RefCounted in state.sites.values():
+	for site: RefCounted in state.near_sites():
 		if site.output == null or state.is_private(site.id):
 			continue
 		var from := "out:%d" % site.id

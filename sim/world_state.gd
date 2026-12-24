@@ -2,6 +2,8 @@ extends RefCounted
 ## der gesamte veränderliche spielstand und alle regeln dazu. kennt keine darstellung.
 
 signal changed(kind: String, id: int)
+## ein baum oder fels außerhalb der mitte hat sich geändert
+signal wild_changed(key: String)
 
 const Catalog = preload("res://sim/catalog.gd")
 const Inventory = preload("res://sim/inventory.gd")
@@ -76,6 +78,17 @@ var livestock: Livestock
 var predators: Predators
 ## koppel -> tag, an dem zuletzt jemand bei der herde war
 var tended := {}
+## bäume und felsen außerhalb der mitte. sie stehen nicht in listen, sondern kommen aus der geländeformel;
+## hier steht nur, was gefällt ({"day", "x", "z"}) oder abgebaut (anzahl) ist. schlüssel: "zelle_x:zelle_z:nummer"
+var wild_felled := {}
+var wild_rock_taken := {}
+## was in der nähe eines punkts steht: func(center, radius) -> [{"key", "at"}]
+var wild_trees_near := func(_center: Vector2, _radius: float) -> Array: return []
+var wild_rocks_near := func(_center: Vector2, _radius: float) -> Array: return []
+## der lagerplatz der siedlung: wo der wagen zuletzt in der mitte stand
+var home_camp := Vector2.ZERO
+var _near_cache: Array = []
+var _near_stamp := Vector2i(-1, -1)
 ## besondere orte, die du schon entdeckt hast: schlüssel -> tag
 var known_places := {}
 ## dein reitpferd
@@ -371,6 +384,66 @@ func gather(rock_id: int, minutes: float) -> bool:
 	return true
 
 
+# --- draußen im tal ---
+
+## kommen die bewohner dorthin?
+static func is_near(at: Vector2) -> bool:
+	return absf(at.x) <= Placement.EDGE and absf(at.y) <= Placement.EDGE
+
+
+## gebäude in reichweite der bewohner. was weiter draußen steht, gehört nur dir.
+func near_sites() -> Array:
+	var stamp := Vector2i(sites.size(), next_id)
+	if stamp != _near_stamp:
+		_near_stamp = stamp
+		_near_cache = sites.values().filter(func(s: Site) -> bool: return is_near(s.position))
+	return _near_cache
+
+
+func wagon_here() -> bool:
+	return not wagon_away and is_near(wagon_position)
+
+
+## wo sich die leute ohne lagerfeuer treffen und der händler hält.
+func wagon_camp() -> Vector2:
+	return wagon_position if is_near(wagon_position) else home_camp
+
+
+## wie weit ein baum draußen ist: 1 = steht, 0 = stumpf (wie `regrowth`).
+func wild_growth(key: String, day_fraction: float = 0.0) -> float:
+	if not wild_felled.has(key):
+		return 1.0
+	var entry: Dictionary = wild_felled[key]
+	if _covered(Vector2(entry.x, entry.z)):
+		return 0.0
+	return clampf((day + day_fraction - int(entry.day)) / float(regrow_days()), 0.0, 1.0)
+
+
+func fell_wild(key: String, at: Vector2, minutes: float) -> bool:
+	if wild_felled.has(key) or not _job("wildtree:" + key, "faellen", minutes):
+		return false
+	wild_felled[key] = {"day": day, "x": at.x, "z": at.y}
+	for i in int(catalog.jobs.faellen.outputs.stamm):
+		drop("stamm", 1, at.x + 1.1 + i * 0.9, at.y + 0.3)
+	wild_changed.emit(key)
+	return true
+
+
+func wild_stones_left(key: String) -> int:
+	return STONES_PER_ROCK - int(wild_rock_taken.get(key, 0))
+
+
+func gather_wild(key: String, at: Vector2, minutes: float) -> bool:
+	if wild_stones_left(key) <= 0 or not _job("wildrock:" + key, "stein_sammeln", minutes):
+		return false
+	wild_rock_taken[key] = int(wild_rock_taken.get(key, 0)) + 1
+	if inventory.add("stein", 1) == 0:
+		drop("stein", 1, at.x + 1.6, at.y)
+	wild_changed.emit(key)
+	changed.emit("inventory", 0)
+	return true
+
+
 func saw(item_id: int, minutes: float) -> bool:
 	if not items.has(item_id) or items[item_id].good != "stamm":
 		return false
@@ -450,6 +523,15 @@ func placement_problem(building_id: String, x: float, z: float, yaw: float) -> S
 	for i in rocks.size():
 		if stones_left(i) > 0 and Placement.contains(size, center, yaw, rocks[i], Placement.CLEARANCE):
 			return "PLACE_ROCK"
+	if building.get("plot", false) and not is_near(center):
+		return "PLACE_ONLY_HOME"
+	var around := size.length() / 2.0 + 1.0
+	for tree: Dictionary in wild_trees_near.call(center, around):
+		if not wild_felled.has(tree.key) and Placement.contains(size, center, yaw, tree.at, Placement.CLEARANCE):
+			return "PLACE_TREE"
+	for rock: Dictionary in wild_rocks_near.call(center, around):
+		if wild_stones_left(rock.key) > 0 and Placement.contains(size, center, yaw, rock.at, Placement.CLEARANCE + 0.6):
+			return "PLACE_ROCK"
 	var mine := Placement.corners(size, center, yaw)
 	for site: Site in sites.values():
 		if Placement.overlaps(mine, Placement.corners(_size(site.building), site.position, site.yaw)):
@@ -468,6 +550,9 @@ func placement_problem(building_id: String, x: float, z: float, yaw: float) -> S
 func _rock_within(center: Vector2, distance: float) -> bool:
 	for i in rocks.size():
 		if stones_left(i) > 0 and center.distance_to(rocks[i]) <= distance:
+			return true
+	for rock: Dictionary in wild_rocks_near.call(center, distance):
+		if wild_stones_left(rock.key) > 0 and center.distance_to(rock.at) <= distance:
 			return true
 	return false
 
@@ -511,7 +596,7 @@ func is_private(site_id: int) -> bool:
 
 
 func _own_sites() -> Array:
-	return sites.values().filter(func(s: Site) -> bool: return not s.business.has("owner"))
+	return near_sites().filter(func(s: Site) -> bool: return not s.business.has("owner"))
 
 
 func part_good(site_id: int, part: int) -> String:
@@ -774,7 +859,7 @@ func stock(good: String) -> int:
 		if site.output != null:
 			total += site.output.count(good)
 	for item: Dictionary in items.values():
-		if item.good == good:
+		if item.good == good and is_near(Vector2(item.x, item.z)):
 			total += item.count
 	return total
 
@@ -935,7 +1020,7 @@ func take_meal() -> String:
 ## eine mahlzeit im laden, wenn das geld dafür reicht: {"good", "price"}.
 ## das geld geht an den, dem der laden gehört.
 func buy_meal(budget: float) -> Dictionary:
-	return _take_food(sites.values().filter(is_shop), budget, true)
+	return _take_food(near_sites().filter(is_shop), budget, true)
 
 
 ## eine ware aus dem laden, wenn das geld dafür reicht und sie da ist: der preis oder -1.
@@ -943,7 +1028,7 @@ func buy_meal(budget: float) -> Dictionary:
 func buy_good(good: String, budget: float) -> float:
 	var best_site: Site = null
 	var best_price := INF
-	for site: Site in sites.values():
+	for site: Site in near_sites():
 		if not is_shop(site) or site.storage == null or site.storage.count(good) == 0 or catalog.buildings[site.building].has("pour"):
 			continue
 		var asked := _meal_price(site, good)
@@ -1181,6 +1266,10 @@ func new_day(day_index: int) -> void:
 			continue
 		felled.erase(tree_id)
 		changed.emit("tree", tree_id)
+	for key: String in wild_felled.keys():
+		if wild_growth(key) >= 1.0:
+			wild_felled.erase(key)
+			wild_changed.emit(key)
 
 
 ## verderbliches hält seine tage und ist dann weg, ohne dach doppelt so schnell.
@@ -1337,7 +1426,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1377,6 +1466,16 @@ func from_dict(data: Dictionary) -> void:
 	rock_taken = {}
 	for key: String in data.rock_taken:
 		rock_taken[int(key)] = int(data.rock_taken[key])
+	_near_stamp = Vector2i(-1, -1)
+	wild_felled = {}
+	for key: String in data.get("wild_felled", {}):
+		var stump: Dictionary = data.wild_felled[key]
+		wild_felled[key] = {"day": int(stump.day), "x": float(stump.x), "z": float(stump.z)}
+	wild_rock_taken = {}
+	for key: String in data.get("wild_rock_taken", {}):
+		wild_rock_taken[key] = int(data.wild_rock_taken[key])
+	var camp_at: Array = data.get("home_camp", [wagon_position.x, wagon_position.y])
+	home_camp = Vector2(camp_at[0], camp_at[1])
 	items = {}
 	for key: String in data.items:
 		var item: Dictionary = data.items[key]

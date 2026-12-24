@@ -2,6 +2,7 @@ extends RefCounted
 ## wolf, puma und bär: bestand im gebiet, nächtliche angriffe auf koppeln, rudel im gelände, angriff auf die figur (design 9.18).
 
 const MAP_EDGE := 140.0
+const WORLD_EDGE := 7400.0
 const WINTER := 3
 const FLEE_SECONDS := 20.0
 const CHARGE_SECONDS := 12.0
@@ -104,6 +105,9 @@ func _roam(state: RefCounted) -> void:
 	var id: String = there[rng.randi() % there.size()]
 	var side := -1.0 if rng.randf() < 0.5 else 1.0
 	var at := Vector2(side * rng.randf_range(90.0, 130.0), rng.randf_range(-120.0, 120.0))
+	# bist du draußen im tal, streifen sie dort
+	if state.observer != Vector2.INF and not state.wildlife.is_home(state.observer):
+		at = state.observer + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(160.0, 300.0)
 	add_pack(id, at, mini(int(species[id].pack), stock[id]), state.day + int(data.stay_days))
 
 
@@ -161,10 +165,16 @@ func on_season(season: int) -> void:
 
 # --- im gelände ---
 
+## rudel der mitte bleiben dort, die anderen haben das ganze tal.
+static func _edge(at: Vector2) -> float:
+	return MAP_EDGE if absf(at.x) <= 150.0 and absf(at.y) <= 150.0 else WORLD_EDGE
+
+
 func add_pack(id: String, at: Vector2, members: int, until: int) -> int:
 	var pack_id := next_id
 	next_id += 1
-	var spot := at.clamp(Vector2(-MAP_EDGE, -MAP_EDGE), Vector2(MAP_EDGE, MAP_EDGE))
+	var edge := _edge(at)
+	var spot := at.clamp(Vector2(-edge, -edge), Vector2(edge, edge))
 	packs[pack_id] = {"id": pack_id, "species": id, "members": maxi(members, 1), "x": spot.x, "z": spot.y, "hx": spot.x, "hz": spot.y,
 		"tx": spot.x, "tz": spot.y, "mode": "lurk", "timer": 0.0, "away_x": 1.0, "away_z": 0.0, "wounds": 0, "until": until}
 	return pack_id
@@ -213,8 +223,9 @@ func update(delta: float, person: Vector2, noise: float) -> float:
 					pack.tx = target.x
 					pack.tz = target.y
 				here = here.move_toward(target, float(kind.walk) * delta)
-		pack.x = clampf(here.x, -MAP_EDGE, MAP_EDGE)
-		pack.z = clampf(here.y, -MAP_EDGE, MAP_EDGE)
+		var edge := _edge(Vector2(pack.hx, pack.hz))
+		pack.x = clampf(here.x, -edge, edge)
+		pack.z = clampf(here.y, -edge, edge)
 	return harm
 
 

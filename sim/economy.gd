@@ -75,6 +75,8 @@ static func cost(state: RefCounted, buy: Dictionary) -> float:
 static func problem(state: RefCounted, sell: Dictionary, buy: Dictionary, merchant: bool) -> String:
 	if state.wagon_away and not merchant:
 		return "TRADE_WAGON_AWAY"
+	if merchant and not state.is_near(state.wagon_position):
+		return "TRADE_WAGON_FAR"
 	var weight: float = state.wagon_storage.weight()
 	var any := false
 	for good: String in sell:

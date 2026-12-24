@@ -6,7 +6,6 @@ const LandPaint = preload("res://world/land_paint.gd")
 const LandTiles = preload("res://world/land_tiles.gd")
 const LandNear = preload("res://world/land_near.gd")
 const Jobs = preload("res://world/jobs.gd")
-const Placement = preload("res://sim/placement.gd")
 const MainScene = preload("res://main.tscn")
 const PATH := "user://settings_valley_test.cfg"
 ## ein flaches stück prärie, 2,5 km von der mitte
@@ -176,7 +175,7 @@ func test_looking_shooting_and_building_work_after_the_shift() -> void:
 	await _frames(3)
 	var spot: Vector3 = main.interaction._placement_target()
 	ok(Vector2(spot.x, spot.z).distance_to(FAR) < 12.0, "bauplan vor der figur: %s" % spot)
-	eq(state.placement_problem("zelt", spot.x, spot.z, 0.0), "PLACE_EDGE", "gebaut wird erst einmal nur in der mitte")
+	ok(state.placement_problem("zelt", spot.x, spot.z, 0.0) != "PLACE_EDGE", "auch draußen darf gebaut werden")
 	_done(main)
 
 
@@ -238,19 +237,6 @@ func test_waking_up_after_a_collapse_brings_the_horse_home() -> void:
 	main.collapse()
 	ok(Vector2(main.player.position.x, main.player.position.z).length() < 200.0, "beim wagen")
 	ok(main.state.horse.position.length() < 200.0, "das pferd auch")
-	_done(main)
-
-
-func test_the_wagon_stays_near_the_settlement() -> void:
-	var main := await _setup()
-	main.state.wagon_position = Vector2(-60.0, Placement.EDGE - 6.0)
-	main.state.wagon_yaw = -PI / 2.0
-	main._place_wagon()
-	main.start_driving()
-	Input.action_press("move_forward")
-	await _frames(500)
-	ok(main.state.wagon_position.y <= Placement.EDGE, "bei z=%.1f" % main.state.wagon_position.y)
-	main.stop_driving()
 	_done(main)
 
 

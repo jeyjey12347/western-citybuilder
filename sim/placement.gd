@@ -2,7 +2,10 @@ extends RefCounted
 ## darf hier gebaut werden? liefert "" oder den textschlüssel des grundes.
 
 const MAX_HEIGHT_DIFFERENCE := 0.6
+## bis hierher reicht die wegsuche der bewohner
 const EDGE := 145.0
+## bis hierher darf gebaut werden: der rand des tals
+const WORLD_EDGE := 7400.0
 const CLEARANCE := 0.6
 
 
@@ -53,7 +56,7 @@ static func overlaps(a: Array[Vector2], b: Array[Vector2]) -> bool:
 
 static func ground_problem(size: Vector2, center: Vector2, yaw: float, height_at: Callable, water_at: Callable, max_difference: float = MAX_HEIGHT_DIFFERENCE) -> String:
 	for corner in corners(size, center, yaw):
-		if absf(corner.x) > EDGE or absf(corner.y) > EDGE:
+		if absf(corner.x) > WORLD_EDGE or absf(corner.y) > WORLD_EDGE:
 			return "PLACE_EDGE"
 	var lowest := INF
 	var highest := -INF

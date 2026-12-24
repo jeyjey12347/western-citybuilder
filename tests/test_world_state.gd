@@ -84,7 +84,7 @@ func test_placing_rejects_water_slope_tree_and_overlap() -> void:
 	eq(s.placement_problem("blockhuette", 0.0, 0.0, 0.0), "", "freier platz")
 	eq(s.placement_problem("blockhuette", 120.0, 0.0, 0.0), "PLACE_WATER", "wasser")
 	eq(s.placement_problem("blockhuette", 11.0, 0.0, 0.0), "PLACE_TREE", "baum")
-	eq(s.placement_problem("blockhuette", 149.0, 0.0, 0.0), "PLACE_EDGE", "rand")
+	eq(s.placement_problem("blockhuette", 7449.0, 0.0, 0.0), "PLACE_EDGE", "rand")
 	s.height_at = func(x: float, _z: float) -> float: return x * 0.2
 	eq(s.placement_problem("blockhuette", -30.0, 0.0, 0.0), "PLACE_SLOPE", "hang")
 	s.height_at = _flat

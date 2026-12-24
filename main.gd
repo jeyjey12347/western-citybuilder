@@ -58,6 +58,8 @@ const MERCHANT_SPOTS: Array[Vector2] = [Vector2(-1.0, 7.0), Vector2(8.0, 1.0), V
 
 ## weiter geht es nicht
 const WORLD_EDGE := 7400.0
+## steiler als das (27°) zieht das gespann den wagen nicht
+const WAGON_CLIMB := 0.5
 ## so weit darf die figur vom nullpunkt der darstellung weg, dann rückt die welt nach (design 17.2)
 const SHIFT_AT := 1000.0
 const SHIFT_STEP := 512.0
@@ -99,6 +101,9 @@ var valley: Valley
 var show_valley := DisplayServer.get_name() != "headless"
 var _next_place := 0
 var _at_edge := false
+var _follow_timer := 0.0
+## ferne bauplätze, unter denen das gras schon weg ist
+var _covered_far := {}
 var player: Player
 var _in_gold_field := false
 var tutorial: Tutorial
@@ -217,6 +222,9 @@ func _build_state() -> void:
 	state.water_at = func(x: float, z: float) -> bool: return absf(x - Terrain.creek_x(z)) < 4.5
 	state.bindings_label = settings.bindings.label
 	state.wagon_position = Vector2(map.spawn_point().x + 3.0, map.spawn_point().z + 6.0)
+	state.home_camp = state.wagon_position
+	state.wildlife.zone_at = map.terrain.zone_at
+	valley.connect_state(state, catalog, func() -> float: return clock.hour_float() / 24.0)
 	state_view = StateView.new()
 	world.add_child(state_view)
 	state_view.day_fraction = func() -> float: return clock.hour_float() / 24.0
@@ -346,8 +354,14 @@ func _show_herd_events() -> void:
 func _cover_site(id: int) -> void:
 	if not state.sites.has(id):
 		map.restore_plants(id)
+		valley.near.resow(Vector2(player.position.x, player.position.z), 60.0)
 		return
 	var site: RefCounted = state.sites[id]
+	if not Terrain.is_home(site.position.x, site.position.y):
+		if not _covered_far.has(id):
+			_covered_far[id] = true
+			valley.near.resow(site.position, 40.0)
+		return
 	var size: Array = catalog.buildings[site.building].size
 	map.clear_plants(id, site.position, Vector2(size[0], size[1]), site.yaw)
 
@@ -496,10 +510,10 @@ func _show_merchant() -> void:
 ## ein freier platz neben dem planwagen, nicht mitten in einem haus.
 func _merchant_spot() -> Vector2:
 	for offset: Vector2 in MERCHANT_SPOTS:
-		var at := state.wagon_position + offset
+		var at := state.wagon_camp() + offset
 		if state.placement_problem("blockhuette", at.x, at.y, 0.0) == "":
 			return at
-	return state.wagon_position + MERCHANT_SPOTS[0]
+	return state.wagon_camp() + MERCHANT_SPOTS[0]
 
 
 ## nach dem handel: beim händler sofort, nach bozeman vergehen zwei tage.
@@ -618,7 +632,7 @@ func _compass() -> String:
 		return ""
 	var way := state.wagon_position - here
 	var look := Basis(Vector3.UP, player.yaw) * Vector3.FORWARD
-	return tr("HUD_COMPASS").format({"look": tr(_direction(Vector2(look.x, look.z))), "km": ("%.1f" % (way.length() / 1000.0)).replace(".", ","), "way": tr(_direction(way))})
+	return tr("HUD_COMPASS").format({"look": tr(_direction(Vector2(look.x, look.z))), "far": ("%.1f km" % (way.length() / 1000.0)).replace(".", ",") if way.length() >= 1000.0 else "%d m" % (roundi(way.length() / 10.0) * 10), "way": tr(_direction(way))})
 
 
 ## norden ist -z.
@@ -645,15 +659,21 @@ func _physics_process(delta: float) -> void:
 	# ein gespann dreht nur, wenn es rollt
 	wagon.rotation.y = wrapf(wagon.rotation.y + steer * throttle * WAGON_TURN * delta, -PI, PI)
 	var forward := Basis(Vector3.UP, wagon.rotation.y) * Vector3.RIGHT
-	wagon.move_and_collide(Vector3(forward.x, 0.0, forward.z) * throttle * WAGON_SPEED * delta)
-	var limit := Placement.EDGE
-	var kept := Vector2(clampf(wagon.position.x, -limit, limit), clampf(wagon.position.z, -limit, limit))
-	if kept != Vector2(wagon.position.x, wagon.position.z):
-		wagon.position.x = kept.x
-		wagon.position.z = kept.y
-		hud.message(tr("MSG_WAGON_EDGE"), 3.0)
+	var way := Vector2(forward.x, forward.z) * signf(throttle)
+	var climb := map.terrain.height_at(wagon.position.x + way.x * 2.0, wagon.position.z + way.y * 2.0) - map.terrain.height_at(wagon.position.x, wagon.position.z)
+	if climb / 2.0 > WAGON_CLIMB:
+		hud.message(tr("MSG_WAGON_STEEP"), 2.0)
+	else:
+		wagon.move_and_collide(Vector3(forward.x, 0.0, forward.z) * throttle * WAGON_SPEED * delta)
+	wagon.position.x = clampf(wagon.position.x, -WORLD_EDGE, WORLD_EDGE)
+	wagon.position.z = clampf(wagon.position.z, -WORLD_EDGE, WORLD_EDGE)
 	wagon.position.y = map.terrain.height_at(wagon.position.x, wagon.position.z)
+	var was_near := state.is_near(state.wagon_position)
 	state.wagon_position = Vector2(wagon.position.x, wagon.position.z)
+	if state.is_near(state.wagon_position):
+		state.home_camp = state.wagon_position
+	elif was_near:
+		hud.message(tr("MSG_WAGON_LEAVES"), 7.0)
 	state.wagon_yaw = wagon.rotation.y
 	_seat_player()
 	hud.show_hint(tr("HINT_DRIVING").format({"key": settings.bindings.label("interact")}))
@@ -867,6 +887,8 @@ func load_slot(slot: String) -> String:
 	player.reset_physics_interpolation()
 	_place_wagon()
 	_place_horse()
+	_covered_far = {}
+	valley.near.reset()
 	_arrive()
 	state_view.rebuild()
 	wildlife_view.rebuild()
@@ -1019,6 +1041,10 @@ func _process(delta: float) -> void:
 func _run_wildlife(delta: float) -> void:
 	var at := Vector2(player.position.x, player.position.z)
 	state.observer = at
+	_follow_timer -= delta
+	if _follow_timer <= 0.0:
+		_follow_timer = 1.0
+		state.wildlife.follow(at)
 	var gait := player.gait
 	if driving:
 		gait = "gehen"

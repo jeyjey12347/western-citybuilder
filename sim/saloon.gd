@@ -38,7 +38,7 @@ static func glass_price(state: RefCounted) -> float:
 
 ## der saloon, der schnaps hat (ein fertiger, mit flaschen oder angebrochener flasche), sonst null.
 static func site(state: RefCounted) -> RefCounted:
-	for entry: RefCounted in state.sites.values():
+	for entry: RefCounted in state.near_sites():
 		if not entry.complete() or not state.catalog.buildings[entry.building].has("pour") or entry.storage == null:
 			continue
 		if entry.storage.count("whiskey") > 0 or int(entry.business.get("glasses", 0)) > 0:
@@ -48,7 +48,7 @@ static func site(state: RefCounted) -> RefCounted:
 
 ## ob dort jemand für ruhe sorgt (ein fertiges gebäude mit `law`).
 static func policed(state: RefCounted) -> bool:
-	for entry: RefCounted in state.sites.values():
+	for entry: RefCounted in state.near_sites():
 		if entry.complete() and state.catalog.buildings[entry.building].get("law", false):
 			return true
 	return false

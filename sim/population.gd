@@ -183,7 +183,11 @@ func owns_business(r: Resident) -> bool:
 ## hat, kommt nicht in frage (er kann seinen anteil nicht bezahlen).
 ## die wege der bewohner enden am rand der mitte: was weiter draußen liegt, holen sie nicht.
 func reachable(at: Vector2) -> bool:
-	return absf(at.x) <= Placement.EDGE and absf(at.y) <= Placement.EDGE
+	return state.is_near(at)
+
+
+func _near_ids() -> Array:
+	return state.near_sites().map(func(s: RefCounted) -> int: return s.id)
 
 
 func founder(min_money: float = 0.0) -> Resident:
@@ -218,10 +222,10 @@ func give_up(r: Resident, building: String) -> void:
 
 ## treffpunkt: das erste lagerfeuer, sonst der wagen.
 func camp() -> Vector2:
-	for site: RefCounted in state.sites.values():
+	for site: RefCounted in state.near_sites():
 		if site.complete() and state.catalog.buildings[site.building].get("fire", false):
 			return site.position
-	return state.wagon_position
+	return state.wagon_camp()
 
 
 ## vor der tür des zuhauses.
@@ -242,7 +246,7 @@ func _seat(r: Resident, radius: float) -> Vector2:
 
 func free_beds() -> int:
 	var beds := -1
-	for site: RefCounted in state.sites.values():
+	for site: RefCounted in state.near_sites():
 		if site.complete():
 			beds += int(state.catalog.buildings[site.building].get("beds", 0))
 	for r: Resident in residents.values():
@@ -254,7 +258,7 @@ func free_beds() -> int:
 ## wer kein dach hat, bekommt das beste freie bett. eines bleibt immer für dich.
 func assign_homes() -> void:
 	var places: Array = []
-	var sites := state.sites.values().filter(func(s: RefCounted) -> bool: return s.complete() and state.catalog.buildings[s.building].has("beds"))
+	var sites := state.near_sites().filter(func(s: RefCounted) -> bool: return s.complete() and state.catalog.buildings[s.building].has("beds"))
 	sites.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return state.catalog.buildings[a.building].beds > state.catalog.buildings[b.building].beds)
 	for site: RefCounted in sites:
 		for i in int(state.catalog.buildings[site.building].beds):
@@ -422,11 +426,11 @@ func orders() -> Array:
 
 
 func _has_stores() -> bool:
-	return state.sites.values().any(func(s: RefCounted) -> bool: return (s.storage != null or s.input != null) and not state.is_private(s.id))
+	return state.near_sites().any(func(s: RefCounted) -> bool: return (s.storage != null or s.input != null) and not state.is_private(s.id))
 
 
 func _fields() -> Array:
-	return state.sites.keys().filter(func(id: int) -> bool: return not state.sites[id].field.is_empty())
+	return _near_ids().filter(func(id: int) -> bool: return not state.sites[id].field.is_empty())
 
 
 ## warum ein auftrag nicht geht, oder "".
@@ -434,7 +438,7 @@ func _missing_for(order: String) -> String:
 	if order == "tragen":
 		return "" if _has_stores() else "HIRE_NO_STORE"
 	if order == "fuhrmann":
-		if state.wagon_away:
+		if not state.wagon_here():
 			return "HIRE_WAGON_AWAY"
 		return "" if not Carter.plan(state, self).is_empty() else "HIRE_NO_TRIP"
 	if order == "saegen" and _stations(order).is_empty():
@@ -574,6 +578,8 @@ func _work(r: Resident) -> void:
 
 ## zum wagen gehen und losfahren, wenn sich die fahrt noch lohnt.
 func _work_wagon(r: Resident) -> bool:
+	if not state.wagon_here():
+		return false
 	if not _walk_to(r, state.wagon_position + Vector2(3.0, 0.0), 1.5):
 		return true
 	if Carter.depart(state, self, r) != "":
@@ -631,7 +637,7 @@ func _is_station(site_id: int, order: String) -> bool:
 
 ## betriebe für diesen auftrag.
 func _stations(order: String) -> Array:
-	return state.sites.keys().filter(func(id: int) -> bool: return _is_station(id, order))
+	return _near_ids().filter(func(id: int) -> bool: return _is_station(id, order))
 
 
 ## ein freier arbeitsplatz am betrieb: die meisten haben einen, ein großes werk hat mehrere (crew).
@@ -743,7 +749,7 @@ func _work_build(r: Resident) -> bool:
 	if not _buildable(site_id, part) or state.is_private(site_id):
 		site_id = -1
 		var best := INF
-		for site: RefCounted in state.sites.values():
+		for site: RefCounted in state.near_sites():
 			var gap := r.position.distance_squared_to(site.position)
 			if gap >= best or state.is_private(site.id) or _builders(site.id, r) >= MAX_BUILDERS:
 				continue
@@ -830,7 +836,7 @@ func satisfaction_parts(r: Resident) -> Dictionary:
 	if r.fed_day >= day - 1:
 		food = 90.0 if r.variety else 80.0
 	var company := minf(30.0 + 10.0 * neighbours, 90.0) + (10.0 if day - r.last_talk <= 2 else 0.0)
-	var has_fire := camp() != state.wagon_position
+	var has_fire := camp() != state.wagon_camp()
 	return {
 		# ohne vorräte schlägt man sich selbst durch, im winter schlecht
 		"nahrung": food,

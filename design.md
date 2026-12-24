@@ -733,9 +733,23 @@ ein bauer hält mit raubtieren im lauf 10 statt 18 jahre durch (`tools/bauer_lau
 
 **gemessen** (`tools/tal_lauf.gd`, zwei rechenkerne, ohne grafikkarte): galopp über zweimal 800 m kostet den hauptlauf im mittel 0,05 ms je bild, 99,9 % der bilder unter 1,3 ms, längstes 3,2 ms; boden fehlte nie; erstes laden gut 2 s. die übertragung an die grafikkarte ist nicht enthalten.
 
-**noch nur in der mitte (kommt in 6.1b):** bauen, bäume fällen, steine schlagen, wild und raubtiere, planwagen, wege der bewohner. was man draußen ablegt, holt kein träger.
+**arbeiten draußen:** siehe 9.21.
 
 **nicht belegt:** das tal ist erfunden; höhen, wald und lage der orte sind spielwerte nach der art der gegend um bozeman.
+
+### 9.21 draußen leben (6.1b)
+
+**was du überall kannst:** bäume fällen, steine brechen, bauen, jagen, mit dem planwagen fahren. es gelten dieselben regeln, zeiten und mengen wie in der mitte.
+
+**bäume und felsen** draußen stehen in keiner liste, sie kommen aus der geländeformel. jeder hat einen schlüssel "zelle_x:zelle_z:nummer"; der spielstand merkt sich nur gefällte (`WorldState.wild_felled`) und angebrochene (`wild_rock_taken`). gefällte wachsen in 60 tagen nach, auch der ferne wald zeigt die lücke. wer die formeln in `LandNear.trees_in` oder `stones_in` ändert, verschiebt diese schlüssel in alten spielständen.
+
+**bewohner bleiben in der mitte** (290 × 290 m), weil ihre wegsuche dort endet. was draußen steht oder liegt, gehört nur dir (`WorldState.near_sites`): niemand baut mit, wohnt, arbeitet oder holt dort etwas, der inhalt zählt nicht zum vorrat des dorfs. grundstücke für bewohner gibt es nur in der mitte. beim ersten bauplatz draußen sagt das eine meldung.
+
+**planwagen.** fährt überall, bergauf bis 27°. verlässt er die mitte, kommen träger, fuhrmann und händler nicht mehr an ihn; der händler wartet am alten lagerplatz. nach bozeman kannst du von überall fahren.
+
+**wild.** der bestand gilt fürs ganze tal. sichtbar sind wie bisher höchstens 34 tiere, sie folgen dir: neue herden tauchen in 170 bis 420 m auf, passend zum gelände (gabelböcke im offenen land, hirsche an hang und wald, wapiti im winter unten). was weiter als 700 m weg ist, geht im bestand auf. nach einem schuss kommt an derselben stelle kein ersatz, erst am nächsten tag oder 400 m weiter. raubtiere streifen dort, wo du bist.
+
+**nicht gebaut:** siedlungen von bewohnern außerhalb der mitte, wege und straßen, wege der träger zu fernen lagern, eigene tierarten je landschaft, fische.
 
 ## 10. bewohner
 

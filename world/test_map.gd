@@ -384,16 +384,21 @@ func set_tree_visible(id: int, standing: bool) -> void:
 	set_tree_growth(id, 1.0 if standing else 0.0)
 
 
+## größe eines nachwachsenden baums, 0 (nichts) bis 1.
+static func size_at(growth: float) -> float:
+	if growth >= 1.0:
+		return 1.0
+	if growth <= SPROUT_AT:
+		return 0.0
+	var t := (growth - SPROUT_AT) / (1.0 - SPROUT_AT)
+	return lerpf(SAPLING_SIZE, 1.0, t * t * (3.0 - 2.0 * t))
+
+
 ## 0 = frisch gefällt (nur der stumpf), dann wächst ein setzling, 1 = ausgewachsen.
 func set_tree_growth(id: int, growth: float) -> void:
 	growth = clampf(growth, 0.0, 1.0)
 	_tree_growth[id] = growth
-	var scale_now := 0.0
-	if growth >= 1.0:
-		scale_now = 1.0
-	elif growth > SPROUT_AT:
-		var t := (growth - SPROUT_AT) / (1.0 - SPROUT_AT)
-		scale_now = lerpf(SAPLING_SIZE, 1.0, t * t * (3.0 - 2.0 * t))
+	var scale_now := size_at(growth)
 	_tree_scale_now[id] = scale_now
 	_stumps[id].visible = growth < STUMP_GONE_AT
 	var slot: Array = _tree_slots[id]

@@ -15,7 +15,7 @@ static func _data(state: RefCounted, key: String) -> float:
 static func plan(state: RefCounted, people: RefCounted) -> Dictionary:
 	# last = -1: noch nie gefahren
 	var since: int = state.day - int(state.trip.last) if int(state.trip.last) >= 0 else state.day
-	if state.wagon_away or state.wagon_busy or int(state.trip.last) >= 0 and since < int(_data(state, "trip_days")):
+	if not state.wagon_here() or state.wagon_busy or int(state.trip.last) >= 0 and since < int(_data(state, "trip_days")):
 		return {}
 	var sell := {}
 	for good: String in state.wagon_load:
@@ -92,7 +92,7 @@ static func _needs(state: RefCounted, people: RefCounted) -> Dictionary:
 	var eaters: int = people.eaters()
 	# was die läden führen und für wie viel sie reichen soll: je ware die summe der läden
 	var goals := {}
-	for site: RefCounted in state.sites.values():
+	for site: RefCounted in state.near_sites():
 		if state.is_shop(site):
 			var building: Dictionary = state.catalog.buildings[site.building]
 			for good: String in building.sells:
@@ -136,7 +136,7 @@ static func _needs(state: RefCounted, people: RefCounted) -> Dictionary:
 
 static func _on_shelves(state: RefCounted, good: String) -> int:
 	var total := 0
-	for site: RefCounted in state.sites.values():
+	for site: RefCounted in state.near_sites():
 		if state.is_private(site.id) and site.storage != null:
 			total += site.storage.count(good)
 	return total

@@ -168,6 +168,16 @@ func _canyon(x: float, z: float, h: float) -> float:
 	return lerpf(h, carved, smoothstep(0.0, 0.08, near.y) * (1.0 - smoothstep(0.85, 1.0, near.y)))
 
 
+## was ein ort für wild ist: "tal" (offenes land), "hang" (wald und hänge) oder "" (bach, fels, schnee).
+func zone_at(at: Vector2) -> String:
+	if absf(at.x - creek_x(at.y)) < 8.0:
+		return ""
+	var h := height_at(at.x, at.y)
+	if h > 850.0 or absf(height_at(at.x + 4.0, at.y) - h) > 3.4 or absf(height_at(at.x, at.y + 4.0) - h) > 3.4:
+		return ""
+	return "hang" if h > 90.0 or forest_at(at.x, at.y, h) > 0.3 else "tal"
+
+
 ## wie dicht der wald steht, 0 bis 1.
 func forest_at(x: float, z: float, h: float = INF) -> float:
 	var from_creek := absf(x - creek_x(z))

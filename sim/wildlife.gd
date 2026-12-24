@@ -7,6 +7,13 @@ const VALLEY_HALF := 70.0
 const SCARE_RADIUS := 250.0
 const FLEE_SECONDS := 20.0
 const KEEP_AWAY := 100.0
+const WORLD_EDGE := 7400.0
+## draußen im tal: in diesem abstand tauchen herden auf, jenseits von RANGE sind sie außer sicht
+const SPOT_NEAR := 170.0
+const SPOT_FAR := 420.0
+const RANGE := 700.0
+## so weit muss man ziehen, bis sich die gegend neu füllt
+const MOVE_ON := 400.0
 
 var species := {}
 var stock := {}
@@ -17,6 +24,9 @@ var animals := {}
 var season := 0
 var next_id := 1
 var rng := RandomNumberGenerator.new()
+## gelände an einem ort außerhalb der mitte: "tal" (offenes land), "hang" (wald und hänge) oder "" (nichts für wild)
+var zone_at: Callable = func(at: Vector2) -> String: return zone_of(at.x)
+var _filled_at := Vector2.INF
 ## streuung des schusses in grad (normal verteilt) und die reichweite in metern
 var spread_degrees := 0.08
 var max_range := 350.0
@@ -72,8 +82,42 @@ func position_of(animal_id: int) -> Vector2:
 	return Vector2(herd.x + animal.ox, herd.z + animal.oz)
 
 
+static func is_home(at: Vector2) -> bool:
+	return absf(at.x) <= 150.0 and absf(at.y) <= 150.0
+
+
+## die sichtbaren herden folgen der figur durchs tal. der bestand bleibt derselbe: was außer sicht gerät,
+## geht darin auf, und in einer neuen gegend stehen andere tiere.
+func follow(observer: Vector2) -> void:
+	var gone := false
+	for herd_id: int in herds.keys():
+		if Vector2(herds[herd_id].x, herds[herd_id].z).distance_to(observer) > RANGE:
+			for animal_id: int in herds[herd_id].members:
+				animals.erase(animal_id)
+			herds.erase(herd_id)
+			gone = true
+	if _filled_at == Vector2.INF:
+		_filled_at = observer
+	if gone or observer.distance_to(_filled_at) > MOVE_ON:
+		_filled_at = observer
+		refill(observer)
+
+
+## draußen: ein ort im ring um die figur, der zur zone passt.
+func _far_spot(zone: String, observer: Vector2) -> Vector2:
+	var spot := observer
+	for i in 30:
+		spot = observer + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(SPOT_NEAR, SPOT_FAR)
+		spot = spot.clamp(Vector2(-WORLD_EDGE, -WORLD_EDGE), Vector2(WORLD_EDGE, WORLD_EDGE))
+		if not is_home(spot) and zone_at.call(spot) == zone:
+			break
+	return spot
+
+
 ## ein ort in der zone, möglichst weit vom beobachter.
 func _spot(zone: String, observer: Vector2) -> Vector2:
+	if observer != Vector2.INF and not is_home(observer):
+		return _far_spot(zone, observer)
 	var best := Vector2.ZERO
 	var best_far := -1.0
 	for i in 8:
@@ -134,7 +178,8 @@ func refill(observer: Vector2) -> void:
 func new_day(observer: Vector2) -> void:
 	for herd: Dictionary in herds.values():
 		var wanted := _zone_now(herd.species)
-		if zone_of(herd.hx) != wanted:
+		var home_at := Vector2(herd.hx, herd.hz)
+		if (zone_of(herd.hx) if is_home(home_at) else String(zone_at.call(home_at))) != wanted:
 			var spot := _spot(wanted, observer)
 			herd.hx = spot.x
 			herd.hz = spot.y
@@ -213,8 +258,9 @@ func _move(herd: Dictionary, data: Dictionary, delta: float) -> void:
 			herd.tz = target.y
 		var far := here.distance_to(Vector2(herd.hx, herd.hz)) > 30.0
 		here = here.move_toward(target, float(data.walk) * (3.0 if far else 1.0) * delta)
-	herd.x = clampf(here.x, -MAP_EDGE, MAP_EDGE)
-	herd.z = clampf(here.y, -MAP_EDGE, MAP_EDGE)
+	var edge := MAP_EDGE if is_home(Vector2(herd.hx, herd.hz)) else WORLD_EDGE
+	herd.x = clampf(here.x, -edge, edge)
+	herd.z = clampf(here.y, -edge, edge)
 
 
 ## nimmt ein tier aus dem spiel: der bestand sinkt.

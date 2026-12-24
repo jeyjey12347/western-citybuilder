@@ -15,6 +15,7 @@ var tiles: LandTiles
 var near := LandNear.new()
 ## ohne fenster (tests) wird nur der feste boden geladen
 var visuals := true
+var _growing := 0
 
 
 func setup(terrain: Terrain, paint: LandPaint, water: Material, show_things: bool) -> void:
@@ -30,8 +31,29 @@ func setup(terrain: Terrain, paint: LandPaint, water: Material, show_things: boo
 	_build_water(water)
 
 
+## verbindet das gelände mit dem spielstand: was gefällt, abgebaut und bebaut ist.
+func connect_state(state: RefCounted, catalog: RefCounted, day_fraction: Callable) -> void:
+	near.growth_of = func(key: String) -> float: return state.wild_growth(key, day_fraction.call())
+	near.stones_of = state.wild_stones_left
+	near.felled_keys = func() -> Array: return state.wild_felled.keys()
+	near.footprints = func() -> Array:
+		var result := []
+		for site: RefCounted in state.sites.values():
+			if not Terrain.is_home(site.position.x, site.position.y):
+				var size: Array = catalog.buildings[site.building].size
+				result.append([site.position, Vector2(size[0], size[1]), site.yaw])
+		return result
+	state.wild_trees_near = near.trees_near
+	state.wild_rocks_near = near.stones_near
+	state.wild_changed.connect(near.refresh)
+
+
 func update(at: Vector2) -> void:
 	near.update(at)
+	_growing += 1
+	if _growing >= 300:
+		_growing = 0
+		near.refresh_growing()
 	if visuals:
 		tiles.update(at)
 

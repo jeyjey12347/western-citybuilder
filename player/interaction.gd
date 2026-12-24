@@ -256,7 +256,12 @@ func _look_target() -> Dictionary:
 	if not person.is_empty():
 		return person
 	if not hit.is_empty() and hit.collider.has_meta("target"):
-		return hit.collider.get_meta("target")
+		var what: Dictionary = hit.collider.get_meta("target")
+		if what.kind == "wild_tree":
+			# alle stämme einer zelle sind ein körper: die nummer der form ist der baum
+			var trunk := to_local(hit.collider.shape_owner_get_owner(hit.collider.shape_find_owner(hit.shape)).global_position)
+			return {"kind": "wild_tree", "key": "%d:%d:%d" % [what.cell.x, what.cell.y, hit.shape], "at": Vector2(trunk.x, trunk.z)}
+		return what
 	var ghost := _ray(REACH, Shapes.GHOST)
 	if not ghost.is_empty():
 		return ghost.collider.get_meta("target")
@@ -365,6 +370,12 @@ func act_use(what: Dictionary, minutes: float) -> float:
 		"rock":
 			key = "rock:%d" % what.id
 			job = "stein_sammeln"
+		"wild_tree":
+			key = "wildtree:" + what.key
+			job = "faellen"
+		"wild_rock":
+			key = "wildrock:" + what.key
+			job = "stein_sammeln"
 		"item":
 			if not state.items.has(what.id) or state.items[what.id].good != "stamm":
 				return -1.0
@@ -419,9 +430,9 @@ func act_use(what: Dictionary, minutes: float) -> float:
 	player.working = true
 	match job:
 		"faellen":
-			done = state.fell(what.id, minutes)
+			done = state.fell_wild(what.key, what.at, minutes) if what.kind == "wild_tree" else state.fell(what.id, minutes)
 		"stein_sammeln":
-			done = state.gather(what.id, minutes)
+			done = state.gather_wild(what.key, what.at, minutes) if what.kind == "wild_rock" else state.gather(what.id, minutes)
 		"saegen":
 			done = state.saw(what.id, minutes)
 	return 1.0 if done else state.work_share(key, job)
@@ -514,7 +525,9 @@ func _hint(what: Dictionary) -> String:
 		"wagon":
 			return tr("HINT_WAGON").format({"key": interact})
 		"wild_tree":
-			return tr("HINT_WILD_TREE")
+			return tr("HINT_TREE").format({"use": use})
+		"wild_rock":
+			return tr("HINT_ROCK").format({"use": use, "left": state.wild_stones_left(what.key)})
 		"horse":
 			var hint := tr("HINT_HORSE").format({"key": interact, "bags": state.bindings_label.call("horse")})
 			return hint + (tr("HINT_HORSE_GROOM").format({"use": use}) if state.can_groom() else "")
@@ -583,6 +596,8 @@ func confirm_placement() -> void:
 		hud.message(tr(placement_problem))
 		return
 	state.start_site(placing, placement_point.x, placement_point.y, placement_yaw)
+	if not state.is_near(placement_point):
+		hud.message(tr("MSG_FAR_SITE"), 6.0)
 	cancel_placement()
 
 

@@ -18,7 +18,8 @@
 - **phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht, testoption dorf) ist abgenommen** (19.12. abends: saloon bis 23 uhr, schlägereien und kater "ja"). plan: `docs/superpowers/plans/2026-12-19-phase-5-9.md`.
 - **phase 5.10 (goldmine, seifengold) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-10.md`.
 - **phase 5.11 (tutorial am spielanfang) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-11.md`.
-- **phase 6.1a (großes tal: erkunden) ist gebaut und wartet auf rückmeldung.** spec design.md 9.20. es folgt 6.1b (draußen bauen, fällen, jagen, wagen).
+- **phase 6.1a (großes tal: erkunden) ist gebaut und wartet auf rückmeldung.** spec design.md 9.20. 
+- **phase 6.1b (draußen fällen, bauen, jagen, wagen) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-1b.md`, spec design.md 9.21.
 - **phase 6.2 (pferd und reiten) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-2.md`, spec design.md 9.19.
 - **phase 6.5b (raubtiere: wolf, puma, bär; hund, nachtpferch, hirte) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5b.md`, spec design.md 9.18.
 - **phase 6.5a (viehzucht: schafe und rinder auf der koppel, bauern halten vieh) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5a.md`, spec design.md 9.17.
@@ -27,7 +28,7 @@
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 678 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 695 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -37,9 +38,12 @@
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
 
+## phase 6.1b kurz
+- `WorldState`: `wild_felled`, `wild_rock_taken`, `fell_wild`, `gather_wild`, `wild_growth`, signal `wild_changed`, `near_sites`, `is_near`, `wagon_here`, `wagon_camp`, `home_camp`. bewohner, träger, fuhrmann, saloon und betriebe gehen über `near_sites`. `Placement.WORLD_EDGE`. `LandNear`: schlüssel, `trees_near`, `stones_near`, `refresh`, `resow`, `reset`, stände (`_version`) für veraltete kacheln. `Valley.connect_state`. `Wildlife.follow`, `zone_at`; `Predators._edge`. tests `test_outback`, werkzeug `screenshot_draussen`.
+- bekannt: siehe design.md 9.21 "nicht gebaut".
+
 ## phase 6.1a kurz
 - `world/terrain.gd` (ganzes tal, mitte unverändert), `world/valley.gd` (hält alles zusammen), `world/land_tiles.gd` (sichtbare landschaft), `world/land_near.gd` (fester boden, bäume, gras, ferner wald), `world/land_paint.gd` (farben), `world/jobs.gd` (nebenläufe). `main.gd`: `_follow_with_origin`, `travel_to`, `_arrive`, `_keep_in_valley`, `_compass`, `_notice_places`; `WorldState.known_places`; `Population.reachable`. ohne fenster lädt das tal nur festen boden (`show_valley`). `TestMap.standalone` (wände und kulisse) nur noch für tests. tests `test_valley`, `test_terrain`; werkzeuge `tal_lauf`, `screenshot_tal`.
-- bekannt: siehe design.md 9.20 "noch nur in der mitte".
 
 ## phase 6.2 kurz
 - `sim/horse.gd` (`ride`, `wander`, `call_to`, `hear_shot`, `new_day`, satteltaschen `bags`), `data/horse.json`; `WorldState.horse`, `groom`, `feed_horse`, `_hay_for_horse`; `world/horse_body.gd`; `main.gd`: `mount`, `dismount`, `call_horse`, `open_horse`, `_ride`; taste `horse` (h); balken `Hud.show_horse`; `Stamina.tick` hat einen kostenfaktor. tests `test_horse`, klicktest `_horse`, `tools/screenshot_pferd.gd`.
