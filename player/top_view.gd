@@ -26,7 +26,7 @@ var blocked: Callable
 ## fn(event): tasten, die main auch während der pause braucht
 var pass_on: Callable
 
-const PAUSE_KEYS := ["top_view", "inventory", "build", "quicksave", "quickload"]
+const PAUSE_KEYS := ["top_view", "inventory", "build", "map", "quicksave", "quickload"]
 
 
 var _middle := Vector2.ZERO

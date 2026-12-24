@@ -86,7 +86,7 @@ du kommst im frühjahr 1865 mit einem planwagen in ein seitental des gallatin-ta
 | pferd im galopp, erholung im schritt | 50 min | gut 2 tage |
 | planwagen (angenommen 1,0 m/s) | 250 min | gut 10 tage |
 
-**schnellreise:** zu orten, die du schon besucht hast, kannst du über die karte reisen. die spielzeit läuft dabei wie im trab weiter, hunger und müdigkeit auch. nicht möglich bei gefahr, mit einem stamm auf der schulter oder im schneesturm.
+**schnellreise:** zu orten, die du schon besucht hast, kannst du über die karte reisen. die spielzeit läuft dabei wie im trab weiter, hunger und müdigkeit auch. nicht möglich bei gefahr, mit einem stamm auf der schulter oder im schneesturm. gebaut in 6.6, siehe 9.25.
 
 | gebiet | lage | rohstoffe und besonderheiten |
 |---|---|---|
@@ -811,6 +811,23 @@ gerechnet wird einmal am tag aus dem tagebuch des wetters (`Weather.yesterday`),
 **läufe mit und ohne wetter.** `tools/schnelllauf.gd` (180 tage, 7 leute, `wetter=aus` zum vergleich): gleich viele leute, niemand friert, solange einer fällt, kasse im selben bereich. `tools/bauer_lauf.gd`: ein hof hält 7 bis 8 jahre statt 10.
 
 **spielwerte:** alle prozente, schwellen und die häufigkeit von hagel und hochwasser. **nicht gebaut:** schäden an gebäuden, feuer bei dürre (6.5), heuschrecken, krankheiten außer der erkältung, figur im hochwasser, wetter im gespräch über zwei sätze hinaus.
+
+### 9.25 karte und schnellreise (6.6)
+
+**karte** (taste `m`, das spiel steht). gezeichnet wie um 1865: tusche auf papier, berge als bergschraffen, von hand laviert. vorbild ist die art der karte, die w. w. de lacy für das [erste parlament des territoriums montana](https://www.loc.gov/resource/g4251h.ct001859/) zeichnete (gedruckt 1865); auf den karten des landamts sind berge [mit schraffen dargestellt](https://www.archives.gov/publications/finding-aids/maps/mt.html). die zeichnung entsteht aus dem gelände des spiels: `tools/karte_hoehen.gd`, dann `tools/karte_malen.py`. **wer `world/terrain.gd` ändert, muss die karte neu malen**, ein test merkt es (`assets/map/proben.json`).
+
+**erkunden.** am anfang ist nur die talmitte gezeichnet. was du auf 900 m gesehen hast, kommt dazu (`sim/survey.gd`, raster aus 60 × 60 feldern zu 250 m, im spielstand). alte spielstände kennen die talmitte und die entdeckten orte.
+
+**auf der karte:** du (roter pfeil), pferd, siedlung, wagen (wenn er draußen steht), entdeckte orte, eigene häuser draußen, grundrisse aller gebäude. mausrad zoomt bis 12-fach, ziehen verschiebt.
+
+**schnellreise** (`sim/journey.gd`) zu entdeckten orten, zur siedlung, zum wagen und zu eigenen fertigen häusern mit betten.
+- *dauer:* wie in 4.1, 15 km zu pferd im trab mit pausen in 68 minuten echter zeit, zu fuß in 93; dazu ein fünftel umweg, schnee und schlamm nach 9.23.
+- *pferd:* kommt mit, wenn du im sattel sitzt oder es höchstens 150 m entfernt ist und dir vertraut (ab 30). sonst gehst du zu fuß und es bleibt stehen.
+- *unterwegs:* 6 bis 22 uhr wird gereist, nachts gelagert (das letzte stück unter zwei stunden geht man auch im dunkeln). hunger, durst, müdigkeit, kälte, das dorf und das wetter laufen weiter. gegessen wird aus händen und satteltaschen, getrunken am bach. nach der ankunft wird automatisch gespeichert.
+- *geht nicht:* im schneesturm, mit einem raubtier in 80 m, mit einem stamm auf der schulter, vom wagen aus, mit gesundheit unter 30.
+- *abbruch:* bricht unterwegs ein schneesturm los oder sinkt die gesundheit unter 30, stehst du dort, wo du gerade bist.
+
+**nicht gebaut:** eigene notizen auf der karte, karten kaufen, reise mit dem planwagen, begegnungen unterwegs, namen für berge und bäche außer dem larkspur creek.
 
 ## 10. bewohner
 

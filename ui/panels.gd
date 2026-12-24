@@ -7,6 +7,7 @@ signal drive_requested
 signal trade_requested(sell: Dictionary, buy: Dictionary, from_merchant: bool)
 signal drop_requested(good: String, limit: int)
 signal eat_requested(good: String)
+signal travel_requested(id: String)
 
 const WorldState = preload("res://sim/world_state.gd")
 const Storage = preload("res://sim/storage.gd")
@@ -21,6 +22,8 @@ const Saloon = preload("res://sim/saloon.gd")
 const Placer = preload("res://sim/placer.gd")
 const Loadout = preload("res://sim/loadout.gd")
 const SlotView = preload("res://ui/slot_view.gd")
+const MapView = preload("res://ui/map_view.gd")
+const Journey = preload("res://sim/journey.gd")
 const ItemIcon = preload("res://ui/item_icon.gd")
 
 ## um so viel ändert ein druck die menge beim handeln, sonst um 1
@@ -39,6 +42,12 @@ var _state: WorldState
 var people: RefCounted
 ## fn() -> außentemperatur
 var temperature: Callable
+## fn() -> {"at", "yaw"} der figur, fn() -> spielminuten je minute (1 bei 24 minuten je tag), fn() -> uhrzeit
+var traveller: Callable
+var pace: Callable
+var now: Callable
+## die offene karte (behält ausschnitt und auswahl, solange sie offen ist)
+var map_view: MapView
 var _person := 0
 var _answer := ""
 ## handel: was ausgewählt ist
@@ -150,6 +159,16 @@ func open_overview() -> void:
 	_open("goods")
 
 
+func open_map() -> void:
+	if map_view != null:
+		map_view.free()
+	map_view = MapView.new()
+	map_view.setup(_state, traveller)
+	map_view.chosen.connect(func(_id: String) -> void: _refresh.call_deferred())
+	map_view.look_at_world(traveller.call().at, MapView.START_ZOOM)
+	_open("map")
+
+
 func open_talk(id: int) -> void:
 	_person = id
 	var r: RefCounted = people.residents[id]
@@ -187,13 +206,18 @@ func _open(kind: String) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_open or event.is_echo():
 		return
-	var same_key := (_kind == "inventory" and event.is_action_pressed("inventory")) or (_kind == "build" and event.is_action_pressed("build"))
+	var same_key := (_kind == "inventory" and event.is_action_pressed("inventory")) or (_kind == "build" and event.is_action_pressed("build")) or (_kind == "map" and event.is_action_pressed("map"))
 	if same_key or event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
 
 
 func _refresh() -> void:
+	if map_view != null and map_view.get_parent() != null:
+		map_view.get_parent().remove_child(map_view)
+	if map_view != null and _kind != "map":
+		map_view.free()
+		map_view = null
 	for child in _list.get_children():
 		child.free()
 	_slot_views.clear()
@@ -222,6 +246,78 @@ func _refresh() -> void:
 			_fill_town()
 		"bank":
 			_fill_bank()
+		"map":
+			_fill_map()
+
+
+## links das blatt, rechts die ziele.
+func _fill_map() -> void:
+	_title.text = tr("PANEL_MAP")
+	var room := get_viewport().get_visible_rect().size
+	var side := clampf(minf(room.y - 210.0, room.x - 460.0), 300.0, 1000.0)
+	_scroll.custom_minimum_size = Vector2(side + 400.0, side)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_list.add_child(row)
+	map_view.custom_minimum_size = Vector2(side, side)
+	row.add_child(map_view)
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = 370.0
+	column.add_theme_constant_override("separation", 10)
+	row.add_child(column)
+	var me: Dictionary = traveller.call()
+	var names := {"horse": tr("MAP_horse")}
+	_map_text(column, tr("MAP_SHARE").format({"percent": roundi(_state.survey.share() * 100.0)}))
+	for goal: Dictionary in Journey.goals(_state):
+		names[goal.id] = goal_name(goal)
+		_button(column, "goal:" + goal.id, names[goal.id], map_view.choose.bind(goal.id))
+		_buttons["goal:" + goal.id].disabled = goal.id == map_view.selected
+	map_view.set_names(names)
+	map_view.refresh()
+	var picked := Journey.goal(_state, map_view.selected)
+	if picked.is_empty():
+		_map_text(column, tr("MAP_HINT"))
+		return
+	var far: float = me.at.distance_to(picked.at)
+	var mounted := Journey.with_horse(_state, me.at)
+	var hours := Journey.estimate(_state, me.at.distance_to(picked.stand), mounted, now.call(), pace.call()) / 60.0
+	_map_text(column, tr("MAP_WAY").format({"far": ("%.1f" % (far / 1000.0)).replace(".", ","), "how": tr("MAP_RIDE" if mounted else "MAP_WALK"), "time": _duration(hours)}))
+	var trouble := Journey.problem(_state, me.at, picked.stand)
+	if trouble != "":
+		_map_text(column, tr(trouble))
+		return
+	if hours > 10.0:
+		_map_text(column, tr("MAP_FOOD").format({"count": _meals()}))
+	_button(column, "travel", "MAP_TRAVEL", func() -> void:
+		var id: String = map_view.selected
+		close()
+		travel_requested.emit(id))
+
+
+func _map_text(parent: Node, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 360.0
+	parent.add_child(label)
+
+
+func goal_name(goal: Dictionary) -> String:
+	return tr("MAP_own").format({"building": tr("BUILDING_" + goal.building)}) if goal.building != "" else tr("MAP_" + goal.id)
+
+
+## mahlzeiten in den händen und in den satteltaschen.
+func _meals() -> int:
+	var total := 0
+	for good: String in Journey.FOOD:
+		total += _state.inventory.count(good) + _state.horse.bags.count(good)
+	return total
+
+
+func _duration(hours: float) -> String:
+	if hours < 24.0:
+		return tr("MAP_HOURS").format({"hours": maxi(roundi(hours), 1)})
+	return tr("MAP_DAYS").format({"days": ("%.1f" % (hours / 24.0)).replace(".", ",")})
 
 
 func _line(text: String) -> HBoxContainer:

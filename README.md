@@ -114,6 +114,19 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.6 (karte und schnellreise)
+
+`git pull`, `./start.sh`.
+
+1. **`m` drücken:** nur die talmitte ist gezeichnet. mausrad zoomt, ziehen verschiebt, `m` oder esc schließt.
+2. **hinausreiten:** nach ein, zwei kilometern wieder `m`: der weg ist jetzt gezeichnet.
+3. **ort entdecken** (oder testhilfe "Zum nächsten Ort im Tal springen"), auf der karte anklicken, dauer lesen, "Aufbrechen". verpflegung mitnehmen, weite wege dauern tage.
+4. **pferd weit weg lassen** und reisen: du gehst zu fuß, es bleibt stehen.
+5. **im schneesturm** (testhilfe "Nächstes Wetter") lässt sich nicht aufbrechen.
+6. **speichern und laden:** das gezeichnete bleibt.
+
+bekannt: keine eigenen notizen auf der karte, keine reise mit dem planwagen, unterwegs begegnet dir niemand.
+
 ## test von 6.3b (wetter wirkt auf das dorf)
 
 `git pull`, `./start.sh`. am schnellsten mit den testhilfen "Dorf mit 45 Bewohnern", "Baumaterial hinlegen", "Zur nächsten Jahreszeit springen" und "Hagel, Hochwasser, Dürre, Frost (reihum)".

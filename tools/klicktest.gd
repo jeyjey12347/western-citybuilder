@@ -74,6 +74,8 @@ func _run() -> void:
 	await _click(Vector2(root.size) / 2.0)
 	_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "klick ins spiel fängt die maus")
 
+	await _map()
+
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	print("klicktest: %d fehlgeschlagen" % _failed)
 	quit(1 if _failed > 0 else 0)
@@ -466,6 +468,46 @@ func _trade() -> void:
 	await _frames(5)
 	_check(not _main.panels.is_open and _main.clock.total_minutes - before >= 2880.0, "zwei tage unterwegs")
 	_check(_main.state.money > money, "mehr geld in der kasse")
+
+
+## karte mit m öffnen, mit dem rad zoomen, einen ort auf dem blatt anklicken und hinreisen.
+func _map() -> void:
+	var state: RefCounted = _main.state
+	state.weather.still = true
+	state.weather.kind = "klar"
+	state.weather.snow = 0.0
+	state.predators.clear()
+	state.known_places.forest = state.day
+	for key: String in state.needs.values:
+		state.needs.values[key] = 100.0
+	state.inventory.remove("stamm", state.inventory.count("stamm"))
+	state.horse.trust = 60.0
+	state.horse.position = Vector2(_main.player.position.x + 4.0, _main.player.position.z)
+	await _tap(KEY_M)
+	_check(_main.panels.is_open and _cursor_free(), "m öffnet die karte")
+	var view: Control = _main.panels.map_view
+	await _frames(5)
+	var middle: Vector2 = root.get_final_transform() * view.get_global_rect().get_center()
+	for i in 6:
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		wheel.position = middle
+		wheel.global_position = middle
+		wheel.pressed = true
+		Input.parse_input_event(wheel)
+		await _frames(2)
+	_check(view.zoom == 1.0, "das mausrad zoomt hinaus: %.2f" % view.zoom)
+	var goal: Dictionary = {}
+	for place: Dictionary in state.landmarks:
+		if place.id == "forest":
+			goal = place
+	await _click(root.get_final_transform() * (view.get_global_rect().position + view.to_screen(goal.at)))
+	await _frames(3)
+	_check(view.selected == "forest", "ein klick auf der karte wählt den ort")
+	await _click_button("travel")
+	await _frames(5)
+	_check(Vector2(_main.player.position.x, _main.player.position.z).distance_to(goal.at) < 40.0, "angekommen")
+	_check(not _main.panels.is_open and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "danach geht das spiel weiter")
 
 
 func _click_menu(key: String) -> void:

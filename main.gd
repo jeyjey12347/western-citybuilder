@@ -28,6 +28,7 @@ const Panels = preload("res://ui/panels.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Valley = preload("res://world/valley.gd")
 const Hardship = preload("res://sim/hardship.gd")
+const Journey = preload("res://sim/journey.gd")
 const Placer = preload("res://sim/placer.gd")
 const Tutorial = preload("res://sim/tutorial.gd")
 const SaveGame = preload("res://sim/save_game.gd")
@@ -189,6 +190,10 @@ func _ready() -> void:
 	panels.build_chosen.connect(interaction.begin_placement)
 	panels.drive_requested.connect(start_driving)
 	panels.trade_requested.connect(trade)
+	panels.travel_requested.connect(travel)
+	panels.traveller = func() -> Dictionary: return {"at": Vector2(player.position.x, player.position.z), "yaw": player.yaw}
+	panels.pace = func() -> float: return 24.0 / settings.day_length
+	panels.now = func() -> float: return clock.total_minutes
 	menu.save_folder = save_folder
 	menu.save_requested.connect(func(slot: String) -> void:
 		var problem := save_to_slot(slot)
@@ -234,6 +239,7 @@ func _build_state() -> void:
 	for p in map.rock_positions:
 		state.rocks.append(Vector2(p.x, p.z))
 	state.gold_fields = [Terrain.gold_field()]
+	state.landmarks = Terrain.places()
 	state.height_at = map.terrain.height_at
 	state.water_at = func(x: float, z: float) -> bool: return absf(x - Terrain.creek_x(z)) < 4.5
 	state.creek_gap = func(x: float, z: float) -> float: return absf(x - Terrain.creek_x(z))
@@ -713,6 +719,44 @@ func travel_to(at: Vector2) -> void:
 	_arrive()
 
 
+## reise über die karte (design 9.25): die zeit läuft stück für stück, das dorf lebt weiter.
+func travel(id: String) -> void:
+	var goal := Journey.goal(state, id)
+	var from := Vector2(player.position.x, player.position.z)
+	var trouble := "TRAVEL_DRIVING" if driving else ("TRAVEL_CLOSE" if goal.is_empty() else Journey.problem(state, from, goal.stand))
+	if trouble != "":
+		hud.message(tr(trouble), 4.0)
+		return
+	var mounted := riding or Journey.with_horse(state, from)
+	var horse_at := state.horse.position
+	dismount(true)
+	top_view.close()
+	population.observer = Vector2.INF
+	_sleeping = true
+	var trip := Journey.new(state, from.distance_to(goal.stand), mounted, 24.0 / settings.day_length)
+	while not trip.over():
+		var step := trip.step(clock.total_minutes)
+		if step.minutes <= 0.0:
+			break
+		clock.total_minutes += step.minutes
+		_live(step.minutes, step.asleep)
+		if clock.day_index() != state.day:
+			state.new_day(clock.day_index())
+		population.advance(maxf(clock.total_minutes - population.total_minutes, 0.0))
+		state.survey.walk(from.lerp(goal.stand, trip.share()))
+	_last_minutes = clock.total_minutes
+	travel_to(from.lerp(goal.stand, trip.share()))
+	if not mounted:
+		state.horse.position = horse_at
+		_place_horse()
+	_sleeping = false
+	_night_news.clear()
+	_jump_weather()
+	save_to_slot(SaveGame.next_auto_slot(save_folder))
+	var hours := trip.spent / 60.0
+	hud.message(tr(trip.trouble) if trip.trouble != "" else tr("MSG_TRAVELLED").format({"place": panels.goal_name(goal), "time": panels._duration(hours)}), 8.0)
+
+
 ## nach einem sprung: nullpunkt nachziehen und sofort boden unter die füße.
 func _arrive() -> void:
 	_follow_with_origin()
@@ -730,7 +774,8 @@ func _travel_next() -> void:
 
 func _notice_places() -> void:
 	var here := Vector2(player.position.x, player.position.z)
-	for place: Dictionary in Terrain.places():
+	state.survey.walk(here)
+	for place: Dictionary in state.landmarks:
 		if not state.known_places.has(place.id) and here.distance_to(place.at) <= float(place.radius):
 			state.known_places[place.id] = state.day
 			hud.message(tr("PLACE_FOUND_" + place.id), 7.0)
@@ -1072,6 +1117,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			panels.open_overview()
 		else:
 			panels.open_inventory()
+	elif event.is_action_pressed("map"):
+		panels.open_map()
 	elif event.is_action_pressed("build") and not driving and not riding:
 		panels.open_build()
 	elif event.is_action_pressed("horse") and not top_view.active and not driving:

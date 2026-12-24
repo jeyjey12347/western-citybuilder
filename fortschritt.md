@@ -21,6 +21,7 @@
 - **phase 6.1a (großes tal: erkunden) ist gebaut und wartet auf rückmeldung.** spec design.md 9.20. 
 - **phase 6.1b (draußen fällen, bauen, jagen, wagen) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-1b.md`, spec design.md 9.21.
 - **phase 6.3a (wetter: himmel, regen, schnee, kälte) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-3a.md`, spec design.md 9.23.
+- **phase 6.6 (karte und schnellreise) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-6.md`, spec design.md 9.25.
 - **phase 6.3b (wetter wirkt auf dorf, felder, vieh) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-3b.md`, spec design.md 9.24.
 - **bodentexturen (wunsch vom 24.12.) sind gebaut und warten auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-boden-texturen.md`, spec design.md 9.22. auf wunsch fotos statt gemalter bilder, nur der waldboden bleibt gemalt.
 - **phase 6.2 (pferd und reiten) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-2.md`, spec design.md 9.19.
@@ -31,7 +32,7 @@
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 743 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 756 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -40,6 +41,10 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 6.6 kurz
+- `sim/survey.gd` (was erkundet ist), `sim/journey.gd` (ziele, dauer, ablauf), `ui/map_view.gd`, `Panels.open_map`, `main.travel`; `state.landmarks`, `state.survey`; taste `map`. karte: `tools/karte_hoehen.gd` und `tools/karte_malen.py` -> `assets/map/`. tests `test_map_travel`, werkzeug `screenshot_karte`.
+- bekannt: siehe design.md 9.25 "nicht gebaut".
 
 ## phase 6.3b kurz
 - `sim/hardship.gd` (felder, bach, vieh, heizen, fahrten); `Weather`: `yesterday`, `flow`, `flood()`, `work_factor`, `still` (für tests und läufe ohne wetter); `Farming`: `water`, `dry`, `hail`, `harvest`, `has_ditch`, arbeit "bewaessern"; `state.weather_log`, `hearth`, `cold_homes`, `creek_gap`, `burn_log`; `Population`: tagesplan "unterstand", `_pace`, `_outdoors`; bewohner `cold_days`, `cold_day`; shaderwert `creek_flood`. läufe mit `wetter=aus` und `zufall=`. tests `test_hardship`.

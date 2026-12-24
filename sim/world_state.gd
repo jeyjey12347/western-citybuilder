@@ -21,6 +21,7 @@ const Horse = preload("res://sim/horse.gd")
 const Predators = preload("res://sim/predators.gd")
 const Hardship = preload("res://sim/hardship.gd")
 const Livestock = preload("res://sim/livestock.gd")
+const Survey = preload("res://sim/survey.gd")
 const Weather = preload("res://sim/weather.gd")
 const Loadout = preload("res://sim/loadout.gd")
 
@@ -99,6 +100,10 @@ var wild_rocks_near := func(_center: Vector2, _radius: float) -> Array: return [
 var home_camp := Vector2.ZERO
 var _near_cache: Array = []
 var _near_stamp := Vector2i(-1, -1)
+## alle besonderen orte des tals ({"id", "at", "radius"}); kommen von der karte
+var landmarks: Array = []
+## was du vom tal gesehen hast
+var survey := Survey.new()
 ## besondere orte, die du schon entdeckt hast: schlüssel -> tag
 var known_places := {}
 ## dein reitpferd
@@ -1462,7 +1467,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "hearth": _string_keys(hearth), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "survey": survey.to_text(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "hearth": _string_keys(hearth), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1573,6 +1578,7 @@ func from_dict(data: Dictionary) -> void:
 	known_places = {}
 	for key: String in data.get("known_places", {}):
 		known_places[key] = int(data.known_places[key])
+	survey.from_text(data.get("survey", ""), landmarks.filter(func(p: Dictionary) -> bool: return known_places.has(p.id)).map(func(p: Dictionary) -> Vector2: return p.at))
 	hearth = {}
 	for key: String in data.get("hearth", {}):
 		hearth[int(key)] = float(data.hearth[key])

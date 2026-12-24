@@ -19,6 +19,7 @@ const DEFAULTS := {
 	"rotate": "key:82",
 	"inventory": "key:73",
 	"build": "key:66",
+	"map": "key:77",
 	"top_view": "key:4194306",
 	"quicksave": "key:4194336",
 	"quickload": "key:4194340",
