@@ -114,6 +114,22 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.2 (pferd und reiten)
+
+`git pull`, `./start.sh`. dein pferd steht hinter dir beim planwagen, auch in alten spielständen.
+
+1. **aufsitzen:** geh hin, `e`. w vorwärts, s bremsen und rückwärts, a und d lenken, maus umsehen. `e` zum absitzen (erst langsam werden).
+2. **gangarten:** ohne taste schritt, umschalt halten trab, zweimal drücken und halten galopp. der braune balken ist die ausdauer des pferds: der galopp hält etwa eine minute, der trab gut zehn. ist er leer, geht es nur noch im schritt, bis er bei 25 ist.
+3. **gelände:** reite durch den bach (nur schritt) und den hang hinauf (kostet mehr). gegen einen baum oder ein haus bleibt es stehen.
+4. **rufen:** steig ab, geh 30 bis 50 m weg, `h`: es kommt angetrabt.
+5. **pflege:** linke maustaste am pferd halten = striegeln (einmal am tag). `h` am pferd öffnet satteltaschen, vertrauen und futter; mit heu in der hand kannst du füttern.
+6. **winter:** leg heu in die satteltaschen oder lass das pferd bei deiner koppel mit heu. ohne heu ist es nach vier tagen kraftlos.
+7. **speichern** im sattel und laden: du stehst neben dem pferd.
+
+bitte achte aufs **reitgefühl**: tempo, wendigkeit, auf und ab des blicks. das kann ich nicht selbst beurteilen.
+
+bekannt: platzhalter-modell; kein schießen und kein bauen vom sattel; schüsse können das pferd nicht verletzen. die testkarte ist nur 280 m breit, im galopp ist man in einer halben minute durch (große karte: 6.1).
+
 ## test von 6.5b (raubtiere: wolf, puma, bär)
 
 `git pull`, `./start.sh`. testhilfe: menü → "Testhilfe" → "Bär und Wölfe in die Nähe, Gewehr dazu".

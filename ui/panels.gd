@@ -735,7 +735,7 @@ func _fill_goods() -> void:
 			continue
 		var total := 0
 		var places: Array[String] = []
-		for place: String in ["lager", "kiste", "betrieb", "boden", "baustelle", "unterwegs", "hand", "wagen"]:
+		for place: String in ["lager", "kiste", "betrieb", "boden", "baustelle", "unterwegs", "hand", "satteltaschen", "wagen"]:
 			if all.get(good, {}).has(place):
 				total += all[good][place]
 				places.append("%s %d" % [tr("PLACE_" + place), all[good][place]])
@@ -818,6 +818,8 @@ func _fill_storage() -> void:
 		_button(_row_of_buttons(), "bozeman", "PANEL_BOZEMAN", func() -> void:
 			# erst nach dem klick: das neue fenster löscht diesen knopf
 			open_trade.call_deferred(false))
+	if _storage == _state.horse.bags:
+		_fill_horse()
 	if _storage.layout != null:
 		_fill_storage_slots()
 	else:
@@ -833,6 +835,20 @@ func _fill_storage() -> void:
 		_button(row, "drive", "PANEL_DRIVE", func() -> void:
 			close()
 			drive_requested.emit())
+
+
+## zustand des pferds und füttern aus der hand.
+func _fill_horse() -> void:
+	var horse := _state.horse
+	_line(tr("PANEL_HORSE_TRUST").format({"trust": roundi(horse.trust), "how": tr("HORSE_TRUSTS" if horse.trust >= 70.0 else ("HORSE_KNOWS" if horse.obeys() else "HORSE_SHY"))}))
+	var row := _line(tr("PANEL_HORSE_FOOD").format({"food": roundi(horse.food)}))
+	if _state.inventory.count("heu") > 0:
+		_button(row, "feed", "PANEL_HORSE_FEED", func() -> void:
+			_note = "" if _state.feed_horse() else tr("PANEL_HORSE_FULL")
+			_refresh.call_deferred())
+	_text(tr("PANEL_HORSE_HINT"))
+	if _note != "":
+		_text(_note)
 
 
 ## lager ohne plätze (läden): jede ware als zeile mit knöpfen.

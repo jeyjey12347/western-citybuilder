@@ -19,6 +19,8 @@ const WildlifeView = preload("res://world/wildlife_view.gd")
 const LivestockView = preload("res://world/livestock_view.gd")
 const Wildlife = preload("res://sim/wildlife.gd")
 const Wagon = preload("res://world/wagon.gd")
+const HorseBody = preload("res://world/horse_body.gd")
+const ShiftGait = preload("res://sim/shift_gait.gd")
 const Shapes = preload("res://world/shapes.gd")
 const Economy = preload("res://sim/economy.gd")
 const Interaction = preload("res://player/interaction.gd")
@@ -68,6 +70,10 @@ var merchant_wagon: Wagon
 var interaction: Interaction
 var panels: Panels
 var driving := false
+var horse_body: HorseBody
+var riding := false
+var _reins: ShiftGait
+var _saddle_bob := 0.0
 var _last_minutes := 0.0
 var top_view: TopView
 var population: Population
@@ -210,6 +216,10 @@ func _build_state() -> void:
 	wagon = Wagon.new()
 	world.add_child(wagon)
 	_place_wagon()
+	state.horse.position = state.wagon_position + WorldState.HORSE_SPOT
+	horse_body = HorseBody.new()
+	world.add_child(horse_body)
+	_place_horse()
 	interaction = Interaction.new()
 	interaction.player = player
 	interaction.state = state
@@ -525,7 +535,13 @@ func _place_wagon() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not errors.is_empty() or not driving:
+	if not errors.is_empty():
+		return
+	if riding:
+		_ride(delta)
+	else:
+		_horse_alone(delta)
+	if not driving:
 		return
 	if Input.is_action_just_pressed("interact"):
 		stop_driving()
@@ -541,6 +557,140 @@ func _physics_process(delta: float) -> void:
 	state.wagon_yaw = wagon.rotation.y
 	_seat_player()
 	hud.show_hint(tr("HINT_DRIVING").format({"key": settings.bindings.label("interact")}))
+
+
+# --- pferd ---
+
+func _place_horse() -> void:
+	var at := state.horse.position
+	horse_body.position = Vector3(at.x, map.terrain.height_at(at.x, at.y), at.y)
+	horse_body.rotation.y = state.horse.yaw
+	horse_body.reset_physics_interpolation()
+
+
+## ohne reiter: kommt auf den ruf, geht durch oder steht.
+func _horse_alone(delta: float) -> void:
+	var horse := state.horse
+	var from := horse.position
+	horse.wander(delta)
+	if horse.bolting > 0.0:
+		# auf der flucht hält es an, was im weg steht
+		var way := horse.position - from
+		horse_body.move_and_collide(Vector3(way.x, 0.0, way.y))
+		horse.position = Vector2(horse_body.position.x, horse_body.position.z)
+	horse_body.position = Vector3(horse.position.x, map.terrain.height_at(horse.position.x, horse.position.y), horse.position.y)
+	horse_body.rotation.y = horse.yaw
+	horse_body.animate(delta, horse.speed)
+
+
+func _ride(delta: float) -> void:
+	if Input.is_action_just_pressed("interact"):
+		dismount()
+		return
+	var horse := state.horse
+	var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+	var steer := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
+	var ahead := horse.forward() * (1.0 if throttle >= 0.0 else -1.0)
+	var here := horse.position
+	var ground := {
+		"water": state.water_at.call(here.x, here.y),
+		"grade": map.terrain.height_at(here.x + ahead.x, here.y + ahead.y) - map.terrain.height_at(here.x, here.y),
+	}
+	var before := horse.yaw
+	var fresh := not horse.stamina.exhausted
+	horse.ride(delta, throttle, steer, _reins.tick(delta, Input.is_action_pressed("jog")), ground)
+	if fresh and horse.stamina.exhausted:
+		hud.message(tr("MSG_HORSE_TIRED"), 4.0)
+	# der blick dreht mit dem pferd, die maus sieht sich darüber hinaus frei um
+	player.yaw = wrapf(player.yaw + angle_difference(before, horse.yaw), -PI, PI)
+	horse_body.rotation.y = horse.yaw
+	var forward := horse.forward()
+	var hit := horse_body.move_and_collide(Vector3(forward.x, 0.0, forward.y) * horse.speed * delta)
+	if hit != null:
+		var wall := hit.get_normal()
+		horse.speed *= 1.0 - absf(Vector2(wall.x, wall.z).dot(forward))
+		horse_body.move_and_collide(hit.get_remainder().slide(wall) * Vector3(1.0, 0.0, 1.0))
+	var edge := Placement.EDGE
+	horse.position = Vector2(clampf(horse_body.position.x, -edge, edge), clampf(horse_body.position.z, -edge, edge))
+	horse_body.position = Vector3(horse.position.x, map.terrain.height_at(horse.position.x, horse.position.y), horse.position.y)
+	_saddle_bob = horse_body.animate(delta, horse.speed)
+	_sit_on_horse()
+	hud.show_hint(tr("HINT_RIDING").format({"key": settings.bindings.label("interact"), "jog": settings.bindings.label("jog"), "bags": settings.bindings.label("horse")}))
+
+
+## im sattel: die augen sind gut 2,3 m über dem boden.
+func _sit_on_horse() -> void:
+	player.position = horse_body.position + Basis(Vector3.UP, horse_body.rotation.y) * Vector3(-0.05, 0.0, 0.0) + Vector3(0.0, 0.95 + _saddle_bob, 0.0)
+	player.velocity = Vector3.ZERO
+
+
+func mount() -> void:
+	if riding or driving:
+		return
+	if state.inventory.has_heavy_load():
+		hud.message(tr("MSG_NO_RIDING_WITH_LOAD"))
+		return
+	riding = true
+	_reins = ShiftGait.new(0.35)
+	state.horse.coming = false
+	state.horse.path.clear()
+	state.horse.bolting = 0.0
+	state.horse.speed = 0.0
+	interaction.cancel_placement()
+	interaction.enabled = false
+	player.input_enabled = false
+	player.seated = true
+	player.yaw = wrapf(state.horse.yaw - PI / 2.0, -PI, PI)
+	player.pitch = -0.1
+	horse_body.add_collision_exception_with(player)
+	_sit_on_horse()
+	player.reset_physics_interpolation()
+
+
+## `at_once` auch aus vollem lauf (laden, bewusstlos).
+func dismount(at_once: bool = false) -> void:
+	if not riding:
+		return
+	if not at_once and absf(state.horse.speed) > 2.5:
+		hud.message(tr("MSG_HORSE_SLOW_DOWN"))
+		return
+	riding = false
+	state.horse.speed = 0.0
+	interaction.enabled = true
+	player.input_enabled = true
+	player.seated = false
+	player.position = _beside_horse()
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	horse_body.remove_collision_exception_with(player)
+
+
+## links absitzen, wie es üblich ist; steht dort etwas, rechts, hinten oder vorn.
+func _beside_horse() -> Vector3:
+	var first := Vector3.ZERO
+	for side: Vector3 in [Vector3(0.0, 0.0, -1.2), Vector3(0.0, 0.0, 1.2), Vector3(-2.0, 0.0, 0.0), Vector3(2.2, 0.0, 0.0)]:
+		var at := horse_body.position + Basis(Vector3.UP, horse_body.rotation.y) * side
+		at.y = map.terrain.height_at(at.x, at.z) + 0.1
+		if first == Vector3.ZERO:
+			first = at
+		if not player.test_move(Transform3D(Basis(), at + Vector3(0.0, 0.3, 0.0)), Vector3.ZERO):
+			return at
+	return first
+
+
+## pfeifen: es sucht sich einen weg um häuser und bäume.
+func call_horse() -> void:
+	var here := Vector2(player.position.x, player.position.z)
+	var problem := state.horse.call_to(here)
+	if problem == "":
+		var way := nav.find(state.horse.position, here)
+		if not way.is_empty():
+			state.horse.path = way
+	hud.message(tr(problem if problem != "" else "MSG_HORSE_COMES"))
+
+
+func open_horse() -> void:
+	panels.open_storage(state.horse.bags, "PANEL_HORSE")
 
 
 func start_driving() -> void:
@@ -587,6 +737,8 @@ func save_to_slot(slot: String) -> String:
 	if driving:
 		var beside := wagon.position + Basis(Vector3.UP, wagon.rotation.y) * Vector3(0.0, 0.0, 2.0)
 		at = Vector3(beside.x, map.terrain.height_at(beside.x, beside.z) + 0.1, beside.z)
+	elif riding:
+		at = _beside_horse()
 	var data := {
 		"state": state.to_dict(), "clock": clock.total_minutes, "people": population.to_dict(), "tutorial": tutorial.to_dict(),
 		"player": {"x": at.x, "y": at.y, "z": at.z, "yaw": player.yaw, "pitch": player.pitch, "stamina": player.stamina.value},
@@ -599,6 +751,7 @@ func load_slot(slot: String) -> String:
 	if result.error != "":
 		return result.error
 	stop_driving()
+	dismount(true)
 	interaction.cancel_placement()
 	var data: Dictionary = result.data
 	state.from_dict(data.state)
@@ -611,6 +764,7 @@ func load_slot(slot: String) -> String:
 	player.stamina.value = float(data.player.stamina)
 	player.reset_physics_interpolation()
 	_place_wagon()
+	_place_horse()
 	state_view.rebuild()
 	wildlife_view.rebuild()
 	livestock_view.rebuild()
@@ -635,6 +789,8 @@ func _on_special(what: Dictionary) -> void:
 		"person":
 			tutorial.note("talked")
 			panels.open_talk(what.id)
+		"horse":
+			mount()
 		"wagon":
 			tutorial.note("wagon")
 			panels.open_storage(state.wagon_storage, "PANEL_WAGON", true)
@@ -665,7 +821,7 @@ func _on_special(what: Dictionary) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not errors.is_empty() or event.is_echo():
 		return
-	if event.is_action_pressed("top_view") and not menu.is_open and not panels.is_open and not driving:
+	if event.is_action_pressed("top_view") and not menu.is_open and not panels.is_open and not driving and not riding:
 		if top_view.active:
 			top_view.close()
 		else:
@@ -679,8 +835,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			panels.open_overview()
 		else:
 			panels.open_inventory()
-	elif event.is_action_pressed("build") and not driving:
+	elif event.is_action_pressed("build") and not driving and not riding:
 		panels.open_build()
+	elif event.is_action_pressed("horse") and not top_view.active and not driving:
+		if riding or interaction.target.get("kind", "") == "horse":
+			open_horse()
+		else:
+			call_horse()
 	elif event.is_action_pressed("quicksave"):
 		var problem := save_to_slot("quick")
 		hud.message(tr(problem if problem != "" else "MSG_SAVED"))
@@ -744,6 +905,7 @@ func _process(delta: float) -> void:
 	sky.update(clock.hour_float(), clock.season())
 	hud.show_clock(clock, fast)
 	hud.show_stamina(player.stamina.value, player.stamina.maximum, player.stamina.exhausted)
+	hud.show_horse(riding, state.horse.stamina.value, state.horse.stamina.maximum, state.horse.stamina.exhausted)
 	hud.show_needs(_needs_text())
 
 
@@ -751,7 +913,12 @@ func _process(delta: float) -> void:
 func _run_wildlife(delta: float) -> void:
 	var at := Vector2(player.position.x, player.position.z)
 	state.observer = at
-	var noise := Wildlife.noise_of(player.gait if not driving else "gehen")
+	var gait := player.gait
+	if driving:
+		gait = "gehen"
+	elif riding:
+		gait = state.horse.gait
+	var noise := Wildlife.noise_of(gait)
 	state.wildlife.update(delta, [{"at": at, "noise": noise}])
 	var harm := state.predators.update(delta, at, noise)
 	if harm > 0.0:
@@ -836,6 +1003,7 @@ func sleep() -> void:
 ## gesundheit auf null: du wachst am nächsten morgen beim wagen auf (design 5.5).
 func collapse() -> void:
 	stop_driving()
+	dismount(true)
 	top_view.close()
 	interaction.cancel_placement()
 	state.money = Economy.cents(state.money * 0.9)

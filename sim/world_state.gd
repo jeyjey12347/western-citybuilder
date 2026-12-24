@@ -15,6 +15,7 @@ const Farming = preload("res://sim/farming.gd")
 const Economy = preload("res://sim/economy.gd")
 const Placer = preload("res://sim/placer.gd")
 const Wildlife = preload("res://sim/wildlife.gd")
+const Horse = preload("res://sim/horse.gd")
 const Predators = preload("res://sim/predators.gd")
 const Livestock = preload("res://sim/livestock.gd")
 const Loadout = preload("res://sim/loadout.gd")
@@ -58,6 +59,9 @@ var trip := {"carter": -1, "back": -1, "last": -1, "wage": 0.0}
 ## {"day", "stock"}, solange ein händler da ist
 var merchant := {}
 var tools := {}
+## wo das pferd am anfang steht, vom planwagen aus
+const HORSE_SPOT := Vector2(-6.0, 3.0)
+
 var day := 0
 ## feste lage von bäumen und felsen, kommt von der karte und wird nicht gespeichert
 var trees: Array = []
@@ -72,6 +76,8 @@ var livestock: Livestock
 var predators: Predators
 ## koppel -> tag, an dem zuletzt jemand bei der herde war
 var tended := {}
+## dein reitpferd
+var horse: Horse
 ## werkzeuge und waffen in leiste und rucksack, gewählter platz = in der hand
 var loadout: Loadout
 var carcasses := {}
@@ -110,6 +116,7 @@ func _init(game_catalog: RefCounted) -> void:
 	wildlife = Wildlife.new(catalog.wildlife)
 	livestock = Livestock.new(catalog.livestock)
 	predators = Predators.new(catalog.predators)
+	horse = Horse.new(catalog.horse, catalog.goods)
 	wildlife.populate(Vector2.INF)
 	loadout = inventory.loadout
 	sync_loadout()
@@ -159,6 +166,7 @@ func _shoot(origin: Vector3, direction: Vector3, spread_scale: float) -> Diction
 	var here := Vector2(origin.x, origin.z)
 	wildlife.scare(here)
 	predators.scare(here, Wildlife.SCARE_RADIUS)
+	horse.hear_shot(here)
 	return result
 
 
@@ -221,6 +229,49 @@ func _spoil_carcasses() -> void:
 			carcasses.erase(carcass_id)
 			progress.erase("carcass:%d" % carcass_id)
 			changed.emit("carcass", carcass_id)
+
+
+# --- pferd ---
+
+func can_groom() -> bool:
+	return horse.groomed_day != day
+
+
+## striegeln, einmal am tag. gibt zurück, ob es gerade fertig wurde.
+func groom(minutes: float) -> bool:
+	if not can_groom() or not _advance("horse", minutes, float(horse.data.groom_minutes)):
+		return false
+	horse.groomed_day = day
+	horse.change_trust(float(horse.data.groom_trust))
+	return true
+
+
+func groom_share() -> float:
+	return clampf(progress.get("horse", 0.0) / float(horse.data.groom_minutes), 0.0, 1.0)
+
+
+## eine einheit heu aus der hand. satt und heute schon gefüttert: es nimmt nichts.
+func feed_horse() -> bool:
+	if inventory.count("heu") == 0 or (horse.food >= 100.0 and horse.fed_day == day):
+		return false
+	inventory.remove("heu", 1)
+	horse.food = 100.0
+	if horse.fed_day != day:
+		horse.fed_day = day
+		horse.change_trust(float(horse.data.feed_trust))
+	changed.emit("inventory", 0)
+	return true
+
+
+## winterfutter: erst die satteltaschen, dann eine eigene koppel in der nähe.
+func _hay_for_horse() -> bool:
+	if horse.bags.remove("heu", 1) > 0:
+		return true
+	for site: Site in _own_sites():
+		if not site.herd.is_empty() and site.position.distance_to(horse.position) <= float(horse.data.hay_distance):
+			if site.output.remove("heu", 1) > 0 or site.input.remove("heu", 1) > 0:
+				return true
+	return false
 
 
 # --- arbeit ---
@@ -1096,6 +1147,8 @@ func goods_overview() -> Dictionary:
 		add.call("hand", good, inventory.count(good))
 	for good: String in wagon_storage.counts:
 		add.call("wagen", good, wagon_storage.count(good))
+	for good: String in horse.bags.counts:
+		add.call("satteltaschen", good, horse.bags.count(good))
 	return result
 
 
@@ -1117,6 +1170,7 @@ func new_day(day_index: int) -> void:
 		wildlife.new_day(observer)
 		livestock.new_day(self)
 		predators.new_day(self)
+		horse.new_day(season(), _hay_for_horse)
 		var coming := day % Economy.MERCHANT_DAYS == 0 and is_settlement()
 		merchant = {"day": day, "stock": Economy.MERCHANT_STOCK.duplicate()} if coming else {}
 	day = day_index
@@ -1138,6 +1192,8 @@ func _spoil() -> void:
 			_take_item(id, lost)
 	for good: String in wagon_storage.counts.keys():
 		wagon_storage.remove(good, _rotten("wagon", good, wagon_storage.count(good), 2.0))
+	for good: String in horse.bags.counts.keys():
+		horse.bags.remove(good, _rotten("bags", good, horse.bags.count(good), 1.0))
 	for good: String in inventory.counts.keys():
 		var lost := _rotten("hand", good, inventory.count(good), 1.0)
 		if lost > 0:
@@ -1162,7 +1218,7 @@ func _forget_empty_places() -> void:
 	var there := {}
 	for id: int in items:
 		there["item:%d:%s" % [id, items[id].good]] = true
-	var places := {"wagon": wagon_storage, "hand": inventory}
+	var places := {"wagon": wagon_storage, "hand": inventory, "bags": horse.bags}
 	for site: Site in sites.values():
 		for entry: Array in [["store", site.storage], ["in", site.input], ["out", site.output], ["chest", site.chest]]:
 			if entry[1] != null:
@@ -1279,7 +1335,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1374,6 +1430,8 @@ func from_dict(data: Dictionary) -> void:
 	rounds = int(data.get("rounds", 0))
 	wildlife.from_dict(data.get("wildlife", {}))
 	predators.from_dict(data.get("predators", {}))
+	horse.from_dict(data.get("horse", {}), wagon_position + HORSE_SPOT)
+	_restore_layout(horse.bags, data.get("bags_slots", {}))
 	tended = {}
 	for key: String in data.get("tended", {}):
 		tended[int(key)] = int(data.tended[key])

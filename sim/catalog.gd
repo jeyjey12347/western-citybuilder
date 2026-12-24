@@ -34,6 +34,8 @@ var wildlife := {}
 var livestock := {}
 ## raubtiere (data/predators.json), arten nach id
 var predators := {}
+## das reitpferd (data/horse.json)
+var horse := {}
 
 
 static func load_default() -> RefCounted:
@@ -83,6 +85,9 @@ static func load_default() -> RefCounted:
 		result.predators.species = {}
 		for entry: Dictionary in predators_file.data.species:
 			result.predators.species[entry.id] = entry
+	var horse_file := DataLoader.load_dict("res://data/horse.json", {"gaits": TYPE_DICTIONARY})
+	result.errors.append_array(horse_file.errors)
+	result.horse = horse_file.data
 	return result
 
 

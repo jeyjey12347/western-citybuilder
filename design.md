@@ -155,7 +155,7 @@ holz, bau, bergbau, landwirtschaft, jagd, reiten, handel, schiessen, reden. stuf
 bei gesundheit 0: du wachst beim arzt oder im wagen auf. kosten: 10 % deines bargelds, die getragene ware, 1 tag.
 
 ### 5.6 pferd
-tempo und ausdauer siehe 5.7, vertrauen 0–100 (wächst durch pflege; unter 30 scheut es bei schüssen). braucht 1 heu je tag im winter.
+tempo und ausdauer siehe 5.7, vertrauen 0–100 (wächst durch pflege; unter 30 scheut es bei schüssen). braucht 1 heu je tag im winter. gebaut in 6.2, einzelheiten in 9.19.
 
 ### 5.7 tempo und ausdauer
 
@@ -698,6 +698,26 @@ nicht gebaut: messer zum aufbrechen (das gewehr bleibt beim aufbrechen in der ha
 ein bauer hält mit raubtieren im lauf 10 statt 18 jahre durch (`tools/bauer_lauf.gd`).
 
 **nicht gebaut:** raubtiere, die wild jagen; angriffe am tag oder vor deinen augen; fährten und köder; jäger unter den bewohnern; kojoten; ein tor an koppel und pferch; tote hunde.
+
+### 9.19 pferd und reiten (6.2)
+
+**dein pferd** gehört zur startausrüstung und steht am anfang neben dem planwagen; ältere spielstände bekommen es beim laden. regeln in `sim/horse.gd`, werte in `data/horse.json`, reiten in `main.gd`, modell (platzhalter mit bewegten beinen) in `world/horse_body.gd`.
+
+**reiten.** aufsitzen mit `e`, nicht mit einem stamm auf der schulter. tempo und ausdauer nach 5.7; umschalt halten ist trab, zweimal drücken und halten galopp, wie zu fuß. a und d lenken, im galopp werden die bögen weit; die maus sieht sich frei um. es beschleunigt mit 3 und bremst mit 6 m/s². durchs wasser geht es nur im schritt, an hängen steiler als 42° bleibt es stehen. absitzen geht erst unter 2,5 m/s. wild hört ein pferd so weit wie einen menschen in der gleichen gangart.
+
+**ausdauer** hat einen eigenen balken über dem deinen. trab und galopp kosten mehr bei steigung (30 % steigung: das 1,9-fache), voller last (+0,25) und wenig vertrauen (faktor 1,3 bei 0, 1,0 bei 60, 0,8 bei 100). hungrig hat es nur die halbe ausdauer.
+
+**vertrauen** beginnt bei 50. striegeln (linke maustaste, 10 minuten, einmal am tag) +4, füttern aus der hand (einmal am tag) +2, bis zur erschöpfung reiten −3, ein hungriger wintertag −3. ab 30 kommt es auf den pfiff (`h`, bis 150 m, um hindernisse herum). darunter hört es nicht und geht bei einem schuss im umkreis von 60 m durch.
+
+**futter.** frühling bis herbst weidet es. im winter frisst es 1 heu (20 kg) am tag aus den satteltaschen oder von deiner koppel im umkreis von 80 m, auch wenn dort vieh davon lebt. es stirbt nicht.
+
+**satteltaschen:** 40 kg, 9 plätze, `h` am pferd oder im sattel. waren verderben darin wie überall.
+
+**belegt.** in der us-kavallerie war der schritt die übliche gangart, ein tagesmarsch 15 bis 20 meilen, und der galopp richtete pferde schnell zugrunde ([true west magazine](https://truewestmagazine.com/?p=95636)); deshalb ist der galopp kurz und der schritt die gangart für lange wege. die volle ration der armee war 14 pfund heu und 12 pfund korn am tag ([history nebraska](https://history.nebraska.gov/blog/armys-achilles-heel-civil-war-plains-campaigns-1864-65)). ein wintertag im spiel steht für rund sechs echte tage, 1 heu sind also etwa 3,3 kg am tag, rund die hälfte der heuration; den rest scharrt sich das pferd frei (annahme).
+
+**spielwerte (kein beleg):** vertrauen, zuschläge, wendigkeit, entfernungen.
+
+**nicht gebaut:** weitere pferde, pferdehandel und zucht, tod und verletzung des pferds, raubtiere am pferd, schießen vom sattel, springen, hufbeschlag, stall, reitende bewohner, die fähigkeit reiten.
 
 ## 10. bewohner
 

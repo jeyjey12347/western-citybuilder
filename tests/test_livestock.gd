@@ -12,6 +12,8 @@ const Business = preload("res://sim/business.gd")
 func _new() -> WorldState:
 	var state := WorldState.new(Catalog.load_default())
 	state.predators.clear()
+	# weit weg, damit es nicht vom heu der koppel mitfrisst
+	state.horse.position = Vector2(-140, -140)
 	state.height_at = func(_x: float, _z: float) -> float: return 0.0
 	state.water_at = func(_x: float, _z: float) -> bool: return false
 	state.wagon_position = Vector2(300, 300)

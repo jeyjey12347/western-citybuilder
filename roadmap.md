@@ -72,7 +72,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | schritt | inhalt | du testest |
 |---|---|---|
 | 6.1 | tal 15 × 15 km mit canyon, wald, stollen; laden in kacheln, mitwandernder nullpunkt | erkunden, ruckler und zittern melden |
-| 6.2 | pferd und reiten: schritt, trab, galopp, ausdauerbalken des pferds | reitgefühl |
+| 6.2 | pferd und reiten: schritt, trab, galopp, ausdauerbalken des pferds (gebaut 24.12.) | reitgefühl |
 | 6.3 | jahreszeiten und wetter mit wirkung | winter überstehen |
 | 6.4 | wild, jagd, bestände | jagen |
 | 6.5 | viehzucht, verfall, feuer, seuche, dürre | feuer löschen |

@@ -1,0 +1,33 @@
+{
+	"source": "tempo und ausdauer: design 5.7 (reale bereiche trab 3 bis 4,5 m/s, galopp 7 bis 13 m/s). us-kavallerie: der schritt ist die übliche gangart, 15 bis 20 meilen am tag, galopp verschleißt pferde schnell (true west magazine). volle ration der armee 14 pfund heu und 12 pfund korn am tag (nebraska state historical society). vertrauen, zuschläge und winterfutter sind spielwerte.",
+	"gaits": {
+		"stehen": {"speed": 0.0, "stamina_per_second": 2.0},
+		"gehen": {"speed": 1.7, "stamina_per_second": 1.0},
+		"joggen": {"speed": 4.0, "stamina_per_second": -0.15},
+		"sprinten": {"speed": 10.0, "stamina_per_second": -1.5}
+	},
+	"stamina_max": 100.0,
+	"recover_threshold": 25.0,
+	"acceleration": 3.0,
+	"braking": 6.0,
+	"turn_slow": 1.6,
+	"turn_fast": 0.7,
+	"back_speed": 0.8,
+	"max_climb": 0.9,
+	"bags_kg": 40.0,
+	"bags_slots": 9,
+	"trust_start": 50.0,
+	"trust_obeys": 30.0,
+	"groom_minutes": 10.0,
+	"groom_trust": 4.0,
+	"feed_trust": 2.0,
+	"exhaust_trust": -3.0,
+	"hunger_trust": -3.0,
+	"hay_per_winter_day": 1,
+	"graze_per_day": 50.0,
+	"hunger_per_day": 25.0,
+	"hay_distance": 80.0,
+	"call_distance": 150.0,
+	"shot_distance": 60.0,
+	"bolt_seconds": 5.0
+}

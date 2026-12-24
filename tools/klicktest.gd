@@ -61,6 +61,7 @@ func _run() -> void:
 	await _action("top_view")
 
 	await _walkthrough()
+	await _horse()
 	await _hunt()
 	await _village()
 	await _business()
@@ -274,6 +275,34 @@ func _walkthrough() -> void:
 
 
 ## ein wapiti: mit dem gewehr in der hand schießen, mit gehaltener maustaste aufbrechen, fleisch und haut liegen da.
+func _horse() -> void:
+	var state: RefCounted = _main.state
+	state.inventory.counts.clear()
+	var start: Vector3 = _main.player.position
+	state.horse.position = Vector2(start.x + 2.0, start.z)
+	state.horse.yaw = PI / 2.0
+	await _frames(5)
+	await _stand(start, _main.horse_body.position + Vector3(0.0, 1.2, 0.0))
+	_check(_main.interaction.target.get("kind", "") == "horse", "das pferd wird angesehen")
+	await _action("horse")
+	_check(_main.panels.is_open, "h am pferd öffnet die satteltaschen")
+	await _click_back()
+	await _action("interact")
+	await _frames(5)
+	_check(_main.riding, "e: aufgesessen")
+	var from: Vector2 = state.horse.position
+	Input.action_press("move_forward")
+	await _until(func() -> bool: return state.horse.position.distance_to(from) > 3.0)
+	Input.action_release("move_forward")
+	_check(state.horse.position.distance_to(from) > 3.0, "geritten")
+	await _until(func() -> bool: return absf(state.horse.speed) < 0.1)
+	await _action("interact")
+	await _frames(5)
+	_check(not _main.riding and _main.player.input_enabled, "e: abgesessen")
+	_main.player.position = start
+	state.horse.position = Vector2(start.x - 40.0, start.z)
+
+
 func _hunt() -> void:
 	var state: RefCounted = _main.state
 	var player: Node3D = _main.player

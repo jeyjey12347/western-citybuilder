@@ -13,6 +13,7 @@ const DEFAULTS := {
 	"use": "mouse:1",
 	"cancel": "mouse:2",
 	"drop": "key:71",
+	"horse": "key:72",
 	"shoot": "key:70",
 	"aim": "mouse:2",
 	"rotate": "key:82",

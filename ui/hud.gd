@@ -6,6 +6,9 @@ const Hotbar = preload("res://ui/hotbar.gd")
 const Loadout = preload("res://sim/loadout.gd")
 
 var stamina_bar := ProgressBar.new()
+## ausdauer des pferds, nur im sattel
+var horse_bar := ProgressBar.new()
+var _horse_style := StyleBoxFlat.new()
 
 var _clock_label := Label.new()
 var _hint_label := Label.new()
@@ -61,6 +64,12 @@ func _init() -> void:
 	stamina_bar.add_theme_stylebox_override("fill", _bar_style)
 	stamina_bar.visible = false
 	_place(root, stamina_bar, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -138))
+	horse_bar.show_percentage = false
+	horse_bar.custom_minimum_size = Vector2(320, 14)
+	horse_bar.size = Vector2(320, 14)
+	horse_bar.add_theme_stylebox_override("fill", _horse_style)
+	horse_bar.visible = false
+	_place(root, horse_bar, Control.PRESET_CENTER_BOTTOM, Vector2(-160, -160))
 
 	_centered(root, _interact_label, 0.5, 60.0)
 	_centered(root, _message_label, 0.3, 0.0)
@@ -207,6 +216,14 @@ func show_stamina(value: float, maximum: float, exhausted: bool) -> void:
 	stamina_bar.value = value
 	stamina_bar.visible = value < maximum - 0.01
 	_bar_style.bg_color = Color(0.85, 0.3, 0.2) if exhausted else Color(0.92, 0.78, 0.35)
+
+
+## der balken des pferds steht im sattel immer da.
+func show_horse(riding: bool, value: float = 0.0, maximum: float = 100.0, exhausted: bool = false) -> void:
+	horse_bar.visible = riding
+	horse_bar.max_value = maximum
+	horse_bar.value = value
+	_horse_style.bg_color = Color(0.85, 0.3, 0.2) if exhausted else Color(0.62, 0.42, 0.25)
 
 
 func _place(parent: Control, child: Control, preset: Control.LayoutPreset, offset: Vector2) -> void:

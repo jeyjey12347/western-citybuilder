@@ -377,6 +377,14 @@ func act_use(what: Dictionary, minutes: float) -> float:
 			player.working = true
 			done = state.build(what.site, what.part, minutes)
 			return 1.0 if done else state.part_share(what.site, what.part)
+		"horse":
+			if not state.can_groom():
+				return -1.0
+			player.working = true
+			done = state.groom(minutes)
+			if done:
+				hud.message(tr("MSG_GROOMED"))
+			return 1.0 if done else state.groom_share()
 		"carcass":
 			if not state.carcasses.has(what.id):
 				return -1.0
@@ -505,6 +513,9 @@ func _hint(what: Dictionary) -> String:
 			return tr("HINT_WATER").format({"key": interact})
 		"wagon":
 			return tr("HINT_WAGON").format({"key": interact})
+		"horse":
+			var hint := tr("HINT_HORSE").format({"key": interact, "bags": state.bindings_label.call("horse")})
+			return hint + (tr("HINT_HORSE_GROOM").format({"use": use}) if state.can_groom() else "")
 		"merchant":
 			return tr("HINT_MERCHANT").format({"key": interact})
 		"building":

@@ -20,11 +20,13 @@ func _init(config: Dictionary) -> void:
 
 
 ## gibt die tatsächliche gangart zurück: stehen, gehen, joggen, sprinten oder ducken.
-func tick(delta: float, wanted_gait: String, moving: bool) -> String:
+## `cost` vervielfacht nur, was kostet, nicht die erholung.
+func tick(delta: float, wanted_gait: String, moving: bool, cost: float = 1.0) -> String:
 	var gait := wanted_gait if moving else "stehen"
 	if exhausted and (gait == "joggen" or gait == "sprinten"):
 		gait = "gehen"
-	value = clampf(value + float(_gaits[gait].stamina_per_second) * delta, 0.0, maximum)
+	var rate := float(_gaits[gait].stamina_per_second)
+	value = clampf(value + rate * (cost if rate < 0.0 else 1.0) * delta, 0.0, maximum)
 	if value <= 0.0:
 		exhausted = true
 	elif exhausted and value >= _recover_threshold:
