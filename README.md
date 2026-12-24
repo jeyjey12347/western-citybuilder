@@ -114,6 +114,19 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.5b (raubtiere: wolf, puma, bär)
+
+`git pull`, `./start.sh`. testhilfe: menü → "Testhilfe" → "Bär und Wölfe in die Nähe, Gewehr dazu".
+
+1. **wölfe:** geh auf das rudel zu: es flieht. zielen (rechte maustaste) und schießen; ein treffer tötet. am toten tier linke maustaste halten: du bekommst ein wolfsfell.
+2. **bär:** schieß ihn an. der erste treffer tötet nicht, er greift an und verletzt dich (gesundheit −45), dann lässt er ab. der zweite treffer tötet. geduckt anschleichen (näher als 12 m) reizt ihn auch.
+3. **koppel ohne schutz:** koppel mit schafen, dann mehrmals schlafen oder "Zur nächsten Jahreszeit springen". angriffe stehen in der meldung beim aufwachen. ohne schutz sind es rund vier angriffe im jahr (60 tage), es kann also dauern.
+4. **schutz:** `e` an der koppel: "Hütehund kaufen" (5 $), der hund läuft mit. `b` → "Nachtpferch" (8 stämme, 16 bretter) neben die koppel bauen: ab 20 uhr gehen die tiere hinein, ab 6 uhr wieder heraus. einen bewohner mit "Vieh hüten" beauftragen. das fenster zählt auf, was schützt.
+5. **ruhe nach der jagd:** nach einem angriff streift das rudel zwei tage bei der koppel. erlegst du eines, steht im fenster, dass ruhe ist (15 tage).
+6. **prämie:** erst ab 1883 (1 $ je wolf, 8 $ je puma oder bär), vorher nur das fell.
+
+bekannt: alles platzhalter-kästchen; tiere gehen durch den zaun in den pferch (kein tor); angriffe sieht man nicht, nur die folgen. werte und belege: `design.md` 9.18.
+
 ## test von 6.5a (viehzucht: schafe und rinder)
 
 `git pull`, `./start.sh`. testhilfe: menü → "Testhilfe" → "Tutorial überspringen"; "100 Dollar geben" für das vieh (rind 20 $, schaf 4 $).

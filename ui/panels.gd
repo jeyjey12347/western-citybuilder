@@ -585,6 +585,8 @@ func _fill_station() -> void:
 		_fill_herd(site)
 	if Placer.bound(_state, _site):
 		_fill_gold_note()
+	elif _state.livestock.blocked(_state, _site, _state.recipe(_site).job):
+		_text(tr("PANEL_WAIT_" + _state.recipe(_site).job))
 	elif _state.paused(_site):
 		_text(tr("PANEL_PAUSED"))
 	var goods := _state.station_inputs(_site).keys()
@@ -638,6 +640,15 @@ func _fill_herd(site: RefCounted) -> void:
 			_state.put_hay(_site)
 			_refresh.call_deferred())
 	_text(tr("PANEL_HERD_WINTER"))
+	var names: Array[String] = []
+	for guard: String in _state.predators.guards(_state, site):
+		names.append(tr("GUARD_" + guard))
+	var guard_row := _line(tr("PANEL_GUARDS").format({"list": ", ".join(names) if not names.is_empty() else tr("PANEL_GUARDS_NONE")}))
+	if not herd.get("dog", false):
+		_button(guard_row, "dog", tr("PANEL_DOG_BUY").format({"price": Economy.text(_state.dog_price())}), func() -> void:
+			_note = "" if _state.buy_dog(_site) else tr("PANEL_HERD_NO_BUY")
+			_refresh.call_deferred())
+	_text(tr("PANEL_QUIET" if _state.predators.is_quiet(_state, _site) else "PANEL_GUARDS_HINT"))
 	if _note != "":
 		_text(_note)
 

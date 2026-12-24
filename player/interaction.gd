@@ -305,6 +305,9 @@ func shoot() -> void:
 	_reload = RELOAD_SECONDS
 	_kick = 1.0
 	player.pitch = clampf(player.pitch + 0.012, -1.5, 1.5)
+	if result.get("wounded", false):
+		hud.message(tr("MSG_WOUNDED").format({"animal": tr("WILD_" + result.species)}), 5.0)
+		return
 	hud.message(tr("MSG_SHOT_HIT").format({"animal": tr("WILD_" + result.species)}) if result.hit else tr("MSG_SHOT_MISS"))
 
 

@@ -18,13 +18,14 @@
 - **phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht, testoption dorf) ist abgenommen** (19.12. abends: saloon bis 23 uhr, schlägereien und kater "ja"). plan: `docs/superpowers/plans/2026-12-19-phase-5-9.md`.
 - **phase 5.10 (goldmine, seifengold) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-10.md`.
 - **phase 5.11 (tutorial am spielanfang) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-11.md`.
+- **phase 6.5b (raubtiere: wolf, puma, bär; hund, nachtpferch, hirte) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5b.md`, spec design.md 9.18.
 - **phase 6.5a (viehzucht: schafe und rinder auf der koppel, bauern halten vieh) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5a.md`, spec design.md 9.17.
 - **phase 6.4c (alle waren in plätzen, kisten) ist gebaut und wartet auf rückmeldung.** spec design.md 9.16.
 - **phase 6.4b (leiste, inventar, gewehr zielen) ist gebaut und wartet auf rückmeldung; 6.4 (wild, jagd, bestände) ist abgenommen bis auf diese bedienung.** plan: `docs/superpowers/plans/2026-12-19-phase-6-4.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 616 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 640 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -33,6 +34,10 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 6.5b kurz
+- `sim/predators.gd` (bestand, `raid`, `guards`/`protection`, rudel `packs` mit `update`, `strike`, `bounty`), daten `data/predators.json`. `WorldState`: `predators`, `tended`, `_shoot` (eine kugel für wild und raubtiere), `beast`, `buy_dog`, fell und prämie in `butcher`. gebäude `pferch` (`pen`), waren `wolfsfell`, `pumafell`, `baerenfell`. `Population._watch_herd`. anzeige in `world/wildlife_view.gd` und `world/livestock_view.gd` (hund, nachts im pferch). nachrichten im schlaf: `main._news`. testhilfe "predators". tests `test_predators`, werkzeuge `raubtier_lauf`, `screenshot_raubtiere`.
+- bekannt: siehe design.md 9.18 "nicht gebaut".
 
 ## phase 6.5a kurz
 - korrektur 24.12.: verderb zählte frische ware in geleerten lagern als alt (`Storage.emptied`, `WorldState._forget_empty_places`); bauern schlachten nach marktlage (`Livestock._waits_for_market`). `tools/bauer_lauf.gd`: hof hält 18 statt 3 jahre.
@@ -144,7 +149,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu 5.10 (goldmine, seifengold), 5.11 (tutorial) und 6.4 (wild und jagd) abwarten. danach weiter in phase 6: 6.5b raubtiere (wolf, puma, bär; zaun, hund, jagd), seuche und dürre für das vieh, 6.2 pferd, 6.1 große karte, 6.3 wetter, 6.6 karte; stollen und pochwerk später in der boomtown-stufe.
+1. rückmeldung zu 5.10 (goldmine, seifengold), 5.11 (tutorial) und 6.4 (wild und jagd) abwarten. danach weiter in phase 6: rückmeldung zu 6.5a und 6.5b; seuche und dürre für das vieh, 6.2 pferd, 6.1 große karte, 6.3 wetter, 6.6 karte; stollen und pochwerk später in der boomtown-stufe.
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung

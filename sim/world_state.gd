@@ -15,6 +15,7 @@ const Farming = preload("res://sim/farming.gd")
 const Economy = preload("res://sim/economy.gd")
 const Placer = preload("res://sim/placer.gd")
 const Wildlife = preload("res://sim/wildlife.gd")
+const Predators = preload("res://sim/predators.gd")
 const Livestock = preload("res://sim/livestock.gd")
 const Loadout = preload("res://sim/loadout.gd")
 
@@ -67,6 +68,10 @@ var gold_fields: Array = []
 var wildlife: Wildlife
 ## viehzucht: regeln für die herden an den koppeln (die herden selbst hängen an den gebäuden)
 var livestock: Livestock
+## wolf, puma und bär
+var predators: Predators
+## koppel -> tag, an dem zuletzt jemand bei der herde war
+var tended := {}
 ## werkzeuge und waffen in leiste und rucksack, gewählter platz = in der hand
 var loadout: Loadout
 var carcasses := {}
@@ -104,6 +109,7 @@ func _init(game_catalog: RefCounted) -> void:
 		tools[tool] = 100.0
 	wildlife = Wildlife.new(catalog.wildlife)
 	livestock = Livestock.new(catalog.livestock)
+	predators = Predators.new(catalog.predators)
 	wildlife.populate(Vector2.INF)
 	loadout = inventory.loadout
 	sync_loadout()
@@ -123,9 +129,12 @@ func fire(origin: Vector3, direction: Vector3, spread_scale: float = 1.0) -> Dic
 	rounds -= 1
 	if height_at.is_valid():
 		wildlife.height_at = height_at
-	var shot := wildlife.shoot(origin, direction, spread_scale)
+	var shot := _shoot(origin, direction, spread_scale)
 	var result := {"ok": true, "problem": "", "hit": shot.hit}
-	if shot.hit:
+	if shot.hit and not shot.get("dead", true):
+		result.species = shot.species
+		result.wounded = true
+	elif shot.hit:
 		var carcass_id := next_id
 		next_id += 1
 		carcasses[carcass_id] = {"species": shot.species, "x": shot.at.x, "z": shot.at.y, "day": day}
@@ -135,16 +144,64 @@ func fire(origin: Vector3, direction: Vector3, spread_scale: float = 1.0) -> Dic
 	return result
 
 
+## eine kugel, zwei listen: was zuerst in der linie steht, wird getroffen.
+func _shoot(origin: Vector3, direction: Vector3, spread_scale: float) -> Dictionary:
+	var aim := wildlife.scatter(direction, spread_scale)
+	var game := wildlife.nearest(origin, aim)
+	var beast := predators.nearest(origin, aim, wildlife.max_range, wildlife.height_at)
+	var result := {"hit": false}
+	if not beast.is_empty() and (game.is_empty() or float(beast.along) < float(game.along)):
+		result = predators.strike(beast.pack, beast.index, self)
+		result.hit = true
+	elif not game.is_empty():
+		result = wildlife.kill(game.id)
+		result.hit = true
+	var here := Vector2(origin.x, origin.z)
+	wildlife.scare(here)
+	predators.scare(here, Wildlife.SCARE_RADIUS)
+	return result
+
+
+## daten zu einer art, ob wild oder raubtier; leer, wenn es sie nicht gibt.
+func beast(species_id: String) -> Dictionary:
+	return wildlife.species.get(species_id, predators.species.get(species_id, {}))
+
+
+func dog_price() -> float:
+	return Economy.cents(float(predators.data.get("dog_price", 0.0)) * price_index())
+
+
+## ein hütehund für die koppel.
+func buy_dog(site_id: int) -> bool:
+	if not sites.has(site_id) or sites[site_id].herd.is_empty() or is_private(site_id):
+		return false
+	var herd: Dictionary = sites[site_id].herd
+	if herd.get("dog", false) or money < dog_price():
+		return false
+	herd.dog = true
+	pay("vieh", -dog_price())
+	changed.emit("herd", site_id)
+	return true
+
+
 ## ein erlegtes tier aufbrechen und abziehen: fleisch und haut bleiben am boden liegen.
 func butcher(carcass_id: int, minutes: float) -> bool:
 	if not carcasses.has(carcass_id):
 		return false
 	var carcass: Dictionary = carcasses[carcass_id]
-	var data: Dictionary = wildlife.species[carcass.species]
+	var data := beast(carcass.species)
 	if not _advance("carcass:%d" % carcass_id, minutes, float(data.minutes)):
 		return false
-	drop("frischfleisch", int(data.meat), carcass.x + 1.0, carcass.z)
-	drop("haut", int(data.hide), carcass.x - 1.0, carcass.z)
+	if int(data.meat) > 0:
+		drop("frischfleisch", int(data.meat), carcass.x + 1.0, carcass.z)
+	if data.has("pelt"):
+		drop(data.pelt, 1, carcass.x - 1.0, carcass.z)
+		var reward := predators.bounty(carcass.species, year())
+		if reward > 0.0:
+			pay("praemie", reward)
+			changed.emit("bounty", carcass_id)
+	else:
+		drop("haut", int(data.hide), carcass.x - 1.0, carcass.z)
 	carcasses.erase(carcass_id)
 	changed.emit("carcass", carcass_id)
 	return true
@@ -153,7 +210,7 @@ func butcher(carcass_id: int, minutes: float) -> bool:
 func carcass_share(carcass_id: int) -> float:
 	if not carcasses.has(carcass_id):
 		return 0.0
-	var data: Dictionary = wildlife.species[carcasses[carcass_id].species]
+	var data := beast(carcasses[carcass_id].species)
 	return clampf(progress.get("carcass:%d" % carcass_id, 0.0) / float(data.minutes), 0.0, 1.0)
 
 
@@ -350,6 +407,8 @@ func placement_problem(building_id: String, x: float, z: float, yaw: float) -> S
 		return "PLACE_NEEDS_ROCK"
 	if building.get("near", "") == "gold" and Placer.field_at(self, center) < 0:
 		return "PLACE_NEEDS_GOLD"
+	if building.get("pen", false) and not livestock.herd_sites(self).any(func(s: Site) -> bool: return s.position.distance_to(center) <= float(predators.data.pen_distance)):
+		return "PLACE_NEEDS_HERD"
 	return ""
 
 
@@ -1053,9 +1112,11 @@ func new_day(day_index: int) -> void:
 			Farming.on_season(self)
 			wildlife.on_season(season())
 			livestock.on_season(self, season())
+			predators.on_season(season())
 		_spoil_carcasses()
 		wildlife.new_day(observer)
 		livestock.new_day(self)
+		predators.new_day(self)
 		var coming := day % Economy.MERCHANT_DAYS == 0 and is_settlement()
 		merchant = {"day": day, "stock": Economy.MERCHANT_STOCK.duplicate()} if coming else {}
 	day = day_index
@@ -1218,7 +1279,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"wildlife": wildlife.to_dict(), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1308,10 +1369,14 @@ func from_dict(data: Dictionary) -> void:
 	carcasses = {}
 	for key: String in data.get("carcasses", {}):
 		var saved_carcass: Dictionary = data.carcasses[key]
-		if wildlife.species.has(saved_carcass.species):
+		if not beast(saved_carcass.species).is_empty():
 			carcasses[int(key)] = {"species": saved_carcass.species, "x": float(saved_carcass.x), "z": float(saved_carcass.z), "day": int(saved_carcass.day)}
 	rounds = int(data.get("rounds", 0))
 	wildlife.from_dict(data.get("wildlife", {}))
+	predators.from_dict(data.get("predators", {}))
+	tended = {}
+	for key: String in data.get("tended", {}):
+		tended[int(key)] = int(data.tended[key])
 	loadout.from_dict(data.get("loadout", {}))
 	sync_loadout()
 	# ältere spielstände bekommen eisen und kohle nachgeliefert

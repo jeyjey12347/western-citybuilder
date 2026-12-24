@@ -32,6 +32,8 @@ var wage_factor := {}
 var wildlife := {}
 ## viehzucht (data/livestock.json): arten, verluste, preise
 var livestock := {}
+## raubtiere (data/predators.json), arten nach id
+var predators := {}
 
 
 static func load_default() -> RefCounted:
@@ -74,6 +76,13 @@ static func load_default() -> RefCounted:
 		result.livestock.species = {}
 		for entry: Dictionary in livestock_file.data.species:
 			result.livestock.species[entry.id] = entry
+	var predators_file := DataLoader.load_dict("res://data/predators.json", {"species": TYPE_ARRAY})
+	result.errors.append_array(predators_file.errors)
+	if predators_file.errors.is_empty():
+		result.predators = predators_file.data.duplicate()
+		result.predators.species = {}
+		for entry: Dictionary in predators_file.data.species:
+			result.predators.species[entry.id] = entry
 	return result
 
 

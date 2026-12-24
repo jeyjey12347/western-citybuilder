@@ -659,9 +659,11 @@ func _work_station(r: Resident, order: String) -> bool:
 				slot_key = key
 		if site_id < 0:
 			_release(r)
-			return false
+			return order == "hueten" and _watch_herd(r)
 		_drop_load(r)
 		_reserve(r, slot_key)
+	if order == "hueten" and not state.sites[site_id].herd.is_empty():
+		state.tended[site_id] = state.day
 	if Hauling.step(self, r):
 		return true
 	if state.station_ready(site_id):
@@ -672,6 +674,22 @@ func _work_station(r: Resident, order: String) -> bool:
 	if Hauling.find_input(self, r, site_id, true):
 		return Hauling.step(self, r)
 	_walk_to(r, _beside(state.sites[site_id]), 1.2)
+	return true
+
+
+## ist sonst nichts zu tun, bleibt der hirte bei der nächsten herde und passt auf.
+func _watch_herd(r: Resident) -> bool:
+	var best := -1
+	var gap := INF
+	for id: int in _stations("hueten"):
+		var far := r.position.distance_squared_to(state.sites[id].position)
+		if not state.sites[id].herd.is_empty() and state.livestock.load_of(state.sites[id].herd) > 0.0 and far < gap:
+			gap = far
+			best = id
+	if best < 0:
+		return false
+	if _walk_to(r, _beside(state.sites[best]), 1.5):
+		state.tended[best] = state.day
 	return true
 
 

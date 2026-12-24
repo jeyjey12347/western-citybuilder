@@ -235,6 +235,18 @@ func kill(animal_id: int) -> Dictionary:
 ## ein schuss: trifft das erste tier in der linie, und der knall scheucht alle herden im umkreis.
 ## `spread_scale` vergrößert die streuung: 1 = ruhig über kimme und korn gezielt, viel mehr = aus der hüfte oder in bewegung.
 func shoot(origin: Vector3, direction: Vector3, spread_scale: float = 1.0) -> Dictionary:
+	var target := nearest(origin, scatter(direction, spread_scale))
+	var result := {"hit": false}
+	if not target.is_empty():
+		result = kill(target.id)
+		result.hit = true
+		result.distance = target.along
+	scare(Vector2(origin.x, origin.z))
+	return result
+
+
+## wohin die kugel wirklich fliegt.
+func scatter(direction: Vector3, spread_scale: float) -> Vector3:
 	var aim := direction.normalized()
 	if spread_degrees > 0.0:
 		var side := aim.cross(Vector3.UP)
@@ -243,29 +255,29 @@ func shoot(origin: Vector3, direction: Vector3, spread_scale: float = 1.0) -> Di
 		side = side.normalized()
 		var wobble := deg_to_rad(absf(rng.randfn(0.0, spread_degrees * maxf(spread_scale, 0.0))))
 		aim = aim.rotated(side, wobble * cos(rng.randf() * TAU)).rotated(Vector3.UP, wobble * sin(rng.randf() * TAU)).normalized()
-	var best_id := -1
-	var best_along := INF
+	return aim
+
+
+## das erste tier in der linie: {"id", "along"} oder leer.
+func nearest(origin: Vector3, aim: Vector3) -> Dictionary:
+	var best := {}
 	for animal_id: int in animals:
 		var data: Dictionary = species[animals[animal_id].species]
 		var at := position_of(animal_id)
 		var center := Vector3(at.x, height_at.call(at.x, at.y) + float(data.height) * 0.5, at.y)
 		var along := (center - origin).dot(aim)
-		if along < 0.0 or along > max_range or along >= best_along:
+		if along < 0.0 or along > max_range or (not best.is_empty() and along >= float(best.along)):
 			continue
 		if center.distance_to(origin + aim * along) <= float(data.body):
-			best_id = animal_id
-			best_along = along
-	var result := {"hit": false}
-	if best_id >= 0:
-		result = kill(best_id)
-		result.hit = true
-		result.distance = best_along
-	var here := Vector2(origin.x, origin.z)
+			best = {"id": animal_id, "along": along}
+	return best
+
+
+func scare(here: Vector2) -> void:
 	for herd: Dictionary in herds.values():
 		var herd_at := Vector2(herd.x, herd.z)
 		if herd_at.distance_to(here) <= SCARE_RADIUS:
 			_scare(herd, (herd_at - here).normalized() if herd_at.distance_to(here) > 0.01 else Vector2.RIGHT)
-	return result
 
 
 ## auf millimeter gerundet, damit ein json-umlauf denselben zustand ergibt.

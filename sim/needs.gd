@@ -34,6 +34,11 @@ func tick(minutes: float, context: Dictionary) -> void:
 		_add("health", 2.0 * hours)
 
 
+## eine verletzung.
+func hurt(amount: float) -> void:
+	_add("health", -amount)
+
+
 func eat(amount: float) -> void:
 	_add("food", amount)
 

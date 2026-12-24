@@ -668,6 +668,37 @@ nicht gebaut: messer zum aufbrechen (das gewehr bleibt beim aufbrechen in der ha
 
 **nicht gebaut:** raubtiere (6.5b: wolf, puma, bär, mit zaun, hund und jagd), seuchen und dürre, milch und butter, pferde und schweine, zucht nach rassen, verkauf von zuchttieren an bewohner, zaun mit tor und eigene hirten- oder hundefiguren.
 
+### 9.18 raubtiere (6.5b)
+
+**arten.** wolf (rudel zu 4), puma, grizzlybär. bestand für das ganze gebiet (start 30, 6, 10), vermehrung einmal im jahr im sommer wie beim wild; ausgerottet bleibt ausgerottet. regeln in `sim/predators.gd`, werte in `data/predators.json`.
+
+**nachts an der koppel.** beim tageswechsel wird je koppel mit tieren und je raubtier einmal gewürfelt, höchstens ein angriff je nacht. wölfe reißen 1 bis 3 schafe oder ein rind, puma und bär ein tier; im winter kommen die wölfe öfter, bären schlafen. danach streift das rudel zwei tage in 55 bis 75 m abstand um die koppel. was im schlaf geschah, steht in der meldung beim aufwachen.
+
+**schutz (faktor auf die gefahr, multipliziert).** hütehund 0,4 (5 $, knopf im koppel-fenster), nachtpferch 0,3 (neues gebäude neben der koppel, 8 stämme und 16 bretter; die herde geht zwischen 20 und 6 uhr hinein), hirte 0,5 (auftrag "vieh hüten"; er bleibt auch bei der herde, wenn sonst nichts zu tun ist). bauern haben hund und passen selbst auf. erlegst du ein raubtier in der nähe, ist an der koppel 15 tage ruhe.
+
+**für dich.** wölfe fliehen immer. puma (7 m) und bär (12 m) greifen an, wenn du sie aus der nähe überraschst, und ein angeschossener bär greift an; er braucht zwei treffer. ein angriff kostet 25 (puma) oder 45 (bär) gesundheit, danach lassen sie ab. gesundheit null heißt wie bisher: am nächsten morgen beim wagen aufwachen.
+
+**fell und prämie.** abziehen gibt das fell (wolf 2,50 $, puma 3 $, bär 8 $; der bär auch 4 einheiten fleisch). die prämie wird beim abziehen gezahlt: 1883 bis 1886 wolf 1 $, puma und bär 8 $; dann nichts; ab 1899 wieder.
+
+**belegt.** wölfe waren in den 1860ern im neuen territorium zahlreich; 1883 kam die prämie von 1 $ je wolfsfell, bis ende 1884 wurde für 5540 wölfe, 568 bären und 146 pumas gezahlt, 1887 wurde sie gestrichen, 1899 wieder eingeführt, 1905 gab es 10 $ je wolf ([montana history revealed](https://mthistoryrevealed.blogspot.com/2017/07/extra-montana-newspapers-stories-1864.html)). acht dollar für bär und puma: [outside bozeman](https://www.outsidebozeman.com/fall-2011/kitty-killers). wolfsfell 2,50 $ in fort benton 1873: [hungry horse news](https://hungryhorsenews.com/news/2017/may/17/when-wolves-were-250-10). hirten, hunde und nachtpferche schützen schafe, das empfiehlt montana heute noch gegen grizzlys ([montana department of livestock](https://liv.mt.gov/)).
+
+**spielwerte (kein beleg).** bestände, angriffsraten, schutzfaktoren, schaden, hundepreis, puma- und bärenfell, prämien 1899 bis 1904 und die sätze für puma und bär ab 1899. die prämie zahlte eigentlich eine amtsstelle gegen vorlage des fells, das ist vereinfacht. gift (strychnin) haben die wolfsjäger viel benutzt; es ist bewusst nicht nachgebaut.
+
+**lauf.** `tools/raubtier_lauf.gd` (100 jahre, 8 rinder und 36 schafe), verluste je jahr:
+
+| schutz | rinder | schafe |
+|---|---|---|
+| keiner | 1,2 | 4,8 |
+| hund | 0,5 | 1,9 |
+| hirte | 0,5 | 2,7 |
+| pferch | 0,3 | 1,6 |
+| hund und hirte | 0,3 | 0,9 |
+| alle drei | 0,1 | 0,3 |
+
+ein bauer hält mit raubtieren im lauf 10 statt 18 jahre durch (`tools/bauer_lauf.gd`).
+
+**nicht gebaut:** raubtiere, die wild jagen; angriffe am tag oder vor deinen augen; fährten und köder; jäger unter den bewohnern; kojoten; ein tor an koppel und pferch; tote hunde.
+
 ## 10. bewohner
 
 ### 10.1 person

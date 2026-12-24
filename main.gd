@@ -60,6 +60,8 @@ var state: WorldState
 var state_view: StateView
 var wildlife_view: WildlifeView
 var livestock_view: LivestockView
+var _sleeping := false
+var _night_news: Array[String] = []
 var wagon: Wagon
 ## der wagen des händlers, solange er da ist
 var merchant_wagon: Wagon
@@ -202,6 +204,7 @@ func _build_state() -> void:
 	livestock_view = LivestockView.new()
 	world.add_child(livestock_view)
 	livestock_view.viewer = func() -> Vector3: return player.position
+	livestock_view.hour = func() -> float: return clock.hour_float()
 	livestock_view.setup(state, map)
 	state.wildlife.height_at = map.terrain.height_at
 	wagon = Wagon.new()
@@ -275,6 +278,31 @@ func _on_world_changed(kind: String, id: int) -> void:
 			population.assign_homes()
 		"herd":
 			_show_herd_events()
+		"raid":
+			_show_raids()
+		"bounty":
+			hud.message(tr("MSG_BOUNTY").format({"money": Economy.text(state.ledger.today.get("praemie", 0.0))}), 6.0)
+
+
+## nachrichten von den koppeln. was nachts im schlaf geschieht, liest man beim aufwachen.
+func _news(text: String, seconds: float) -> void:
+	if _sleeping:
+		_night_news.append(text)
+	else:
+		hud.message(text, seconds)
+
+
+## was raubtiere nachts an deinen koppeln getan haben.
+func _show_raids() -> void:
+	for event: Dictionary in state.predators.log:
+		if state.is_private(int(event.site)):
+			continue
+		if event.guard != "":
+			_news(tr("REPELLED_" + event.guard).format({"raider": tr("RAIDER_" + event.species)}), 8.0)
+		elif int(event.count) > 0:
+			var animals := tr(("ANIMAL_" if int(event.count) == 1 else "ANIMALS_") + event.victim)
+			_news(tr("RAID_" + event.species).format({"count": event.count, "animals": animals}) + " " + tr("RAID_NEAR"), 10.0)
+	state.predators.log.clear()
 
 
 ## nachwuchs, winterverluste und verhungerte tiere auf deinen koppeln.
@@ -282,7 +310,7 @@ func _show_herd_events() -> void:
 	for event: Dictionary in state.livestock.log:
 		if state.is_private(int(event.site)):
 			continue
-		hud.message(tr("MSG_HERD_" + String(event.kind)).format({"count": event.count, "animals": tr("ANIMALS_" + String(event.species))}), 8.0)
+		_news(tr("MSG_HERD_" + String(event.kind)).format({"count": event.count, "animals": tr("ANIMALS_" + String(event.species))}), 8.0)
 	state.livestock.log.clear()
 
 
@@ -352,6 +380,8 @@ func run_test_aid(kind: String) -> void:
 			_drop_test_material()
 		"hunt":
 			_prepare_hunt()
+		"predators":
+			_prepare_predators()
 		"season":
 			_skip_season()
 		"merchant":
@@ -380,6 +410,19 @@ func _prepare_hunt() -> void:
 	var at := player.position + turn * Vector3(0.0, 0.0, -45.0)
 	state.wildlife.add_herd("wapiti", Vector2(at.x, at.z), 4)
 	hud.message(tr("MSG_TEST_HUNT").format({"key": settings.bindings.label("use"), "aim": settings.bindings.label("aim")}), 6.0)
+
+
+## zum prüfen: gewehr in die hand, ein bär und ein wolfsrudel vor der figur.
+func _prepare_predators() -> void:
+	_prepare_hunt()
+	state.wildlife.herds.clear()
+	state.wildlife.animals.clear()
+	var turn := Basis(Vector3.UP, player.yaw)
+	var bear := player.position + turn * Vector3(0.0, 0.0, -45.0)
+	var wolves := player.position + turn * Vector3(15.0, 0.0, -75.0)
+	state.predators.add_pack("baer", Vector2(bear.x, bear.z), 1, state.day + 2)
+	state.predators.add_pack("wolf", Vector2(wolves.x, wolves.z), 4, state.day + 2)
+	hud.message(tr("MSG_TEST_PREDATORS"), 6.0)
 
 
 ## zum prüfen: das erste freie grundstück findet sofort jemanden, auch ohne dorf.
@@ -710,6 +753,10 @@ func _run_wildlife(delta: float) -> void:
 	state.observer = at
 	var noise := Wildlife.noise_of(player.gait if not driving else "gehen")
 	state.wildlife.update(delta, [{"at": at, "noise": noise}])
+	var harm := state.predators.update(delta, at, noise)
+	if harm > 0.0:
+		state.needs.hurt(harm)
+		hud.message(tr("MSG_MAULED").format({"health": ceili(state.needs.values.health)}), 6.0)
 
 
 func _carry_text() -> String:
@@ -769,6 +816,7 @@ func sleep() -> void:
 		hud.message(tr("MSG_NOT_TIRED"))
 		return
 	tutorial.note("slept")
+	_sleeping = true
 	# bis sechs uhr, aber nie kürzer als sechs stunden
 	var left := maxf(fposmod(WAKE_HOUR - clock.hour_float(), 24.0) * 60.0, 360.0)
 	while left > 0.0:
@@ -778,7 +826,11 @@ func sleep() -> void:
 		_sync_people()
 		left -= step
 	_last_minutes = clock.total_minutes
-	hud.message(tr("MSG_SLEPT"))
+	_sleeping = false
+	var news := _night_news
+	_night_news = []
+	# höchstens drei zeilen, die neuesten
+	hud.message("\n".join([tr("MSG_SLEPT")] + news.slice(-3)), 2.5 if news.is_empty() else 10.0)
 
 
 ## gesundheit auf null: du wachst am nächsten morgen beim wagen auf (design 5.5).

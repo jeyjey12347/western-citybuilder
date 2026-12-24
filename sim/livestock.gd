@@ -254,6 +254,7 @@ func start_cost(state: RefCounted) -> float:
 	var total := 0.0
 	for id: String in start:
 		total += int(start[id]) * price(state, id)
+	total += state.dog_price()
 	return Economy.cents(total)
 
 
@@ -273,6 +274,14 @@ func day_profit(state: RefCounted) -> float:
 	return year_sales(state) / float(state.catalog.days_per_year)
 
 
+## tiere, die der herde genommen werden (gerissen). gibt zurück, wie viele es wirklich waren.
+func take(herd: Dictionary, id: String, amount: int) -> int:
+	var taken := mini(amount, count(herd, id))
+	herd[id] = count(herd, id) - taken
+	_clamp_wool(herd)
+	return taken
+
+
 ## die startherde auf die weide stellen (ein bauer gründet seinen hof).
 func stock_start(state: RefCounted, site_id: int) -> void:
 	var herd := _herd(state, site_id)
@@ -280,6 +289,7 @@ func stock_start(state: RefCounted, site_id: int) -> void:
 		return
 	for id: String in start:
 		herd[id] = int(start[id])
+	herd.dog = true
 	herd.wool = wool_cap(herd) / 2.0
 	state.changed.emit("herd", site_id)
 
@@ -334,6 +344,7 @@ static func from_saved(data: Dictionary) -> Dictionary:
 	herd.rind = int(data.get("rind", 0))
 	herd.schaf = int(data.get("schaf", 0))
 	herd.wool = float(data.get("wool", 0.0))
+	herd.dog = bool(data.get("dog", false))
 	herd.fed = float(data.get("fed", 0.0))
 	herd.pantry = float(data.get("pantry", 0.0))
 	for key: String in herd.carry:
