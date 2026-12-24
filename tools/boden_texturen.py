@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """malt die bodentexturen nach assets/ground/ (nahtlos, eigenes werk, cc0).
-aufruf: pip install numpy scipy opencv-python cairocffi; python3 tools/boden_texturen.py [zielordner]
+im spiel gemalt ist nur noch der waldboden, der rest sind fotos (tools/boden_fotos.py).
+aufruf: pip install numpy scipy opencv-python cairocffi; python3 tools/boden_texturen.py [zielordner für alle sorten]
 je sorte zwei bilder: <name>.png (farbe) und <name>_relief.png (r, g = normale x, z; b = höhe)."""
 import math
 import os
@@ -281,10 +282,12 @@ def snow(seed):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    meadow("grass", 11, (0.2, 0.2, 0.09), (0.15, 0.24, 0.07), (0.47, 0.57, 0.24), (0.66, 0.6, 0.3), 26000, 62, 7.5, 0.9, 3.0)
-    meadow("dry", 12, (0.4, 0.33, 0.21), (0.4, 0.33, 0.16), (0.78, 0.7, 0.42), (0.46, 0.5, 0.24), 15000, 70, 5.5, 0.35, 3.0)
     forest(13)
-    gravel(14)
-    scree(15)
-    rock(16)
-    snow(17)
+    # alles andere nur in einen eigenen ordner, sonst wären die fotos weg
+    if len(sys.argv) > 1:
+        meadow("grass", 11, (0.2, 0.2, 0.09), (0.15, 0.24, 0.07), (0.47, 0.57, 0.24), (0.66, 0.6, 0.3), 26000, 62, 7.5, 0.9, 3.0)
+        meadow("dry", 12, (0.4, 0.33, 0.21), (0.4, 0.33, 0.16), (0.78, 0.7, 0.42), (0.46, 0.5, 0.24), 15000, 70, 5.5, 0.35, 3.0)
+        gravel(14)
+        scree(15)
+        rock(16)
+        snow(17)

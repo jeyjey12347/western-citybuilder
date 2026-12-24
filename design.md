@@ -753,7 +753,7 @@ ein bauer hält mit raubtieren im lauf 10 statt 18 jahre durch (`tools/bauer_lau
 
 ### 9.22 boden und berge mit texturen
 
-**sorten:** gras, dürres gras, waldboden, bachkies, geröll, fels, schnee. je sorte ein farbbild und ein reliefbild (1024 × 1024, nahtlos, `assets/ground/`), gemalt von `tools/boden_texturen.py`. eigenes werk, passend zum low-poly.
+**sorten:** gras, dürres gras, waldboden, bachkies, geröll, fels, schnee. je sorte ein farbbild und ein reliefbild (1024 × 1024, nahtlos, `assets/ground/`). entscheidung vom 24.12.2026: alles fotos (cc0, ambientcg, gepackt mit `tools/boden_fotos.py`, quellen in `assets.md`), nur der waldboden bleibt gemalt (`tools/boden_texturen.py`).
 
 **was wo liegt** sagt `LandPaint.cover` je eckpunkt: tönung des grases und gewichte für waldboden, fels, schnee, kies und steinigen hang. fels ab etwa 40° neigung und über der baumgrenze, davor ein streifen geröll, schnee ab etwa 930 m über dem bach, kies am ufer.
 

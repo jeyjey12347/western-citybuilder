@@ -20,7 +20,7 @@
 - **phase 5.11 (tutorial am spielanfang) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-11.md`.
 - **phase 6.1a (großes tal: erkunden) ist gebaut und wartet auf rückmeldung.** spec design.md 9.20. 
 - **phase 6.1b (draußen fällen, bauen, jagen, wagen) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-1b.md`, spec design.md 9.21.
-- **bodentexturen (wunsch vom 24.12.) sind gebaut und warten auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-boden-texturen.md`, spec design.md 9.22.
+- **bodentexturen (wunsch vom 24.12.) sind gebaut und warten auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-boden-texturen.md`, spec design.md 9.22. auf wunsch fotos statt gemalter bilder, nur der waldboden bleibt gemalt.
 - **phase 6.2 (pferd und reiten) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-2.md`, spec design.md 9.19.
 - **phase 6.5b (raubtiere: wolf, puma, bär; hund, nachtpferch, hirte) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5b.md`, spec design.md 9.18.
 - **phase 6.5a (viehzucht: schafe und rinder auf der koppel, bauern halten vieh) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5a.md`, spec design.md 9.17.
@@ -29,7 +29,7 @@
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 704 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 705 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -40,7 +40,7 @@
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
 
 ## bodentexturen kurz
-- `tools/boden_texturen.py` -> `assets/ground/`; `world/ground_material.gd` (shader, texture-arrays); `LandPaint.cover` (tönung + gewichte), `ground` und `home` leiten sich daraus ab; einstellung `ground_detail`; tests `test_ground`.
+- `tools/boden_fotos.py` (cc0-fotos) und `tools/boden_texturen.py` (waldboden) -> `assets/ground/`; `world/ground_material.gd` (shader, texture-arrays); `LandPaint.cover` (tönung + gewichte), `ground` und `home` leiten sich daraus ab; einstellung `ground_detail`; tests `test_ground`.
 - `.import`-dateien der bilder gehören ins repo: farbe komprimiert, relief verlustfrei, beide mit mipmaps.
 - bekannt: siehe design.md 9.22 "nicht gebaut". kosten auf der grafikkarte sind ungemessen.
 

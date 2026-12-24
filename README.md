@@ -122,6 +122,8 @@ gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) un
 2. **reiten:** 1 bis 2 km geradeaus. das muster am boden darf nie springen oder flimmern.
 3. **messen:** `F3`, an derselben stelle die fps mit und ohne "Texturen auf Boden und Bergen" (Esc, Einstellungen).
 
+boden und berge sind fotos, nur der waldboden (hangwald) ist gemalt.
+
 bekannt: im winter liegt im tal noch kein schnee. bäume, felsblöcke, gebäude und tiere haben noch keine texturen.
 
 ## test von 6.1b (draußen leben)

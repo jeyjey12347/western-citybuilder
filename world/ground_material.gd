@@ -1,6 +1,6 @@
 extends ShaderMaterial
-## der boden im ganzen tal: gemalte texturen je sorte, gemischt nach den gewichten aus LandPaint.cover.
-## die bilder liegen in assets/ground (erzeugt mit tools/boden_texturen.py). wer sie gegen fotos tauscht,
+## der boden im ganzen tal: texturen je sorte (fotos, waldboden gemalt), gemischt nach den gewichten aus LandPaint.cover.
+## die bilder liegen in assets/ground (tools/boden_fotos.py, tools/boden_texturen.py). wer sie tauscht,
 ## behält namen, größe und aufbau: <name>.png farbe, <name>_relief.png r, g = normale (x, z), b = höhe.
 ## die farbe im spiel kommt aus LandPaint, vom bild zählt nur die abweichung von seinem mittel.
 

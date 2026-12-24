@@ -24,6 +24,17 @@ func test_every_ground_has_colour_and_relief_and_is_listed() -> void:
 			ok(file + ".png" in listed, "fehlt in assets.md: " + file)
 
 
+## entscheidung vom 24.12.2026: fotos für alles, nur der waldboden bleibt gemalt.
+func test_the_ground_is_photos_except_the_forest_floor() -> void:
+	for line in FileAccess.get_file_as_string("res://assets.md").split("\n"):
+		if not line.begins_with("| assets/ground"):
+			continue
+		var painted := "forest.png" in line
+		eq("tools/boden_texturen.py" in line, painted, "gemalt: " + line)
+		eq("ambientcg" in line.to_lower(), not painted, "foto mit quelle: " + line)
+		ok("cc0" in line, "lizenz: " + line)
+
+
 ## an der kante darf der sprung nicht größer sein als sonst zwischen nachbarn.
 func test_textures_repeat_without_a_seam() -> void:
 	for name: String in GroundMaterial.LAYERS:
