@@ -196,7 +196,7 @@ static func _source(people: RefCounted, r: RefCounted, good: String, kinds: Arra
 	var places: Array[String] = []
 	if "item" in kinds:
 		for id: int in state.items:
-			if state.items[id].good == good:
+			if state.items[id].good == good and people.reachable(Vector2(state.items[id].x, state.items[id].z)):
 				places.append("item:%d" % id)
 	for site: RefCounted in state.sites.values():
 		# was jemand anderem gehört, rührt keiner an
@@ -318,7 +318,7 @@ static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 	for id: int in state.items:
 		var item: Dictionary = state.items[id]
 		var distance: float = r.position.distance_squared_to(Vector2(item.x, item.z))
-		if distance >= gap:
+		if distance >= gap or not people.reachable(Vector2(item.x, item.z)):
 			continue
 		if not stores.has(item.good):
 			stores[item.good] = _store_for(people, r, item.good)

@@ -94,7 +94,7 @@ func test_moon_stays_at_its_distance_from_the_camera() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	var offset: Vector3 = m[0].moon_disk.global_position - camera.global_position
-	near(offset.length(), 900.0, 1.0, "abstand")
+	near(offset.length(), 11000.0, 1.0, "abstand")
 	ok(offset.normalized().dot(m[1]) > 0.999, "richtung")
 	m[0].free()
 	camera.free()

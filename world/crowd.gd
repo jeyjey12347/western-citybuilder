@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	var eye := Vector2(camera.global_position.x, camera.global_position.z)
+	var eye := Vector2(to_local(camera.global_position).x, to_local(camera.global_position).z)
 	_since_sort += delta
 	_walked += delta * 7.0
 	# wer nah oder fern ist, ändert sich langsam
@@ -198,7 +198,7 @@ func _name_tags(eye: Vector2) -> void:
 			continue
 		var at := shown_position(_near[i])
 		_labels[i].text = _near[i].first
-		_labels[i].global_position = Vector3(at.x, height_at.call(at.x, at.y) + 2.05, at.y)
+		_labels[i].position = Vector3(at.x, height_at.call(at.x, at.y) + 2.05, at.y)
 
 
 ## wen trifft der blick? gibt {"id", "distance"} oder {} zurück.

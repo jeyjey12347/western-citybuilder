@@ -28,6 +28,7 @@ static func build(id: String) -> Node3D:
 			Shapes.box(model, Vector3(0.045, 0.85, 0.045), Vector3(0.0, 0.2, 0.0), WOOD)
 			Shapes.box(model, Vector3(0.56, 0.05, 0.05), Vector3(0.0, 0.64, 0.0), STEEL)
 		"gewehr":
+			model.free()
 			return RifleModel.build()
 		_:
 			model.free()

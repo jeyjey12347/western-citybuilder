@@ -10,7 +10,8 @@ var moon_disk := MeshInstance3D.new()
 ## richtung vom betrachter zum mond.
 var moon_direction := Vector3.UP
 
-const MOON_DISTANCE := 900.0
+## hinter den bergen am rand des tals
+const MOON_DISTANCE := 11000.0
 const MOON_DEGREES := 3.0
 const MOON_PEAK := deg_to_rad(36.0)
 const MOON_SHADER := """
@@ -54,7 +55,8 @@ func _init() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_density = 0.0015
+	# dünner dunst: die berge in 5 bis 7 km entfernung bleiben blass zu sehen
+	environment.fog_density = 0.00016
 	environment.fog_sky_affect = 0.0
 	var holder := WorldEnvironment.new()
 	holder.environment = environment
@@ -96,7 +98,8 @@ func update(hour: float, season: Dictionary) -> void:
 	_sky_material.sky_top_color = top
 	_sky_material.sky_horizon_color = horizon
 	_sky_material.ground_horizon_color = horizon
-	_sky_material.ground_bottom_color = top.darkened(0.5)
+	# hinter dem rand des tals sieht man nur dunst, keine dunkle kante
+	_sky_material.ground_bottom_color = horizon
 	environment.fog_light_color = horizon
 
 

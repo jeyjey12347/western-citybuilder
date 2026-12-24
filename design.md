@@ -719,6 +719,24 @@ ein bauer hält mit raubtieren im lauf 10 statt 18 jahre durch (`tools/bauer_lau
 
 **nicht gebaut:** weitere pferde, pferdehandel und zucht, tod und verletzung des pferds, raubtiere am pferd, schießen vom sattel, springen, hufbeschlag, stall, reitende bewohner, die fähigkeit reiten.
 
+### 9.20 das große tal (6.1a: erkunden)
+
+**aufbau.** die erste karte (300 × 300 m) ist jetzt die mitte eines tals von 15 × 15 km. in der mitte hat sich keine höhe, kein baum und kein fels geändert (`tests/test_terrain.gd` vergleicht mit den alten werten), spielstände gehen weiter. norden ist -z.
+
+**gelände** (`world/terrain.gd`) ist eine formel, keine datei: der bach hat sich in eine ebene eingeschnitten, darüber liegt offene, leicht wellige prärie mit einzelnen hainen; ab etwa 3 bis 4 km steigen im westen und osten bergketten auf (bis 1700 m über dem bach, hangwald, baumgrenze, schnee). im süden schließen berge das tal bis auf den bach, im norden ist es offen (weg nach bozeman). das wasser liegt überall gleich hoch, der bach hat also kein gefälle (vereinfachung).
+
+**besondere orte** (entdecken gibt eine meldung und wird gespeichert, für karte und schnellreise in 6.6): canyon im südwesten (begehbare sohle, steile wände), verlassener stollen im nordwesten (platzhalter, zugenagelt), flusswiesen im süden, hangwald im osten, talausgang im norden.
+
+**nachladen in kacheln.** landschaft: ein baum aus quadraten mit je 32 × 32 feldern, nah 64 m (2 m fein), fern bis 8 km groß (`world/land_tiles.gd`); alte quadrate verschwinden erst, wenn alle neuen darüber da sind. nahe umgebung: zellen von 64 m mit festem boden (1 m fein, mindestens 100 m weit), bäumen, steinen und gras (`world/land_near.gd`); ferner wald als einfache kegel bis 1900 m. gerechnet wird in nebenläufen (`world/jobs.gd`), eingebaut höchstens 1 ms je bild und art. fehlt einmal boden, wird er sofort gerechnet.
+
+**mitwandernder nullpunkt.** entfernt sich die figur mehr als 1000 m vom nullpunkt der darstellung, rückt der knoten `World` um ein vielfaches von 512 m nach. `position` unter `World` bleibt die weltkoordinate, davon merken `sim/` und spielstände nichts. regel für neuen code: für orte `position` nehmen; treffer von strahlen sind global und müssen mit `to_local` umgerechnet werden.
+
+**gemessen** (`tools/tal_lauf.gd`, zwei rechenkerne, ohne grafikkarte): galopp über zweimal 800 m kostet den hauptlauf im mittel 0,05 ms je bild, 99,9 % der bilder unter 1,3 ms, längstes 3,2 ms; boden fehlte nie; erstes laden gut 2 s. die übertragung an die grafikkarte ist nicht enthalten.
+
+**noch nur in der mitte (kommt in 6.1b):** bauen, bäume fällen, steine schlagen, wild und raubtiere, planwagen, wege der bewohner. was man draußen ablegt, holt kein träger.
+
+**nicht belegt:** das tal ist erfunden; höhen, wald und lage der orte sind spielwerte nach der art der gegend um bozeman.
+
 ## 10. bewohner
 
 ### 10.1 person
@@ -970,7 +988,7 @@ assets/      modelle, töne (+ assets.md)
 - datendateien werden beim start geprüft; fehler nennen datei und feld.
 - neue waren, gebäude, berufe, ereignisse gehen ohne codeänderung, solange sie vorhandene verhaltensarten nutzen.
 
-**grosse karte:** godot rechnet positionen standardmässig mit einfacher genauigkeit. laut [godot-doku](https://docs.godotengine.org/en/4.7/tutorials/physics/large_world_coordinates.html) ist das zu fuss bis 8 192 × 8 192 m um den nullpunkt unbedenklich. unsere karte ist grösser. deshalb wird der nullpunkt mit der figur mitverschoben. das ist von phase 1 an eingeplant; `sim/` speichert immer weltkoordinaten.
+**grosse karte (gebaut in 6.1a, siehe 9.20):** godot rechnet positionen standardmässig mit einfacher genauigkeit. laut [godot-doku](https://docs.godotengine.org/en/4.7/tutorials/physics/large_world_coordinates.html) ist das zu fuss bis 8 192 × 8 192 m um den nullpunkt unbedenklich. unsere karte ist grösser. deshalb wird der nullpunkt mit der figur mitverschoben. das ist von phase 1 an eingeplant; `sim/` speichert immer weltkoordinaten.
 
 ### 17.3 module und abhängigkeiten
 

@@ -4,9 +4,10 @@ extends RefCounted
 
 const Stamina = preload("res://sim/stamina.gd")
 const Storage = preload("res://sim/storage.gd")
-const Placement = preload("res://sim/placement.gd")
 
 const WINTER := 3
+## rand des tals
+const WORLD_EDGE := 7400.0
 ## so nah kommt es heran, wenn man es ruft
 const ARRIVED := 2.5
 
@@ -111,7 +112,7 @@ func wander(delta: float) -> void:
 	else:
 		coming = false
 		gait = "stehen"
-	position = position.clamp(Vector2(-Placement.EDGE, -Placement.EDGE), Vector2(Placement.EDGE, Placement.EDGE))
+	position = position.clamp(Vector2(-WORLD_EDGE, -WORLD_EDGE), Vector2(WORLD_EDGE, WORLD_EDGE))
 	stamina.tick(delta, "gehen", gait != "stehen")
 	speed = before.distance_to(position) / delta if delta > 0.0 else 0.0
 

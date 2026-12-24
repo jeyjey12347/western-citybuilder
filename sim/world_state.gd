@@ -76,6 +76,8 @@ var livestock: Livestock
 var predators: Predators
 ## koppel -> tag, an dem zuletzt jemand bei der herde war
 var tended := {}
+## besondere orte, die du schon entdeckt hast: schlüssel -> tag
+var known_places := {}
 ## dein reitpferd
 var horse: Horse
 ## werkzeuge und waffen in leiste und rucksack, gewählter platz = in der hand
@@ -1335,7 +1337,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1432,6 +1434,9 @@ func from_dict(data: Dictionary) -> void:
 	predators.from_dict(data.get("predators", {}))
 	horse.from_dict(data.get("horse", {}), wagon_position + HORSE_SPOT)
 	_restore_layout(horse.bags, data.get("bags_slots", {}))
+	known_places = {}
+	for key: String in data.get("known_places", {}):
+		known_places[key] = int(data.known_places[key])
 	tended = {}
 	for key: String in data.get("tended", {}):
 		tended[int(key)] = int(data.tended[key])

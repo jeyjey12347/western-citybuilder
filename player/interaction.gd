@@ -267,10 +267,10 @@ func _look_target() -> Dictionary:
 func _person(hit: Dictionary) -> Dictionary:
 	if crowd == null:
 		return {}
-	var eye := player.global_position + Vector3(0.0, player.eye_height, 0.0)
+	var eye := player.position + Vector3(0.0, player.eye_height, 0.0)
 	var forward := Basis.from_euler(Vector3(player.pitch, player.yaw, 0.0)) * Vector3.FORWARD
 	var found: Dictionary = crowd.pick(eye, forward, REACH)
-	if found.is_empty() or (not hit.is_empty() and eye.distance_to(hit.position) < found.distance):
+	if found.is_empty() or (not hit.is_empty() and eye.distance_to(to_local(hit.position)) < found.distance):
 		return {}
 	return {"kind": "person", "id": found.id}
 
@@ -280,7 +280,7 @@ func _sees_water() -> bool:
 	var forward := Basis.from_euler(Vector3(player.pitch, player.yaw, 0.0)) * Vector3.FORWARD
 	if forward.y >= 0.0:
 		return false
-	var eye := player.global_position + Vector3(0.0, player.eye_height, 0.0)
+	var eye := player.position + Vector3(0.0, player.eye_height, 0.0)
 	var distance := (eye.y - Terrain.WATER_LEVEL) / -forward.y
 	var at := eye + forward * distance
 	return distance <= WATER_REACH and absf(at.x - Terrain.creek_x(at.z)) < 3.6
@@ -297,7 +297,7 @@ func shoot() -> void:
 	if _reload > 0.0:
 		hud.message(tr("MSG_SHOT_RELOAD"))
 		return
-	var eye := player.global_position + Vector3(0.0, player.eye_height, 0.0)
+	var eye := player.position + Vector3(0.0, player.eye_height, 0.0)
 	var result := state.fire(eye, player.view_direction(), spread_scale())
 	if not result.ok:
 		hud.message(tr(result.problem))
@@ -513,6 +513,8 @@ func _hint(what: Dictionary) -> String:
 			return tr("HINT_WATER").format({"key": interact})
 		"wagon":
 			return tr("HINT_WAGON").format({"key": interact})
+		"wild_tree":
+			return tr("HINT_WILD_TREE")
 		"horse":
 			var hint := tr("HINT_HORSE").format({"key": interact, "bags": state.bindings_label.call("horse")})
 			return hint + (tr("HINT_HORSE_GROOM").format({"use": use}) if state.can_groom() else "")
@@ -594,11 +596,11 @@ func _placement_target() -> Vector3:
 		var origin := camera.project_ray_origin(mouse)
 		var query := PhysicsRayQueryParameters3D.create(origin, origin + camera.project_ray_normal(mouse) * 500.0, Shapes.WORLD, [player.get_rid()])
 		var from_top := get_world_3d().direct_space_state.intersect_ray(query)
-		return from_top.position if not from_top.is_empty() else from_above.focus
+		return to_local(from_top.position) if not from_top.is_empty() else from_above.focus
 	var hit := _ray(PLACE_DISTANCE, Shapes.WORLD)
 	if hit.is_empty():
 		return player.position + Basis(Vector3.UP, player.yaw) * Vector3.FORWARD * 5.0
-	return hit.position
+	return to_local(hit.position)
 
 
 func _update_placement() -> void:

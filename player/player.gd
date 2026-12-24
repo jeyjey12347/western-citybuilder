@@ -41,6 +41,8 @@ var base_fov := 75.0
 var sway := Vector2.ZERO
 ## sitzt auf dem wagen: keine eigene bewegung, keine schwerkraft
 var seated := false
+## höhe des bodens an einem ort, damit man nie durch eine noch fehlende kachel fällt
+var floor_at := Callable()
 var camera: Camera3D
 
 var _config: Dictionary
@@ -66,7 +68,7 @@ func setup(config: Dictionary) -> void:
 	camera.top_level = true
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	camera.near = 0.1
-	camera.far = 1500.0
+	camera.far = 13000.0
 	add_child(camera)
 
 
@@ -119,7 +121,13 @@ func _update_sway() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if position.y < -20.0:
+	if floor_at.is_valid():
+		var ground: float = floor_at.call(position.x, position.z)
+		if position.y < ground - 1.5:
+			position.y = ground + 0.1
+			velocity = Vector3.ZERO
+			reset_physics_interpolation()
+	elif position.y < -20.0:
 		position = spawn
 		velocity = Vector3.ZERO
 		reset_physics_interpolation()

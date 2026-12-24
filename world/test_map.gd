@@ -6,6 +6,7 @@ const Shapes = preload("res://world/shapes.gd")
 const Models = preload("res://world/models.gd")
 const Plants = preload("res://world/plants.gd")
 const Scenery = preload("res://world/scenery.gd")
+const LandPaint = preload("res://world/land_paint.gd")
 
 const PINES := ["pine_tree_1", "pine_tree_2", "pine_tree_3"]
 ## laubbäume stehen am bach (pappeln, espen)
@@ -50,6 +51,10 @@ var tree_positions: Array[Vector3] = []
 var rock_positions: Array[Vector3] = []
 
 var plants := Plants.new()
+var paint := LandPaint.new()
+## für sich allein mit wänden und kulisse; im spiel liegt das ganze tal darum (world/valley.gd)
+var standalone := true
+var water_material := ShaderMaterial.new()
 
 var _tree_scales: Array[float] = []
 ## je baum: [multimesh, platz darin, stellung]
@@ -78,13 +83,15 @@ func build() -> void:
 	_build_water()
 	add_child(plants)
 	_build_reeds()
-	_build_walls()
+	if standalone:
+		_build_walls()
 	_build_trees()
 	_build_rocks()
 	_build_cover()
-	var scenery := Scenery.new()
-	add_child(scenery)
-	scenery.build(terrain, _ground_color)
+	if standalone:
+		var scenery := Scenery.new()
+		add_child(scenery)
+		scenery.build(terrain, paint.home)
 	_build_post(Vector2(SPAWN_X + 4.0, SPAWN_Z - 3.0))
 	_build_gold_marker()
 
@@ -116,7 +123,7 @@ func _build_ground() -> void:
 			var up := heights[i - side] if z > 0 else h
 			var down := heights[i + side] if z < side - 1 else h
 			normals[i] = Vector3(left - right, 2.0, up - down).normalized()
-			colors[i] = _ground_color(wx, wz, h)
+			colors[i] = paint.home(wx, wz, h)
 	for z in side - 1:
 		for x in side - 1:
 			var a := z * side + x
@@ -135,19 +142,6 @@ func _build_ground() -> void:
 	_add_body(shape, Vector3.ZERO)
 
 
-func _ground_color(x: float, z: float, h: float) -> Color:
-	var from_creek := absf(x - Terrain.creek_x(z))
-	var broad := clampf(0.5 + _patches.get_noise_2d(x * 0.35, z * 0.35) * 1.6, 0.0, 1.0)
-	var fine := _patches.get_noise_2d(x * 2.5, z * 2.5)
-	var grass := Color(0.36, 0.47, 0.2).lerp(Color(0.62, 0.56, 0.29), broad)
-	# am bach saftiger, oben am hang steiniger
-	grass = grass.lerp(Color(0.3, 0.47, 0.2), 1.0 - smoothstep(5.0, 20.0, from_creek))
-	grass = grass.lerp(Color(0.46, 0.41, 0.3), clampf((h - 5.0) / 10.0, 0.0, 1.0))
-	grass = grass.lightened(fine * 0.12) if fine > 0.0 else grass.darkened(-fine * 0.14)
-	var shore := Color(0.56, 0.49, 0.35).darkened(clampf((Terrain.WATER_LEVEL - h) * 0.4, 0.0, 0.35))
-	return shore.lerp(grass, smoothstep(3.6, 5.4, from_creek + fine))
-
-
 func _build_water() -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -163,8 +157,7 @@ func _build_water() -> void:
 		indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
 	var shader := Shader.new()
 	shader.code = WATER_SHADER
-	var material := ShaderMaterial.new()
-	material.shader = shader
+	water_material.shader = shader
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -172,7 +165,7 @@ func _build_water() -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var water := ArrayMesh.new()
 	water.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_add_mesh(water, material, Vector3.ZERO)
+	_add_mesh(water, water_material, Vector3.ZERO)
 
 
 ## schilf am ufer, damit man den bach schon von weitem sieht.

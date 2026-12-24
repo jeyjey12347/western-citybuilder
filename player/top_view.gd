@@ -29,10 +29,13 @@ var pass_on: Callable
 const PAUSE_KEYS := ["top_view", "inventory", "build", "quicksave", "quickload"]
 
 
+var _middle := Vector2.ZERO
+
+
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	camera.far = 1500.0
+	camera.far = 13000.0
 	add_child(camera)
 	Shapes.box(figure, Vector3(0.5, 1.2, 0.35), Vector3(0.0, 0.8, 0.0), Color(0.2, 0.3, 0.55))
 	Shapes.box(figure, Vector3(0.32, 0.32, 0.32), Vector3(0.0, 1.58, 0.0), Color(0.85, 0.65, 0.5))
@@ -47,6 +50,8 @@ func open(start: Vector3 = Vector3.INF, yaw: float = 0.0) -> void:
 	if start != Vector3.INF:
 		focus = start
 		turn = yaw
+		# in der mitte die ganze mitte, draußen die gegend um die figur
+		_middle = Vector2.ZERO if Terrain.is_home(start.x, start.z) else Vector2(start.x, start.z)
 	_move_camera()
 	_place_figure()
 	figure.visible = true
@@ -90,15 +95,15 @@ func _process(delta: float) -> void:
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var step := Basis(Vector3.UP, turn) * Vector3(input.x, 0.0, input.y) * height * PAN_SPEED * delta
-	focus.x = clampf(focus.x + step.x, -Terrain.HALF, Terrain.HALF)
-	focus.z = clampf(focus.z + step.z, -Terrain.HALF, Terrain.HALF)
+	focus.x = clampf(focus.x + step.x, _middle.x - Terrain.HALF, _middle.x + Terrain.HALF)
+	focus.z = clampf(focus.z + step.z, _middle.y - Terrain.HALF, _middle.y + Terrain.HALF)
 	_move_camera()
 	_place_figure()
 
 
 func _place_figure() -> void:
 	if player != null:
-		figure.global_position = player.global_position
+		figure.position = player.position
 		figure.rotation.y = player.get("yaw")
 
 
@@ -106,8 +111,8 @@ func _move_camera() -> void:
 	if height_at.is_valid():
 		focus.y = height_at.call(focus.x, focus.z)
 	var back := Basis(Vector3.UP, turn) * Vector3(0.0, 0.0, height * 0.6)
-	camera.global_position = focus + back + Vector3(0.0, height, 0.0)
-	camera.look_at(focus, Vector3.UP)
+	camera.position = focus + back + Vector3(0.0, height, 0.0)
+	camera.look_at(to_global(focus), Vector3.UP)
 
 
 func _unhandled_input(event: InputEvent) -> void:

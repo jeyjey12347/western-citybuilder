@@ -114,6 +114,19 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.1a (das große tal erkunden)
+
+`git pull`, `./start.sh`. alte spielstände gehen weiter: die mitte ist unverändert, das tal liegt drumherum. in den ersten sekunden nach dem start baut sich die ferne auf.
+
+1. **losreiten:** nimm das pferd und reite in irgendeine richtung über den alten kartenrand hinaus. oben links stehen blickrichtung und der weg zurück zum planwagen.
+2. **orte:** canyon (südwesten, 5 km), stollen (nordwesten, 6,5 km), flusswiesen (süden, 3,6 km), hangwald (osten, 5 km), talausgang (norden, 7 km). schneller geht es mit der testhilfe "Zum nächsten Ort im Tal springen", das pferd kommt mit.
+3. **ruckler:** galoppiere eine minute durch die prärie und durch den hangwald, mit `F3` offen. stockt es, wenn neues gelände kommt? welche bilder pro sekunde siehst du am start, in der prärie und im hangwald?
+4. **zittern:** bleib weit draußen stehen, sieh auf deine hand und auf nahe steine. alle 1000 m rückt der nullpunkt nach: merkst du dabei einen sprung?
+5. **ferne:** springen berge, wald oder boden sichtbar um, wenn du näher kommst?
+6. **speichern** weit draußen und laden.
+
+bekannt: draußen kann man noch nicht bauen, fällen oder jagen, und der planwagen bleibt in der mitte (6.1b). zu fuß dauert eine durchquerung drei stunden echte zeit. der stollen ist ein platzhalter. eine karte gibt es erst mit 6.6.
+
 ## test von 6.2 (pferd und reiten)
 
 `git pull`, `./start.sh`. dein pferd steht hinter dir beim planwagen, auch in alten spielständen.
@@ -128,7 +141,7 @@ gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) un
 
 bitte achte aufs **reitgefühl**: tempo, wendigkeit, auf und ab des blicks. das kann ich nicht selbst beurteilen.
 
-bekannt: platzhalter-modell; kein schießen und kein bauen vom sattel; schüsse können das pferd nicht verletzen. die testkarte ist nur 280 m breit, im galopp ist man in einer halben minute durch (große karte: 6.1).
+bekannt: platzhalter-modell; kein schießen und kein bauen vom sattel; schüsse können das pferd nicht verletzen. 
 
 ## test von 6.5b (raubtiere: wolf, puma, bär)
 

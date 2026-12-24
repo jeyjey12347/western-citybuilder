@@ -26,6 +26,7 @@ const Economy = preload("res://sim/economy.gd")
 const Interaction = preload("res://player/interaction.gd")
 const Panels = preload("res://ui/panels.gd")
 const Terrain = preload("res://world/terrain.gd")
+const Valley = preload("res://world/valley.gd")
 const Placer = preload("res://sim/placer.gd")
 const Tutorial = preload("res://sim/tutorial.gd")
 const SaveGame = preload("res://sim/save_game.gd")
@@ -54,6 +55,12 @@ const TRIP_MINUTES := 2 * 1440
 ## so viel gibt die testhilfe je druck
 const TEST_MONEY := 100.0
 const MERCHANT_SPOTS: Array[Vector2] = [Vector2(-1.0, 7.0), Vector2(8.0, 1.0), Vector2(-9.0, 0.0), Vector2(0.0, -8.0), Vector2(9.0, 9.0), Vector2(-10.0, 9.0), Vector2(0.0, 14.0)]
+
+## weiter geht es nicht
+const WORLD_EDGE := 7400.0
+## so weit darf die figur vom nullpunkt der darstellung weg, dann rückt die welt nach (design 17.2)
+const SHIFT_AT := 1000.0
+const SHIFT_STEP := 512.0
 
 var settings_path := Settings.PATH
 var save_folder := "user://saves"
@@ -86,6 +93,12 @@ var clock: GameClock
 var errors: PackedStringArray = []
 var world: Node3D
 var map: TestMap
+## das tal um die mitte herum
+var valley: Valley
+## ohne fenster wird vom tal nur der feste boden geladen
+var show_valley := DisplayServer.get_name() != "headless"
+var _next_place := 0
+var _at_edge := false
 var player: Player
 var _in_gold_field := false
 var tutorial: Tutorial
@@ -123,13 +136,18 @@ func _ready() -> void:
 	sky = SkyScene.new()
 	add_child(sky)
 	map = TestMap.new()
+	map.standalone = false
 	world.add_child(map)
 	map.build()
+	valley = Valley.new()
+	world.add_child(valley)
+	valley.setup(map.terrain, map.paint, map.water_material, show_valley)
 	player = Player.new()
 	player.setup(movement.data)
 	player.spawn = map.spawn_point()
 	player.position = player.spawn
 	player.yaw = map.spawn_yaw()
+	player.floor_at = map.terrain.height_at
 	world.add_child(player)
 	_build_state()
 	_build_village()
@@ -392,6 +410,8 @@ func run_test_aid(kind: String) -> void:
 			_prepare_hunt()
 		"predators":
 			_prepare_predators()
+		"travel":
+			_travel_next()
 		"season":
 			_skip_season()
 		"merchant":
@@ -534,9 +554,83 @@ func _place_wagon() -> void:
 	wagon.reset_physics_interpolation()
 
 
+## hält die figur nahe am nullpunkt der darstellung, damit weit draußen nichts zittert.
+## alle regeln rechnen mit weltkoordinaten (`position` unter `World`), davon merken sie nichts.
+func _follow_with_origin() -> void:
+	var shown := player.position + world.position
+	if Vector2(shown.x, shown.z).length() < SHIFT_AT:
+		return
+	world.position = -Vector3(roundf(player.position.x / SHIFT_STEP), 0.0, roundf(player.position.z / SHIFT_STEP)) * SHIFT_STEP
+	world.reset_physics_interpolation()
+
+
+func _keep_in_valley() -> void:
+	var inside := Vector2(clampf(player.position.x, -WORLD_EDGE, WORLD_EDGE), clampf(player.position.z, -WORLD_EDGE, WORLD_EDGE))
+	var outside := inside != Vector2(player.position.x, player.position.z)
+	if outside:
+		player.position.x = inside.x
+		player.position.z = inside.y
+		if not _at_edge:
+			hud.message(tr("MSG_WORLD_EDGE"), 4.0)
+	_at_edge = outside
+
+
+## setzt die figur (und ihr pferd) an einen anderen ort im tal.
+func travel_to(at: Vector2) -> void:
+	stop_driving()
+	dismount(true)
+	top_view.close()
+	player.position = Vector3(at.x, map.terrain.height_at(at.x, at.y) + 0.1, at.y)
+	player.velocity = Vector3.ZERO
+	state.horse.position = at + Vector2(-2.5, 1.5)
+	state.horse.coming = false
+	state.horse.path.clear()
+	_place_horse()
+	_arrive()
+
+
+## nach einem sprung: nullpunkt nachziehen und sofort boden unter die füße.
+func _arrive() -> void:
+	_follow_with_origin()
+	valley.update(Vector2(player.position.x, player.position.z))
+	player.reset_physics_interpolation()
+
+
+## zum prüfen: der reihe nach zu den besonderen orten.
+func _travel_next() -> void:
+	var places := Terrain.places()
+	travel_to(places[_next_place % places.size()].at)
+	_next_place += 1
+	hud.message(tr("MSG_TEST_TRAVEL"), 4.0)
+
+
+func _notice_places() -> void:
+	var here := Vector2(player.position.x, player.position.z)
+	for place: Dictionary in Terrain.places():
+		if not state.known_places.has(place.id) and here.distance_to(place.at) <= float(place.radius):
+			state.known_places[place.id] = state.day
+			hud.message(tr("PLACE_FOUND_" + place.id), 7.0)
+
+
+func _compass() -> String:
+	var here := Vector2(player.position.x, player.position.z)
+	if Terrain.is_home(here.x, here.y):
+		return ""
+	var way := state.wagon_position - here
+	var look := Basis(Vector3.UP, player.yaw) * Vector3.FORWARD
+	return tr("HUD_COMPASS").format({"look": tr(_direction(Vector2(look.x, look.z))), "km": ("%.1f" % (way.length() / 1000.0)).replace(".", ","), "way": tr(_direction(way))})
+
+
+## norden ist -z.
+static func _direction(way: Vector2) -> String:
+	return "DIR_%d" % posmod(roundi(atan2(way.x, -way.y) / (PI / 4.0)), 8)
+
+
 func _physics_process(delta: float) -> void:
 	if not errors.is_empty():
 		return
+	_keep_in_valley()
+	_follow_with_origin()
 	if riding:
 		_ride(delta)
 	else:
@@ -552,6 +646,12 @@ func _physics_process(delta: float) -> void:
 	wagon.rotation.y = wrapf(wagon.rotation.y + steer * throttle * WAGON_TURN * delta, -PI, PI)
 	var forward := Basis(Vector3.UP, wagon.rotation.y) * Vector3.RIGHT
 	wagon.move_and_collide(Vector3(forward.x, 0.0, forward.z) * throttle * WAGON_SPEED * delta)
+	var limit := Placement.EDGE
+	var kept := Vector2(clampf(wagon.position.x, -limit, limit), clampf(wagon.position.z, -limit, limit))
+	if kept != Vector2(wagon.position.x, wagon.position.z):
+		wagon.position.x = kept.x
+		wagon.position.z = kept.y
+		hud.message(tr("MSG_WAGON_EDGE"), 3.0)
 	wagon.position.y = map.terrain.height_at(wagon.position.x, wagon.position.z)
 	state.wagon_position = Vector2(wagon.position.x, wagon.position.z)
 	state.wagon_yaw = wagon.rotation.y
@@ -610,7 +710,7 @@ func _ride(delta: float) -> void:
 		var wall := hit.get_normal()
 		horse.speed *= 1.0 - absf(Vector2(wall.x, wall.z).dot(forward))
 		horse_body.move_and_collide(hit.get_remainder().slide(wall) * Vector3(1.0, 0.0, 1.0))
-	var edge := Placement.EDGE
+	var edge := WORLD_EDGE
 	horse.position = Vector2(clampf(horse_body.position.x, -edge, edge), clampf(horse_body.position.z, -edge, edge))
 	horse_body.position = Vector3(horse.position.x, map.terrain.height_at(horse.position.x, horse.position.y), horse.position.y)
 	_saddle_bob = horse_body.animate(delta, horse.speed)
@@ -673,7 +773,7 @@ func _beside_horse() -> Vector3:
 		at.y = map.terrain.height_at(at.x, at.z) + 0.1
 		if first == Vector3.ZERO:
 			first = at
-		if not player.test_move(Transform3D(Basis(), at + Vector3(0.0, 0.3, 0.0)), Vector3.ZERO):
+		if not player.test_move(Transform3D(Basis(), at + world.position + Vector3(0.0, 0.3, 0.0)), Vector3.ZERO):
 			return at
 	return first
 
@@ -683,9 +783,11 @@ func call_horse() -> void:
 	var here := Vector2(player.position.x, player.position.z)
 	var problem := state.horse.call_to(here)
 	if problem == "":
-		var way := nav.find(state.horse.position, here)
-		if not way.is_empty():
-			state.horse.path = way
+		# die wegsuche kennt nur die mitte; draußen kommt es geradeaus
+		if population.reachable(here) and population.reachable(state.horse.position):
+			var way := nav.find(state.horse.position, here)
+			if not way.is_empty():
+				state.horse.path = way
 	hud.message(tr(problem if problem != "" else "MSG_HORSE_COMES"))
 
 
@@ -765,6 +867,7 @@ func load_slot(slot: String) -> String:
 	player.reset_physics_interpolation()
 	_place_wagon()
 	_place_horse()
+	_arrive()
 	state_view.rebuild()
 	wildlife_view.rebuild()
 	livestock_view.rebuild()
@@ -905,6 +1008,9 @@ func _process(delta: float) -> void:
 	sky.update(clock.hour_float(), clock.season())
 	hud.show_clock(clock, fast)
 	hud.show_stamina(player.stamina.value, player.stamina.maximum, player.stamina.exhausted)
+	valley.update(Vector2(player.position.x, player.position.z))
+	_notice_places()
+	hud.show_compass(_compass())
 	hud.show_horse(riding, state.horse.stamina.value, state.horse.stamina.maximum, state.horse.stamina.exhausted)
 	hud.show_needs(_needs_text())
 
@@ -1018,6 +1124,11 @@ func collapse() -> void:
 	player.position = Vector3(at.x, map.terrain.height_at(at.x, at.z) + 0.1, at.z)
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
+	# das pferd findet allein heim
+	if state.horse.position.distance_to(state.wagon_position) > 100.0:
+		state.horse.position = state.wagon_position + WorldState.HORSE_SPOT
+		_place_horse()
+	_arrive()
 	hud.message(tr("MSG_COLLAPSED"), 6.0)
 
 
@@ -1058,6 +1169,7 @@ func _apply_settings() -> void:
 	# weitere schatten verteilen dieselbe schärfe auf mehr fläche, deshalb gedeckelt
 	sky.sun.directional_shadow_max_distance = 120.0 * clampf(settings.view_distance, 0.6, 2.5)
 	map.set_view_distance(settings.view_distance)
+	valley.set_view_distance(settings.view_distance)
 	crowd.range_factor = settings.view_distance
 	hud.set_hint(settings.bindings.label("pause"), settings.bindings.label("perf_overlay"))
 

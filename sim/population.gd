@@ -181,6 +181,11 @@ func owns_business(r: Resident) -> bool:
 ## wer als nächstes einen betrieb aufmachen würde: am liebsten jemand ohne
 ## arbeit, und von denen der mit dem meisten ersparten. wer weniger als `min_money`
 ## hat, kommt nicht in frage (er kann seinen anteil nicht bezahlen).
+## die wege der bewohner enden am rand der mitte: was weiter draußen liegt, holen sie nicht.
+func reachable(at: Vector2) -> bool:
+	return absf(at.x) <= Placement.EDGE and absf(at.y) <= Placement.EDGE
+
+
 func founder(min_money: float = 0.0) -> Resident:
 	var best: Resident = null
 	var best_score := -INF

@@ -11,6 +11,7 @@ var horse_bar := ProgressBar.new()
 var _horse_style := StyleBoxFlat.new()
 
 var _clock_label := Label.new()
+var _compass_label := Label.new()
 var _hint_label := Label.new()
 var _fast_label := Label.new()
 var _bar_style := StyleBoxFlat.new()
@@ -47,6 +48,7 @@ func _init() -> void:
 	add_child(root)
 
 	_place(root, _clock_label, Control.PRESET_TOP_LEFT, Vector2(24, 20))
+	_place(root, _compass_label, Control.PRESET_TOP_LEFT, Vector2(24, 54))
 	_place(root, _hint_label, Control.PRESET_BOTTOM_LEFT, Vector2(24, -52))
 	_hint_label.modulate.a = 0.7
 	_place(root, _fast_label, Control.PRESET_TOP_LEFT, Vector2(24, 56))
@@ -204,6 +206,15 @@ func _centered(parent: Control, label: Label, height: float, offset: float) -> v
 
 func set_hint(pause_key: String, perf_key: String) -> void:
 	_hint_label.text = tr("HUD_HINT").format({"pause": pause_key, "perf": perf_key})
+
+
+## draußen im tal: blickrichtung und weg zurück zum planwagen ("" = ausgeblendet).
+func show_compass(text: String) -> void:
+	_compass_label.text = text
+
+
+func compass_text() -> String:
+	return _compass_label.text
 
 
 func show_clock(clock: GameClock, fast: bool) -> void:
