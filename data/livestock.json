@@ -26,13 +26,10 @@
  "winter_loss": {
   "open": 0.03,
   "hay": 0.005,
-  "hard_open": 0.3,
+  "hard_open": 0.5,
   "hard_hay": 0.03
  },
  "hard_winter": 0.1,
  "sell_share": 0.85,
- "start": {
-  "rind": 6,
-  "schaf": 20
- }
+ "start": {"rind": 8, "schaf": 36}
 }

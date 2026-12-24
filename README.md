@@ -114,6 +114,24 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.5a (viehzucht: schafe und rinder)
+
+`git pull`, `./start.sh`. testhilfe: menü → "Testhilfe" → "Tutorial überspringen"; "100 Dollar geben" für das vieh (rind 20 $, schaf 4 $).
+
+1. **koppel bauen:** `b` → "Koppel" (64 × 64 m, 16 stämme und 24 bretter, zaun aus pfosten und riegeln). stell es auf ebenen boden und baue es teil für teil.
+2. **tiere kaufen:** `e` am fertigen koppel. oben steht die weide ("x von 16 plätzen"; ein rind belegt 1, ein schaf 0,2). "Rind kaufen" und "Schaf kaufen" setzen tiere auf die weide, verkaufen bringt 85 %. sie laufen langsam über die koppel (platzhalter-kästchen).
+3. **scheren und schlachten:** wähle oben im fenster den auftrag ("Schafe scheren", "Rind schlachten", "Schaf schlachten") und arbeite mit der maus. wolle wächst täglich nach; ab einer einheit kannst du scheren. mindestens 2 rinder und 4 schafe bleiben stehen. fleisch und haut kommen in den ausgang ("Mitnehmen").
+4. **heu:** auftrag "Heu machen" nur im sommer und herbst. im winter fressen die tiere heu aus dem lager des koppels (ein rind 30 einheiten, ein schaf 1,25). ohne heu gehen im winter 3 % der tiere verloren, mit heu 0,5 %. lege heu aus den händen mit "Heu einlegen" ins koppel.
+5. **nachwuchs und überbesatz:** mitten im frühling gibt es junge tiere (meldung oben). ist die weide im herbst voll, verhungern die überzähligen (meldung).
+6. **harter winter:** etwa jeder zehnte; ohne heu geht die hälfte der tiere verloren (historisch: winter 1886/87), mit heu 3 %.
+7. **hüten lassen:** `t` auf einen bewohner → "Vieh hüten" (auftrag erscheint, wenn ein koppel steht). er arbeitet den auftrag ab, der gerade im fenster gewählt ist.
+8. **bauern:** wächst die stadt über 45 esser, gründet ein bewohner auf einem freien grundstück selbst ein koppel (mit startherde 8 rinder, 36 schafe). er schlachtet nur den zuwachs und behält sein heu für den winter.
+9. **speichern und laden:** herde, wolle und heu bleiben.
+
+20 jahre ohne grafik: `godot --headless --path . -s res://tools/vieh_lauf.gd -- jahre=20` (mit `heu=0` ohne winterfutter).
+
+bekannt: tiere sind platzhalter-kästchen ohne eigene wege um hindernisse; kein tor am zaun, keine hirten- oder hundefigur; preise, geburtenraten und weideplätze sind schätzungen (siehe `design.md` 9.17); keine raubtiere (kommen in 6.5b: wolf, puma, bär).
+
 ## test von 6.4c (waren in plätzen, kisten)
 
 `git pull`, `./start.sh`. testhilfe: menü → "Testhilfe" → "Tutorial überspringen".

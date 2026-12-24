@@ -5,6 +5,8 @@ const Catalog = preload("res://sim/catalog.gd")
 const MainScene = preload("res://main.tscn")
 const PATH := "user://settings_livestock_test.cfg"
 const WorldState = preload("res://sim/world_state.gd")
+const Population = preload("res://sim/population.gd")
+const Business = preload("res://sim/business.gd")
 
 
 func _new() -> WorldState:
@@ -89,6 +91,7 @@ func test_wool_grows_every_day_up_to_one_fleece() -> void:
 func test_calves_and_lambs_are_born_in_spring() -> void:
 	var state := _new()
 	var id := _koppel(state)
+	state.livestock.hard_years = []
 	state.livestock.buy(state, id, "rind", 10)
 	state.livestock.buy(state, id, "schaf", 10)
 	state.new_day(60)
@@ -97,7 +100,8 @@ func test_calves_and_lambs_are_born_in_spring() -> void:
 	eq(state.livestock.count(_herd(state, id), "rind"), before, "vor der mitte des frühlings noch nichts")
 	state.new_day(68)
 	var calves := state.livestock.count(_herd(state, id), "rind") - before
-	ok(calves >= 3 and calves <= 4, "etwa vier kälber (waren %d)" % calves)
+	var expected := before * 0.4
+	ok(calves >= floori(expected) - 1 and calves <= ceili(expected), "etwa %.1f kälber (waren %d)" % [expected, calves])
 
 
 func _winter(state: WorldState, id: int, hay: int) -> void:
@@ -127,14 +131,14 @@ func test_hay_saves_the_herd() -> void:
 	ok(state.sites[id].output.count("heu") >= 10, "nicht alles auf einmal: %d" % state.sites[id].output.count("heu"))
 
 
-func test_a_hard_winter_costs_a_third_without_hay() -> void:
+func test_a_hard_winter_costs_half_without_hay() -> void:
 	var state := _new()
 	var id := _koppel(state)
 	state.livestock.buy(state, id, "schaf", 80)
 	state.livestock.hard_years = [1865]
 	_winter(state, id, 0)
 	var left := state.livestock.count(_herd(state, id), "schaf")
-	ok(left >= 54 and left <= 58, "etwa 30 %% verlust, übrig %d" % left)
+	ok(left >= 38 and left <= 42, "etwa 50 %% verlust, übrig %d" % left)
 
 
 func test_hard_winters_are_rare_but_they_come() -> void:
@@ -201,7 +205,7 @@ func test_hay_is_only_made_in_summer_and_autumn() -> void:
 func test_a_residents_paddock_falls_back_to_a_job_that_can_run() -> void:
 	var state := _new()
 	var id := _koppel(state)
-	state.livestock.buy(state, id, "rind", 6)
+	state.sites[id].herd.rind = 10
 	state.set_recipe(id, "scheren")
 	eq(state.recipe(id).job, "scheren", "dein eigener betrieb schlachtet nie von selbst")
 	state.sites[id].business = {"owner": 1}
@@ -321,3 +325,131 @@ func test_the_view_draws_the_animals_of_a_paddock() -> void:
 	await _frames(5)
 	eq(main.livestock_view.shown(id, "schaf"), 6, "sechs schafe übrig")
 	_done(main)
+
+
+# --- bauern ---
+
+## ein dorf mit einem bewohner und einem grundstück, in dem nur ein koppel in frage kommt.
+func _farmer_setup() -> Dictionary:
+	var state := _new()
+	state.trees = []
+	state.rocks = []
+	state.wagon_storage.counts.clear()
+	var people := Population.new(state, Population.load_data(), 7)
+	# ein kleines dorf genügt für die probe; sonst gründet erst ein großes dorf einen hof
+	state.catalog.buildings.koppel.min_eaters = 0
+	var plot := state.start_site("grundstueck", 30, 0, 0.0)
+	var r: RefCounted = people.add_resident(Vector2(2, 4))
+	r.money = 1000.0
+	for trade: String in Business.trades(state):
+		if trade != "koppel":
+			state.lockout[trade] = state.day + 1000
+	return {"state": state, "people": people, "plot": plot, "r": r}
+
+
+func test_a_paddock_pays_for_a_farmer() -> void:
+	var state := _new()
+	var people := Population.new(state, Population.load_data(), 7)
+	var profit := Business.day_profit(state, people, "koppel")
+	ok(profit >= 1.5 * (state.wage() + Business.rent(state)), "die startherde trägt einen bauern: %.2f $ am tag" % profit)
+	var materials := 0.0
+	var needed: Dictionary = state.catalog.materials("koppel")
+	for good: String in needed:
+		materials += needed[good] * state.price(good)
+	ok(Business.capital(state, "koppel") >= materials + state.livestock.start_cost(state), "startkapital deckt auch das vieh")
+
+
+func test_a_farmer_founds_a_paddock_and_the_herd_comes_with_the_house() -> void:
+	var t := _farmer_setup()
+	var state: WorldState = t.state
+	ok(Business.found(state, t.people, true), "gegründet")
+	var site: RefCounted = state.sites[t.plot]
+	eq(site.building, "koppel")
+	eq(site.business.owner, t.r.id, "besitzer")
+	eq(state.livestock.count(site.herd, "rind"), 0, "solange das haus nicht steht, ist die weide leer")
+	state.finish_site(t.plot)
+	eq(state.livestock.count(site.herd, "rind"), 8, "startrinder")
+	eq(state.livestock.count(site.herd, "schaf"), 36, "startschafe")
+
+
+func test_a_farmer_only_slaughters_the_surplus() -> void:
+	var t := _farmer_setup()
+	var state: WorldState = t.state
+	Business.found(state, t.people, true)
+	state.finish_site(t.plot)
+	var site: RefCounted = state.sites[t.plot]
+	ok(state.livestock.blocked(state, t.plot, "rind_schlachten"), "die startherde bleibt stehen")
+	site.herd.rind = 9
+	ok(not state.livestock.blocked(state, t.plot, "rind_schlachten"), "das neunte rind ist zuwachs")
+	site.herd.schaf = 36
+	ok(state.livestock.blocked(state, t.plot, "schaf_schlachten"), "schafe genauso")
+
+
+func test_a_farmer_keeps_his_hay_and_stops_when_the_barn_is_full() -> void:
+	var t := _farmer_setup()
+	var state: WorldState = t.state
+	Business.found(state, t.people, true)
+	state.finish_site(t.plot)
+	var site: RefCounted = state.sites[t.plot]
+	state.new_day(16)
+	ok(not state.livestock.blocked(state, t.plot, "heu_machen"), "im sommer wird heu gemacht")
+	site.output.add("heu", 900)
+	Business.daily(state, t.people)
+	eq(site.output.count("heu"), 900, "der fuhrmann bekommt kein heu")
+	ok(state.livestock.blocked(state, t.plot, "heu_machen"), "genug für den winter und einen puffer")
+
+
+func _run_days(state: WorldState, people: Population, days: int) -> void:
+	var goal := (state.day + days) * 1440.0 + 7.0 * 60.0
+	while people.total_minutes < goal:
+		var now := int((people.total_minutes + 1.0) / 1440.0)
+		if now != state.day:
+			state.new_day(now)
+		people.advance(2.0)
+
+
+func test_a_farmer_runs_his_paddock_for_two_years() -> void:
+	var t := _farmer_setup()
+	var state: WorldState = t.state
+	var people: Population = t.people
+	people.total_minutes = 7.0 * 60.0
+	state.money = 500.0
+	Business.found(state, people, true)
+	state.finish_site(t.plot)
+	var site: RefCounted = state.sites[t.plot]
+	var sold := 0.0
+	var seen_work := false
+	for year in 2:
+		for block in 6:
+			_run_days(state, people, 10)
+			sold += site.business.get("sales", 0.0)
+			seen_work = seen_work or site.output.count("heu") > 0
+	ok(state.is_private(t.plot), "der hof besteht nach zwei jahren noch")
+	ok(seen_work, "es wurde heu gemacht")
+	ok(sold > 0.0, "er hat wolle oder fleisch verkauft")
+	ok(state.livestock.count(site.herd, "rind") >= 8, "rinder: %d" % state.livestock.count(site.herd, "rind"))
+	ok(state.livestock.count(site.herd, "schaf") >= 30, "schafe: %d" % state.livestock.count(site.herd, "schaf"))
+
+
+func test_you_can_hire_a_hand_for_the_paddock() -> void:
+	var state := _new()
+	var people := Population.new(state, Population.load_data(), 7)
+	ok(not "hueten" in people.orders(), "ohne koppel kein auftrag")
+	_koppel(state)
+	ok("hueten" in people.orders(), "mit koppel kann man jemanden zum hüten schicken")
+
+
+func test_haulers_leave_the_hay_on_the_farm() -> void:
+	var state := _new()
+	var people := Population.new(state, Population.load_data(), 7)
+	var store := state.start_site("vorratsschuppen", 20, 0, 0.0)
+	state.finish_site(store)
+	var id := _koppel(state)
+	state.sites[id].output.add("heu", 20)
+	var r: RefCounted = people.add_resident(Vector2(5, 5))
+	r.money = 50.0
+	eq(people.hire(r.id, "tragen"), "", "träger angeheuert")
+	for i in 600:
+		people.advance(2.0)
+	eq(state.sites[id].output.count("heu"), 20, "das heu bleibt am koppel")
+	eq(state.storage_of(store).count("heu"), 0, "nichts im schuppen")

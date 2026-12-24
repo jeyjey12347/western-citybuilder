@@ -644,6 +644,28 @@ nicht gebaut: messer zum aufbrechen (das gewehr bleibt beim aufbrechen in der ha
 
 **nicht gebaut:** kisten zum mitnehmen, schlösser, kisten im keller, abgleich der leiste beim wagen, waren direkt aus der leiste essen, händler und träger an kisten, werkzeuge in kisten, trennen von stapeln (halbe stapel ziehen).
 
+### 9.17 viehzucht (6.5a)
+
+**koppel.** neues gebäude `koppel` (64 × 64 m, zaun aus 16 pfosten und 24 zaunriegeln: 16 stämme, 24 bretter, 240 minuten bauzeit) mit 16 weideplätzen (ein rind belegt 1, ein schaf 0,2). es ist ein betrieb wie die mühle: du kannst darin selbst arbeiten, bewohner anheuern (auftrag "Vieh hüten") oder ein bewohner gründet sich selbst einen hof darauf. die herde steht in `site.herd`, die regeln in `sim/livestock.gd`, die werte in `data/livestock.json`.
+
+**tiere.** rinder und schafe. kauf beim händler zu 20 $ (rind) und 4 $ (schaf) im jahr 1865 (folgt dem preisindex), verkauf zu 85 %. das fenster der koppel (`e`) zeigt weide, bestand, wolle, heu und die knöpfe zum kaufen und verkaufen; mehr tiere als platz gibt es nicht.
+
+**jahreslauf.**
+- *wolle:* wächst täglich nach bis zur jahresmenge (0,44 einheiten à 5 kg je schaf, das sind 2,2 kg je vlies); ab einer einheit kann man scheren (45 minuten).
+- *nachwuchs* mitten im frühling (tag 8 der jahreszeit): rind 0,4 kälber, schaf 0,5 lämmer je tier. restbrüche werden mitgezählt.
+- *herbst:* ist die weide überbesetzt, verhungert der überschuss anteilig.
+- *winter:* die tiere fressen heu aus dem lager des betriebs (rind 30 einheiten à 20 kg über den winter = 600 kg, schaf 1,25). ohne heu gehen 3 % der herde verloren, mit heu 0,5 %. in einem harten winter (jeder zehnte, zufällig, spielwert) 50 % ohne und 3 % mit heu.
+- *schlachten:* rind 150 minuten, 15 einheiten frischfleisch und 1 haut; schaf 40 minuten, 2 einheiten und 1 haut. bei dir bleiben mindestens 2 rinder und 4 schafe stehen (zucht).
+- *heu machen:* 240 minuten, 12 einheiten, nur im sommer und herbst.
+
+**bauern.** ab 45 essern in der stadt (nach dem dorf) kann ein bewohner ein koppel gründen. sein startkapital enthält die herde (8 rinder, 36 schafe, rund 304 $ im jahr 1865), sie steht auf der weide, sobald das haus fertig ist. er hält den bestand und verkauft nur den zuwachs (wolle, fleisch, haut); kein auftrag schlachtet unter den startbestand. das heu bleibt auf dem hof (weder er noch ein träger verkauft es), und er macht nicht mehr heu, als er für den winter und einen puffer von einem halben mal braucht. der gewinn je tag für die gründung ist der jahreserlös der startherde geteilt durch 60 tage.
+
+**spielwerte und belege.** rinder kamen mit den ersten siedlern nach westmontana: johnny grant hielt seit den 1850ern rinder im deer-lodge-tal, der goldrausch ab 1862 ließ das geschäft aufblühen, die erste herde aus texas kam 1866 ([montana historical society, kapitel 8](https://mhs.mt.gov/education/Textbook/Chapter8/chapter8.pdf); [nps, grant-kohrs ranch](https://www.nps.gov/grko/historyculture/people.htm)). schafe: pater de smet brachte 1847 welche ins bitterroot-tal, die schafzucht wuchs ab 1869 mit einer herde von 1500 aus oregon im beaverhead-tal ([digital public library, montana sheep](https://dp.la/exhibitions/industries-settled-montana/ranching/sheep)). das spiel lässt schafe 1865 trotzdem zu, weil siedler einzelne mitbrachten. der harte winter 1886/87 beendete die offene weide: wyoming verlor im schnitt 75 % der rinder ([nps, mason-lovell ranch](https://www.nps.gov/bica/historyculture/mason-lovell-ranch-part-two-a-cruel-winter-to-the-end-of-an-era.htm)), nelson story aus bozeman über 66 %, am yellowstone bis 95 % ([universität montana](https://www.umt.edu/this-is-montana/columns/stories/the_legendary_winter_or_1886-1887.php)); danach legten die züchter heuvorräte an ([nps, der winter 1886](https://www.nps.gov/grko/historyculture/winter.htm)). die 50 % im spiel sind eine mittlere zahl für einen harten winter ohne heu. die milden winter (3 % verlust), heubedarf (etwa ½ bis ¾ tonne je rind, ein vierzigstel tonne je schaf), 5,1 lb wolle je vlies (volkszählung 1889) sind aus früheren recherchen übernommen; preise, geburtenraten, ausbeuten und weideplätze sind schätzungen. die weide ist stark verdichtet (in wirklichkeit braucht ein rind hektar).
+
+**lauf.** `tools/vieh_lauf.gd` (`jahre=20 heu=1 rinder=8 schafe=36`) spielt ein koppel über 20 jahre durch: bestand bleibt bei 8 und 36, verluste um ein tier im jahr, erlös etwa 110 $ im ersten jahr, fallend auf etwa 70 $, weil der markt ohne nachfrage der bewohner zuläuft. ohne heu (`heu=0`) verliert die herde in den milden wintern ein bis zwei tiere im jahr; der harte winter 1865/66 (der zufall wählt ihn im lauf) halbiert sie, nach zwei jahren ist sie wieder voll.
+
+**nicht gebaut:** raubtiere (6.5b: wolf, puma, bär, mit zaun, hund und jagd), seuchen und dürre, milch und butter, pferde und schweine, zucht nach rassen, verkauf von zuchttieren an bewohner, zaun mit tor und eigene hirten- oder hundefiguren.
+
 ## 10. bewohner
 
 ### 10.1 person

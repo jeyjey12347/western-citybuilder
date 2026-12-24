@@ -480,6 +480,8 @@ func _equip(site: Site) -> void:
 		site.field = Farming.fresh()
 	if building.get("herd", false) and site.herd.is_empty():
 		site.herd = Livestock.fresh()
+		if is_private(site.id):
+			livestock.stock_start(self, site.id)
 
 
 func _finish(site: Site) -> void:

@@ -606,11 +606,18 @@ func _fill_station() -> void:
 	_collect_button(site)
 
 
+## zahlen ohne überflüssige nullen: 9 und 3,6.
+func _number(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(int(roundf(value)))
+	return ("%.1f" % value).replace(".", ",")
+
+
 ## die herde einer koppel: weide, tiere kaufen und verkaufen, wolle, heu.
 func _fill_herd(site: RefCounted) -> void:
 	var stock := _state.livestock
 	var herd: Dictionary = site.herd
-	_line(tr("PANEL_HERD_PASTURE").format({"load": Economy.text(stock.load_of(herd)), "cap": int(stock.capacity(_state, _site))}))
+	_line(tr("PANEL_HERD_PASTURE").format({"load": _number(stock.load_of(herd)), "cap": int(stock.capacity(_state, _site))}))
 	for id: String in stock.ids():
 		var row := _line(tr("PANEL_HERD_COUNT").format({"count": stock.count(herd, id), "animals": tr("ANIMALS_" + id)}))
 		_button(row, "buy:" + id, tr("PANEL_HERD_BUY").format({"animal": tr("ANIMAL_" + id), "price": Economy.text(stock.price(_state, id))}), func() -> void:
@@ -624,7 +631,7 @@ func _fill_herd(site: RefCounted) -> void:
 				stock.sell(_state, _site, id, 1)
 				_refresh.call_deferred())
 	if stock.count(herd, "schaf") > 0:
-		_line(tr("PANEL_HERD_WOOL").format({"wool": Economy.text(float(herd.wool))}))
+		_line(tr("PANEL_HERD_WOOL").format({"wool": _number(float(herd.wool))}))
 	var hay_row := _line(tr("PANEL_HERD_HAY").format({"hay": stock.hay_on_hand(site), "need": ceili(stock.daily_hay(_state, herd) * _state.catalog.days_per_season)}))
 	if _state.inventory.count("heu") > 0:
 		_button(hay_row, "hay", "PANEL_HERD_HAY_PUT", func() -> void:

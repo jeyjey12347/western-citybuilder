@@ -69,6 +69,10 @@ static func trades(state: RefCounted) -> Array:
 	return state.catalog.buildings.keys().filter(func(id: String) -> bool: return state.catalog.buildings[id].get("business", false))
 
 
+static func _is_herd(state: RefCounted, building: String) -> bool:
+	return state.catalog.buildings[building].get("herd", false)
+
+
 static func _is_shop(state: RefCounted, building: String) -> bool:
 	return state.catalog.buildings[building].get("shop", false)
 
@@ -108,6 +112,8 @@ static func _cycles(state: RefCounted, trade: String) -> float:
 static func day_profit(state: RefCounted, people: RefCounted, trade: String) -> float:
 	if _is_shop(state, trade):
 		return _shop_profit(state, people, trade)
+	if _is_herd(state, trade):
+		return state.livestock.day_profit(state)
 	var cycles := _cycles(state, trade)
 	var job: Dictionary = state.catalog.jobs[state.catalog.buildings[trade].station.recipes[0].job]
 	var sales := {}
@@ -195,6 +201,8 @@ static func capital(state: RefCounted, trade: String) -> float:
 	var needed: Dictionary = state.catalog.materials(trade)
 	for good: String in needed:
 		total += needed[good] * state.price(good)
+	if _is_herd(state, trade):
+		total += state.livestock.start_cost(state)
 	return Economy.cents(total)
 
 
@@ -221,6 +229,9 @@ static func found(state: RefCounted, people: RefCounted, forced: bool = false) -
 		cash -= lot_price(state)
 		state.pay("grundstueck", lot_price(state))
 	state.convert_site(site.id, trade, {"owner": founder.id, "deal": deal, "cash": Economy.cents(cash), "broke": 0, "sales": 0.0, "season_sales": 0.0})
+	if _is_herd(state, trade):
+		# das vieh kauft er gleich mit: es steht auf der weide, sobald das haus fertig ist
+		site.business.cash = Economy.cents(maxf(site.business.cash - state.livestock.start_cost(state), 0.0))
 	people.take_over(founder, trade)
 	return true
 
@@ -297,7 +308,8 @@ static func _sell(state: RefCounted, site: RefCounted) -> void:
 		return
 	var goods := {}
 	for good: String in site.output.counts:
-		if Economy.base(state, good) > 0.0:
+		# das heu bleibt für den winter auf dem hof
+		if Economy.base(state, good) > 0.0 and not (good == "heu" and not site.herd.is_empty()):
 			goods[good] = site.output.count(good)
 	if goods.is_empty():
 		return

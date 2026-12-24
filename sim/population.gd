@@ -38,7 +38,7 @@ const LEAVE_DAYS := 8
 const MAX_BUILDERS := 4
 const MAX_FARMERS := 4
 ## aufträge, die an einem bestimmten betrieb hängen
-const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern", "schneidern", "waschen"]
+const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern", "schneidern", "waschen", "hueten"]
 const PATHS_PER_CALL := 4
 ## so weit weg braucht niemand einen richtigen weg
 const PATH_RANGE := 200.0

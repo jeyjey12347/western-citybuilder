@@ -18,12 +18,13 @@
 - **phase 5.9 (schneiderei, saloon, waffenschmiede, fuhrmann nach fracht, testoption dorf) ist abgenommen** (19.12. abends: saloon bis 23 uhr, schlägereien und kater "ja"). plan: `docs/superpowers/plans/2026-12-19-phase-5-9.md`.
 - **phase 5.10 (goldmine, seifengold) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-10.md`.
 - **phase 5.11 (tutorial am spielanfang) ist gebaut, bericht liegt vor, wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-19-phase-5-11.md`.
+- **phase 6.5a (viehzucht: schafe und rinder auf der koppel, bauern halten vieh) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5a.md`, spec design.md 9.17.
 - **phase 6.4c (alle waren in plätzen, kisten) ist gebaut und wartet auf rückmeldung.** spec design.md 9.16.
 - **phase 6.4b (leiste, inventar, gewehr zielen) ist gebaut und wartet auf rückmeldung; 6.4 (wild, jagd, bestände) ist abgenommen bis auf diese bedienung.** plan: `docs/superpowers/plans/2026-12-19-phase-6-4.md`.
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 514 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 610 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -32,6 +33,11 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 6.5a kurz
+- auf wunsch ("schafe und rinder, mit weide"; "bauern halten eigenes vieh"; danach raubtiere): `sim/livestock.gd` (herde je koppel `site.herd`: kauf/verkauf, wolle, nachwuchs, winterfutter, verluste, überbesatz, schlachten, speichern), daten `data/livestock.json` (`catalog.livestock`), gebäude `koppel` (betrieb mit zaun aus 40 teilen, 16 weideplätze), aufträge `scheren`, `rind_schlachten`, `schaf_schlachten`, `heu_machen`, ware `heu`, auftrag "hueten" (`Population.STATION_ORDERS`). hooks in `WorldState` (`_equip`, takt in `new_day`, `recipe`/`station_ready`/`produce`/`paused` über `Livestock.blocked/apply`, `put_hay`). fenster in `ui/panels.gd` (`_fill_herd`), meldungen über `changed("herd")` in `main.gd`, anzeige `world/livestock_view.gd`.
+- bauern: `Business` kennt herdenbetriebe (`day_profit`, `capital` mit startherde, `min_eaters` 45); ein bauer behält die startherde (`Livestock._keep`), macht nur heu für den winter und verkauft es nicht; träger lassen heu am hof (`Hauling`). tests `test_livestock` (29), `tools/vieh_lauf.gd`.
+- bekannt: siehe design.md 9.17 "nicht gebaut"; der bürgermeister-bot (`schnelllauf`) gründet in 1500 tagen keine betriebe, das koppel wurde dort nicht geprüft.
 
 ## phase 6.4c kurz
 - auf wunsch ("alle items ins inventar, kisten zum reinlegen"; gewählt: plätze und gewicht, selbstgebaut mit festen plätzen, alle behälter als raster): `sim/slots.gd` (anordnung), `sim/storage.gd` (plätze, `stack_size`, `stacks`, `amount_at`, `move_stack`), `sim/inventory.gd` (27 plätze, werkzeuge reserviert), `stack` je ware in `data/goods.json`. kiste `site.chest` (gebäude `kiste`, 18 plätze, 150 kg), `WorldState.chest_of`, wagen 63 und schuppen 72 plätze, anordnung im spielstand (`wagon_slots`, `layouts`). oberfläche: `ui/panels.gd` (`_fill_storage_slots`, `slot_drop(from, to, from_box, to_box)`, `slot_quick`), `ui/slot_view.gd` (menge, behälter, doppelklick), `ui/item_icon.gd` (farbige waren), hotbar mit mengen. tests: `test_slots`, `test_chest`, angepasst `test_play`, klicktest (doppelklick am wagen); `tools/screenshot_chest.gd`.
@@ -137,7 +143,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - mitwandernder nullpunkt: erst vorbereitet (alles hängt unter `World`), umsetzung in 6.1.
 
 ## nächste schritte
-1. rückmeldung zu 5.10 (goldmine, seifengold), 5.11 (tutorial) und 6.4 (wild und jagd) abwarten. danach weiter in phase 6: 6.5 viehzucht (schafe als wollquelle, verfall, feuer, seuche, dürre; hier gehören raubtiere hin), 6.2 pferd, 6.1 große karte, 6.3 wetter, 6.6 karte; stollen und pochwerk später in der boomtown-stufe.
+1. rückmeldung zu 5.10 (goldmine, seifengold), 5.11 (tutorial) und 6.4 (wild und jagd) abwarten. danach weiter in phase 6: 6.5b raubtiere (wolf, puma, bär; zaun, hund, jagd), seuche und dürre für das vieh, 6.2 pferd, 6.1 große karte, 6.3 wetter, 6.6 karte; stollen und pochwerk später in der boomtown-stufe.
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung

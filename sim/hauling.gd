@@ -205,7 +205,7 @@ static func _source(people: RefCounted, r: RefCounted, good: String, kinds: Arra
 		# was im laden liegt, bleibt dort
 		if "store" in kinds and site.storage != null and not state.is_shop(site) and site.storage.count(good) > 0:
 			places.append("store:%d" % site.id)
-		if "out" in kinds and site.output != null and site.output.count(good) > 0:
+		if "out" in kinds and site.output != null and site.output.count(good) > 0 and not (good == "heu" and not site.herd.is_empty()):
 			places.append("out:%d" % site.id)
 	return _nearest(people, r, places, good)
 
@@ -304,6 +304,9 @@ static func find_carry(people: RefCounted, r: RefCounted) -> bool:
 			continue
 		var from := "out:%d" % site.id
 		for good: String in site.output.counts:
+			# das heu der herde bleibt auf dem hof
+			if good == "heu" and not site.herd.is_empty():
+				continue
 			var to := _store_for(people, r, good)
 			if to != "" and _start(people, r, from, to, good):
 				return true

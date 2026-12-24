@@ -8,6 +8,8 @@ const SPRING := 0
 const SUMMER := 1
 const AUTUMN := 2
 const WINTER := 3
+## ein bauer legt sich ein halbes mal mehr heu hin, als der winter braucht
+const HAY_RESERVE := 1.5
 
 var species := {}
 var winter_loss := {}
@@ -228,8 +230,46 @@ func _overgrazing(state: RefCounted, site: RefCounted) -> void:
 
 # --- aufträge am betrieb ---
 
-func _keep(id: String) -> int:
+## so viele tiere bleiben im stall: dein koppel hält mindestens den zuchtbestand, ein bauer hält seine ganze startherde und verkauft nur den zuwachs.
+func _keep(state: RefCounted, site_id: int, id: String) -> int:
+	if state.is_private(site_id):
+		return maxi(int(species[id].keep), int(start.get(id, 0)))
 	return int(species[id].keep)
+
+
+## was die startherde eines bauern beim händler kostet.
+func start_cost(state: RefCounted) -> float:
+	var total := 0.0
+	for id: String in start:
+		total += int(start[id]) * price(state, id)
+	return Economy.cents(total)
+
+
+## was die startherde im jahr einbringt: wolle und der zuwachs als fleisch und haut, zu dem preis, den man dafür bekommt.
+func year_sales(state: RefCounted) -> float:
+	var total := 0.0
+	for id: String in start:
+		var data: Dictionary = species[id]
+		var n: int = int(start[id])
+		total += n * float(data.get("wool", 0.0)) * state.sell_price("wolle")
+		total += n * float(data.births) * (int(data.meat) * state.sell_price("frischfleisch") + int(data.hide) * state.sell_price("haut"))
+	return Economy.cents(total)
+
+
+## ein durchschnittlicher werktag eines bauern, der von seiner herde lebt.
+func day_profit(state: RefCounted) -> float:
+	return year_sales(state) / float(state.catalog.days_per_year)
+
+
+## die startherde auf die weide stellen (ein bauer gründet seinen hof).
+func stock_start(state: RefCounted, site_id: int) -> void:
+	var herd := _herd(state, site_id)
+	if herd.is_empty():
+		return
+	for id: String in start:
+		herd[id] = int(start[id])
+	herd.wool = wool_cap(herd) / 2.0
+	state.changed.emit("herd", site_id)
 
 
 ## warum ein auftrag an der koppel gerade nicht geht.
@@ -241,12 +281,18 @@ func blocked(state: RefCounted, site_id: int, job: String) -> bool:
 		"scheren":
 			return float(herd.wool) < 1.0
 		"rind_schlachten":
-			return count(herd, "rind") <= _keep("rind")
+			return count(herd, "rind") <= _keep(state, site_id, "rind")
 		"schaf_schlachten":
-			return count(herd, "schaf") <= _keep("schaf")
+			return count(herd, "schaf") <= _keep(state, site_id, "schaf")
 		"heu_machen":
 			var season: int = state.season()
-			return season != SUMMER and season != AUTUMN
+			if season != SUMMER and season != AUTUMN:
+				return true
+			# ein bauer macht nicht mehr heu, als er über den winter braucht
+			if state.is_private(site_id):
+				var need := daily_hay(state, herd) * float(state.catalog.days_per_season)
+				return hay_on_hand(state.sites[site_id]) >= ceili(need * HAY_RESERVE)
+			return false
 	return false
 
 
