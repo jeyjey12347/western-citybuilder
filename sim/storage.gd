@@ -6,6 +6,8 @@ const Slots = preload("res://sim/slots.gd")
 
 var capacity_kg: float
 var counts := {}
+## waren, die seit dem letzten tageswechsel ganz weg waren: was danach kam, ist frisch
+var emptied := {}
 ## zahl der plätze, 0 = keine platzgrenze (betriebe, baustellen)
 var slot_count := 0
 ## anordnung der stapel; null ohne plätze
@@ -149,6 +151,7 @@ func remove(good: String, amount: int) -> int:
 		counts[good] -= taken
 		if counts[good] == 0:
 			counts.erase(good)
+			emptied[good] = true
 	return taken
 
 

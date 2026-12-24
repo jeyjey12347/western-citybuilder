@@ -10,6 +10,8 @@ const AUTUMN := 2
 const WINTER := 3
 ## ein bauer legt sich ein halbes mal mehr heu hin, als der winter braucht
 const HAY_RESERVE := 1.5
+## so viel fleisch darf noch auf dem markt liegen, wenn ein bauer das nächste tier schlachtet
+const MARKET_REST := 4.0
 
 var species := {}
 var winter_loss := {}
@@ -237,6 +239,16 @@ func _keep(state: RefCounted, site_id: int, id: String) -> int:
 	return int(species[id].keep)
 
 
+## ein bauer schlachtet nach und nach: erst wenn das letzte fleisch verkauft ist und der preis sich erholt hat.
+func _waits_for_market(state: RefCounted, site_id: int) -> bool:
+	if not state.is_private(site_id):
+		return false
+	# vor dem herbst muss die weide reichen, sonst verhungern tiere: dann lieber billig verkaufen
+	if state.season() == SUMMER and load_of(_herd(state, site_id)) > capacity(state, site_id):
+		return false
+	return state.sites[site_id].output.count("frischfleisch") > 0 or float(state.market.get("frischfleisch", 0.0)) > MARKET_REST
+
+
 ## was die startherde eines bauern beim händler kostet.
 func start_cost(state: RefCounted) -> float:
 	var total := 0.0
@@ -281,9 +293,9 @@ func blocked(state: RefCounted, site_id: int, job: String) -> bool:
 		"scheren":
 			return float(herd.wool) < 1.0
 		"rind_schlachten":
-			return count(herd, "rind") <= _keep(state, site_id, "rind")
+			return count(herd, "rind") <= _keep(state, site_id, "rind") or _waits_for_market(state, site_id)
 		"schaf_schlachten":
-			return count(herd, "schaf") <= _keep(state, site_id, "schaf")
+			return count(herd, "schaf") <= _keep(state, site_id, "schaf") or _waits_for_market(state, site_id)
 		"heu_machen":
 			var season: int = state.season()
 			if season != SUMMER and season != AUTUMN:

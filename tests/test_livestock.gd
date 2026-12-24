@@ -453,3 +453,70 @@ func test_haulers_leave_the_hay_on_the_farm() -> void:
 		people.advance(2.0)
 	eq(state.sites[id].output.count("heu"), 20, "das heu bleibt am koppel")
 	eq(state.storage_of(store).count("heu"), 0, "nichts im schuppen")
+
+
+func test_a_farmer_waits_with_the_next_slaughter_until_the_market_recovers() -> void:
+	var t := _farmer_setup()
+	var state: WorldState = t.state
+	Business.found(state, t.people, true)
+	state.finish_site(t.plot)
+	state.sites[t.plot].herd.rind = 10
+	ok(not state.livestock.blocked(state, t.plot, "rind_schlachten"), "leerer markt: er schlachtet")
+	state.market["frischfleisch"] = 15.0
+	ok(state.livestock.blocked(state, t.plot, "rind_schlachten"), "voller markt: er wartet")
+	state.market["frischfleisch"] = 0.0
+	state.sites[t.plot].output.add("frischfleisch", 15)
+	ok(state.livestock.blocked(state, t.plot, "rind_schlachten"), "das letzte rind ist noch nicht verkauft")
+	var own := _koppel(state)
+	state.sites[own].herd.rind = 10
+	state.market["frischfleisch"] = 15.0
+	ok(not state.livestock.blocked(state, own, "rind_schlachten"), "du selbst entscheidest frei")
+
+
+func test_a_farmer_lives_off_his_herd_for_five_years() -> void:
+	var t := _farmer_setup()
+	var state: WorldState = t.state
+	var people: Population = t.people
+	people.total_minutes = 7.0 * 60.0
+	state.livestock.hard_years = []
+	Business.found(state, people, true)
+	state.finish_site(t.plot)
+	var sold := 0.0
+	for day in range(1, 301):
+		while people.total_minutes < day * 1440.0:
+			people.advance(2.0)
+		t.r.money = maxf(t.r.money, 50.0)
+		state.wagon_storage.add("verpflegung", 3)
+		state.new_day(day)
+		people.advance(2.0)
+		sold += float(state.sites[t.plot].business.get("sales", 0.0))
+	ok(state.is_private(t.plot), "der hof besteht nach fünf jahren noch (umsatz %.0f $)" % sold)
+
+
+func test_meat_slaughtered_on_the_day_of_a_sale_is_fresh() -> void:
+	var t := _farmer_setup()
+	var state: WorldState = t.state
+	Business.found(state, t.people, true)
+	state.finish_site(t.plot)
+	var output: RefCounted = state.sites[t.plot].output
+	output.add("frischfleisch", 15)
+	state.new_day(1)
+	Business.daily(state, t.people)
+	eq(output.count("frischfleisch"), 0, "verkauft")
+	output.add("frischfleisch", 15)
+	state.new_day(2)
+	eq(output.count("frischfleisch"), 15, "das neue fleisch ist frisch")
+
+
+func test_a_farmer_does_not_let_animals_starve_while_he_waits_for_the_market() -> void:
+	var t := _farmer_setup()
+	var state: WorldState = t.state
+	Business.found(state, t.people, true)
+	state.finish_site(t.plot)
+	state.new_day(20)
+	state.sites[t.plot].herd.rind = 8
+	state.sites[t.plot].herd.schaf = 60
+	state.market["frischfleisch"] = 15.0
+	ok(not state.livestock.blocked(state, t.plot, "schaf_schlachten"), "sommer und weide zu voll: er schlachtet trotzdem")
+	state.sites[t.plot].herd.schaf = 38
+	ok(state.livestock.blocked(state, t.plot, "schaf_schlachten"), "weide reicht: er wartet auf den markt")

@@ -24,7 +24,7 @@
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 610 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 616 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -35,6 +35,7 @@
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
 
 ## phase 6.5a kurz
+- korrektur 24.12.: verderb zählte frische ware in geleerten lagern als alt (`Storage.emptied`, `WorldState._forget_empty_places`); bauern schlachten nach marktlage (`Livestock._waits_for_market`). `tools/bauer_lauf.gd`: hof hält 18 statt 3 jahre.
 - auf wunsch ("schafe und rinder, mit weide"; "bauern halten eigenes vieh"; danach raubtiere): `sim/livestock.gd` (herde je koppel `site.herd`: kauf/verkauf, wolle, nachwuchs, winterfutter, verluste, überbesatz, schlachten, speichern), daten `data/livestock.json` (`catalog.livestock`), gebäude `koppel` (betrieb mit zaun aus 40 teilen, 16 weideplätze), aufträge `scheren`, `rind_schlachten`, `schaf_schlachten`, `heu_machen`, ware `heu`, auftrag "hueten" (`Population.STATION_ORDERS`). hooks in `WorldState` (`_equip`, takt in `new_day`, `recipe`/`station_ready`/`produce`/`paused` über `Livestock.blocked/apply`, `put_hay`). fenster in `ui/panels.gd` (`_fill_herd`), meldungen über `changed("herd")` in `main.gd`, anzeige `world/livestock_view.gd`.
 - bauern: `Business` kennt herdenbetriebe (`day_profit`, `capital` mit startherde, `min_eaters` 45); ein bauer behält die startherde (`Livestock._keep`), macht nur heu für den winter und verkauft es nicht; träger lassen heu am hof (`Hauling`). tests `test_livestock` (29), `tools/vieh_lauf.gd`.
 - bekannt: siehe design.md 9.17 "nicht gebaut"; der bürgermeister-bot (`schnelllauf`) gründet in 1500 tagen keine betriebe, das koppel wurde dort nicht geprüft.

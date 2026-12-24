@@ -1069,6 +1069,7 @@ func new_day(day_index: int) -> void:
 ## verderbliches hält seine tage und ist dann weg, ohne dach doppelt so schnell.
 ## je ort und ware stehen die lieferungen mit restzeit da, die älteste vorne.
 func _spoil() -> void:
+	_forget_empty_places()
 	for id: int in items.keys():
 		var item: Dictionary = items[id]
 		var lost := _rotten("item:%d" % id, item.good, item.count, 2.0)
@@ -1093,6 +1094,27 @@ func _spoil() -> void:
 				touched = touched or lost > 0
 		if touched:
 			changed.emit("station", site.id)
+
+
+## wo nichts mehr liegt, zählt auch das alter nicht weiter: sonst gälte die nächste lieferung als alt.
+func _forget_empty_places() -> void:
+	var there := {}
+	for id: int in items:
+		there["item:%d:%s" % [id, items[id].good]] = true
+	var places := {"wagon": wagon_storage, "hand": inventory}
+	for site: Site in sites.values():
+		for entry: Array in [["store", site.storage], ["in", site.input], ["out", site.output], ["chest", site.chest]]:
+			if entry[1] != null:
+				places["%s:%d" % [entry[0], site.id]] = entry[1]
+	for place: String in places:
+		var stored: Storage = places[place]
+		for good: String in stored.counts:
+			if not stored.emptied.has(good):
+				there["%s:%s" % [place, good]] = true
+		stored.emptied.clear()
+	for key: String in rot.keys():
+		if not there.has(key):
+			rot.erase(key)
 
 
 ## ein tag vergeht für einen stapel. gibt zurück, wie viel davon verdorben ist.

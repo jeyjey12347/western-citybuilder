@@ -224,3 +224,40 @@ func test_field_work_takes_as_long_as_wished() -> void:
 	var jobs: Dictionary = _state().catalog.jobs
 	eq([jobs.pfluegen.minutes, jobs.pflegen.minutes, jobs.ernten.minutes], [210.0, 210.0, 300.0])
 	eq(jobs.saeen.minutes, 150.0, "säen bleibt")
+
+
+func test_fresh_goods_do_not_inherit_the_age_of_goods_long_gone() -> void:
+	var state := WorldState.new(Catalog.load_default())
+	state.height_at = func(_x: float, _z: float) -> float: return 0.0
+	state.water_at = func(_x: float, _z: float) -> bool: return false
+	state.wagon_position = Vector2(60, 60)
+	var id := state.start_site("vorratsschuppen", 0.0, 0.0, 0.0)
+	state.finish_site(id)
+	var store: RefCounted = state.storage_of(id)
+	store.add("frischfleisch", 5)
+	state.new_day(1)
+	store.remove("frischfleisch", 5)
+	state.new_day(4)
+	store.add("frischfleisch", 5)
+	state.new_day(5)
+	eq(store.count("frischfleisch"), 5, "frisches fleisch hält zwei tage, auch wenn früher schon welches da lag")
+	state.new_day(6)
+	eq(store.count("frischfleisch"), 0, "danach ist es verdorben")
+
+
+func test_emptied_and_refilled_on_the_same_day_counts_as_fresh() -> void:
+	var state := WorldState.new(Catalog.load_default())
+	state.height_at = func(_x: float, _z: float) -> float: return 0.0
+	state.water_at = func(_x: float, _z: float) -> bool: return false
+	state.wagon_position = Vector2(60, 60)
+	var id := state.start_site("vorratsschuppen", 0.0, 0.0, 0.0)
+	state.finish_site(id)
+	var store: RefCounted = state.storage_of(id)
+	store.add("frischfleisch", 5)
+	state.new_day(1)
+	store.remove("frischfleisch", 5)
+	store.add("frischfleisch", 5)
+	state.new_day(2)
+	eq(store.count("frischfleisch"), 5, "die neue lieferung ist frisch")
+	state.new_day(3)
+	eq(store.count("frischfleisch"), 0, "und hält ihre zwei tage")
