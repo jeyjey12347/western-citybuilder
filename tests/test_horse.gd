@@ -10,6 +10,7 @@ const DRY := {"water": false, "grade": 0.0}
 
 func _new() -> WorldState:
 	var state := WorldState.new(Catalog.load_default())
+	state.disease_on = false
 	state.height_at = func(_x: float, _z: float) -> float: return 0.0
 	state.water_at = func(_x: float, _z: float) -> bool: return false
 	state.trees = []

@@ -75,7 +75,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 | 6.2 | pferd und reiten: schritt, trab, galopp, ausdauerbalken des pferds (gebaut 24.12.) | reitgefühl |
 | 6.3 | jahreszeiten und wetter mit wirkung (6.3a wetter, kälte, schnee gebaut 24.12.; 6.3b wirkung auf dorf, felder, vieh gebaut 24.12.) | winter überstehen |
 | 6.4 | wild, jagd, bestände | jagen |
-| 6.5 | viehzucht (6.5a), raubtiere (6.5b), dürre (in 6.3b), verfall und feuer (6.5c), alle gebaut 24.12.; offen: seuche (6.5d) | feuer löschen |
+| 6.5 | viehzucht (6.5a), raubtiere (6.5b), dürre (in 6.3b), verfall und feuer (6.5c), viehseuchen (6.5d), alle gebaut 24. und 25.12. | feuer löschen |
 | 6.6 | karte und schnellreise (gebaut 24.12.) | zu bekannten orten reisen |
 
 ## phase 7 – gesetz, banditen, kampf

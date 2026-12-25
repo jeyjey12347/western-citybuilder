@@ -5,6 +5,7 @@ const Shapes = preload("res://world/shapes.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const TestMap = preload("res://world/test_map.gd")
 const Placement = preload("res://sim/placement.gd")
+const Disease = preload("res://sim/disease.gd")
 
 ## länge, breite, höhe des rumpfs, die beinlänge und die farben
 const LOOKS := {
@@ -17,6 +18,9 @@ const MAX_SHOWN := 24
 const SHOW_DISTANCE := 220.0
 ## wie weit vom rand des zauns die tiere bleiben
 const MARGIN := 3.0
+## kahle, wunde stellen im vlies und wie viele kadaver man höchstens sieht
+const BARE := Color(0.72, 0.45, 0.38)
+const MAX_DEAD := 6
 
 var viewer: Callable = func() -> Vector3: return Vector3.ZERO
 var hour: Callable = func() -> float: return 12.0
@@ -27,6 +31,8 @@ var _map: TestMap
 var _herds := {}
 ## koppel -> ist die herde gerade im pferch?
 var _penned := {}
+## koppel -> liste der kadaver
+var _dead := {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -41,11 +47,21 @@ func rebuild() -> void:
 	for child in get_children():
 		child.free()
 	_herds.clear()
+	_dead.clear()
 
 
 ## wie viele tiere dieser art gerade gezeichnet sind.
 func shown(site_id: int, species: String) -> int:
 	return _herds.get(site_id, {}).get(species, []).size()
+
+
+## wie viele schafe mit kahlen stellen und wie viele tote rinder zu sehen sind.
+func shown_sick(site_id: int) -> int:
+	return _herds.get(site_id, {}).get("schaf", []).filter(func(a: Dictionary) -> bool: return a.node.get_node("raeude").visible).size()
+
+
+func shown_dead(site_id: int) -> int:
+	return _dead.get(site_id, []).size()
 
 
 func _process(delta: float) -> void:
@@ -74,6 +90,28 @@ func _sync(site: RefCounted, visible_now: bool) -> void:
 			list.append({"node": node, "at": at, "target": at, "wait": _rng.randf_range(0.0, 5.0)})
 		for animal: Dictionary in list:
 			animal.node.visible = visible_now
+		if species == "schaf":
+			var sick := ceili(float(site.herd.scab) * list.size()) if Disease.visible(site.herd) else 0
+			for i in list.size():
+				list[i].node.get_node("raeude").visible = i < sick
+	_sync_dead(site, half, visible_now)
+
+
+func _sync_dead(site: RefCounted, half: Vector2, visible_now: bool) -> void:
+	var list: Array = _dead.get_or_add(site.id, [])
+	var wanted := mini(int(site.herd.dead), MAX_DEAD)
+	while list.size() > wanted:
+		list.pop_back().free()
+	while list.size() < wanted:
+		var node := _make_animal("rind")
+		var world: Vector2 = Placement.to_world(_random_spot(half * 0.8), site.position, site.yaw)
+		# auf der seite, die beine von sich gestreckt
+		node.position = Vector3(world.x, _map.terrain.height_at(world.x, world.y) + 0.35, world.y)
+		node.rotation = Vector3(PI / 2.0, _rng.randf() * TAU, 0.0)
+		add_child(node)
+		list.append(node)
+	for node: Node3D in list:
+		node.visible = visible_now
 
 
 func _half(site: RefCounted) -> Vector2:
@@ -137,4 +175,11 @@ func _make_animal(species: String) -> Node3D:
 	Shapes.box(node, Vector3(0.35, 0.3, 0.3), Vector3(size.x * 0.5 + 0.15, legs + size.y * 0.8, 0.0), look.head, 25.0)
 	Shapes.box(node, Vector3(0.12, 0.12, size.z * 0.8), Vector3(0.0, legs * 0.5, 0.0), look.head)
 	Shapes.box(node, Vector3(size.x * 0.8, legs, 0.1), Vector3(0.0, legs * 0.5, 0.0), look.head)
+	if species == "schaf":
+		var bare := Node3D.new()
+		bare.name = "raeude"
+		bare.visible = false
+		Shapes.box(bare, Vector3(size.x * 0.4, size.y * 0.55, size.z + 0.03), Vector3(size.x * 0.12, legs + size.y * 0.55, 0.0), BARE)
+		Shapes.box(bare, Vector3(size.x * 0.3, 0.03, size.z * 0.6), Vector3(-size.x * 0.25, legs + size.y + 0.01, 0.0), BARE)
+		node.add_child(bare)
 	return node

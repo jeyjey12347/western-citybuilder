@@ -24,6 +24,7 @@ func _state() -> WorldState:
 	state.rocks = []
 	state.wagon_position = Vector2(60, 0)
 	state.weather.still = true
+	state.disease_on = false
 	return state
 
 

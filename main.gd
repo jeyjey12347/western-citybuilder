@@ -35,6 +35,7 @@ const SaveGame = preload("res://sim/save_game.gd")
 const Weather = preload("res://sim/weather.gd")
 const FireView = preload("res://world/fire_view.gd")
 const Upkeep = preload("res://sim/upkeep.gd")
+const Disease = preload("res://sim/disease.gd")
 const Blaze = preload("res://sim/blaze.gd")
 const WeatherView = preload("res://world/weather_view.gd")
 const Daylight = preload("res://sim/daylight.gd")
@@ -377,7 +378,7 @@ func _show_herd_events() -> void:
 	for event: Dictionary in state.livestock.log:
 		if state.is_private(int(event.site)):
 			continue
-		_news(tr("MSG_HERD_" + String(event.kind)).format({"count": event.count, "animals": tr("ANIMALS_" + String(event.species))}), 8.0)
+		_news(tr("MSG_HERD_" + String(event.kind)).format({"count": event.count, "animals": tr(("ANIMAL_" if int(event.count) == 1 else "ANIMALS_") + String(event.species))}), 8.0)
 	state.livestock.log.clear()
 
 
@@ -467,6 +468,8 @@ func run_test_aid(kind: String) -> void:
 			_light_fire()
 		"age":
 			_age_buildings()
+		"sick":
+			_make_herds_sick()
 		"merchant":
 			_call_merchant()
 		"tenant":
@@ -689,6 +692,23 @@ func _light_fire() -> void:
 		hud.message(tr("MSG_TEST_NO_HOUSE"), 4.0)
 		return
 	Blaze.ignite(state, best.id)
+
+
+## zum prüfen: räude und rauschbrand auf deinen koppeln. fehlen die tiere, kommen welche dazu.
+func _make_herds_sick() -> void:
+	var own: Array = state.livestock.herd_sites(state).filter(func(s: RefCounted) -> bool: return not state.is_private(s.id))
+	if own.is_empty():
+		hud.message(tr("MSG_TEST_NO_HERD"), 4.0)
+		return
+	for site: RefCounted in own:
+		site.herd.schaf = maxi(int(site.herd.schaf), 10)
+		site.herd.rind = maxi(int(site.herd.rind), 4)
+		site.herd.scab = 0.3
+		site.herd.seen = true
+		site.herd.safe = 0
+		site.herd.shots = 0
+		state.livestock.note(site, "scab", "schaf", ceili(0.3 * int(site.herd.schaf)))
+		Disease.outbreak(state, site)
 
 
 ## zum prüfen: alle gebäude sind auf einen schlag vierzig punkte schlechter.

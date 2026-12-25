@@ -114,6 +114,19 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.5d (viehseuchen)
+
+`git pull`, `./start.sh`. du brauchst eine koppel (testhilfe "Baumaterial hinlegen" hilft beim bauen), dann testhilfe "Vieh krank machen". fehlen tiere, stellt sie welche dazu.
+
+1. **ansehen:** einige schafe haben kahle, rosa stellen, ein totes rind liegt auf der weide.
+2. **fenster der koppel** (`e` am zaun): es sagt, wie viele schafe befallen sind und wie viel räudebad ein bad braucht. der verkaufspreis der schafe ist halbiert.
+3. **kadaver:** "Kadaver verbrennen" wählen, einen stamm einlegen, linke maustaste halten.
+4. **baden:** räudebad in bozeman kaufen (planwagen, handel), "Schafe baden" wählen, einlegen, arbeiten. nach zwei tagen noch einmal: die räude ist weg.
+5. **hirte:** jemand mit dem auftrag "Vieh hüten" holt das räudebad selbst aus dem lager, wenn "Schafe baden" gewählt ist.
+6. **zu spät:** das zweite bad erst nach fünf tagen: es zählt wieder als erstes.
+
+bekannt: impfen gibt es erst ab 1897. ein badebecken sieht man noch nicht.
+
 ## test von 6.5c (verfall, ausbessern und feuer)
 
 `git pull`, `./start.sh`. testhilfen: "Gebäude altern lassen", "Feuer im nächsten Haus", "Dorf mit 45 Bewohnern", "Baumaterial hinlegen".

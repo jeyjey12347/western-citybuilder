@@ -26,6 +26,7 @@
 	{"id": "frischfleisch", "kg": 10, "max": 2, "stack": 4, "spoils": 2, "spoils_winter": 6, "food": 60, "ne": 12, "price": 1.8, "depth": 20},
 	{"id": "haut", "kg": 15, "max": 1, "stack": 4, "spoils": 8, "price": 0.7, "depth": 20},
 	{"id": "heu", "kg": 20, "max": 2, "stack": 4, "spoils": 120, "price": 0.15, "depth": 40},
+	{"id": "raeudebad", "kg": 5, "max": 4, "stack": 6, "price": 1.0, "depth": 20, "import": true},
 	{"id": "wolfsfell", "kg": 3, "max": 3, "stack": 6, "price": 2.5, "depth": 20},
 	{"id": "pumafell", "kg": 4, "max": 2, "stack": 4, "price": 3.0, "depth": 10},
 	{"id": "baerenfell", "kg": 15, "max": 1, "stack": 2, "price": 8.0, "depth": 10}

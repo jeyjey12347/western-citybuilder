@@ -10,6 +10,7 @@ signal eat_requested(good: String)
 signal travel_requested(id: String)
 
 const Upkeep = preload("res://sim/upkeep.gd")
+const Disease = preload("res://sim/disease.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const Storage = preload("res://sim/storage.gd")
 const Talk = preload("res://sim/talk.gd")
@@ -673,9 +674,16 @@ func _fill_station() -> void:
 	_title.text = tr("BUILDING_" + site.building)
 	if data.recipes.size() > 1:
 		var choice := _row_of_buttons()
+		var shown := 0
 		var chosen: String = site.recipe if site.recipe != "" else data.recipes[0].job
 		for entry: Dictionary in data.recipes:
 			var id: String = entry.job
+			if not site.herd.is_empty() and not Disease.offered(_state, _site, id):
+				continue
+			# nicht mehr als vier nebeneinander, sonst läuft die reihe aus dem fenster
+			if shown > 0 and shown % 4 == 0:
+				choice = _row_of_buttons()
+			shown += 1
 			var label := tr("JOB_" + id)
 			_button(choice, "recipe:" + id, tr("PANEL_CHOSEN").format({"job": label}) if id == chosen else label, func() -> void:
 				_state.set_recipe(_site, id)
@@ -727,10 +735,10 @@ func _fill_herd(site: RefCounted) -> void:
 				_note = tr("PANEL_HERD_NO_BUY")
 			_refresh.call_deferred())
 		if stock.count(herd, id) > 0:
-			_button(row, "sell:" + id, tr("PANEL_HERD_SELL").format({"animal": tr("ANIMAL_" + id), "price": Economy.text(stock.price(_state, id) * stock.sell_share)}), func() -> void:
-				_note = ""
-				stock.sell(_state, _site, id, 1)
+			_button(row, "sell:" + id, tr("PANEL_HERD_SELL").format({"animal": tr("ANIMAL_" + id), "price": Economy.text(stock.price(_state, id) * stock.sell_share * Disease.sale_share(_state, herd, id))}), func() -> void:
+				_note = "" if stock.sell(_state, _site, id, 1) > 0 else tr("PANEL_QUARANTINE")
 				_refresh.call_deferred())
+	_fill_disease(herd)
 	if stock.count(herd, "schaf") > 0:
 		_line(tr("PANEL_HERD_WOOL").format({"wool": _number(float(herd.wool))}))
 	var hay_row := _line(tr("PANEL_HERD_HAY").format({"hay": stock.hay_on_hand(site), "need": ceili(stock.daily_hay(_state, herd) * _state.catalog.days_per_season)}))
@@ -750,6 +758,27 @@ func _fill_herd(site: RefCounted) -> void:
 	_text(tr("PANEL_QUIET" if _state.predators.is_quiet(_state, _site) else "PANEL_GUARDS_HINT"))
 	if _note != "":
 		_text(_note)
+
+
+## was den tieren fehlt und was zu tun ist.
+func _fill_disease(herd: Dictionary) -> void:
+	if Disease.visible(herd):
+		_line(tr("PANEL_SCAB").format({"share": ceili(float(herd.scab) * 100.0), "packs": Disease.packs(_state, herd)}))
+	if int(herd.bath) > 0:
+		_line(tr("PANEL_BATH").format({"done": mini(int(herd.bath), int(herd.schaf)), "all": int(herd.schaf)}))
+	elif int(herd.dips) > 0:
+		var values: Dictionary = _state.livestock.disease
+		var first := int(herd.dip_day) + int(values.dip_first) - _state.day
+		if first > 0:
+			_line(tr("PANEL_DIP_WAIT").format({"days": first}))
+		else:
+			_line(tr("PANEL_DIP_NOW").format({"days": int(herd.dip_day) + int(values.dip_last) - _state.day}))
+	if int(herd.dead) > 0:
+		_line(tr("PANEL_BLACKLEG").format({"count": int(herd.dead)}))
+	elif int(herd.rind) > 0 and _state.day < int(herd.soil):
+		_line(tr("PANEL_SOIL"))
+	if int(herd.rind) > 0 and _state.day < int(herd.shots):
+		_line(tr("PANEL_SHOTS").format({"days": int(herd.shots) - _state.day}))
 
 
 ## was die goldwäsche über den fund sagt: restgold, ertrag, frost.

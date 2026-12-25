@@ -24,6 +24,11 @@ func _run() -> void:
 	await _frames(20)
 	var state: RefCounted = _main.state
 	_check(_main.hud.tutorial_text().contains("Maus"), "tutorial zeigt am anfang das erste ziel")
+	if "nur=seuche" in OS.get_cmdline_user_args():
+		await _sick_herd()
+		print("klicktest (nur seuche): %d fehlgeschlagen" % _failed)
+		quit(1 if _failed > 0 else 0)
+		return
 	if "nur=feuer" in OS.get_cmdline_user_args():
 		await _fire()
 		print("klicktest (nur feuer): %d fehlgeschlagen" % _failed)
@@ -80,6 +85,7 @@ func _run() -> void:
 	_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "klick ins spiel fängt die maus")
 
 	await _fire()
+	await _sick_herd()
 	await _map()
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -529,6 +535,34 @@ func _fire() -> void:
 	site.burning = 0.0
 	await _frames(20)
 	_check(_main.fire_view.count() == 0, "das feuer ist aus")
+
+
+## krankes vieh über die testhilfe, dann im fenster der koppel baden und den kadaver verbrennen lassen.
+func _sick_herd() -> void:
+	var state: RefCounted = _main.state
+	var at: Vector2 = state.home_camp + Vector2(0.0, 420.0)
+	var id: int = state.start_site("koppel", at.x, at.y, 0.0)
+	state.finish_site(id)
+	var herd: Dictionary = state.sites[id].herd
+	await _tap(KEY_ESCAPE)
+	await _click_menu("MENU_TESTAID")
+	await _click_menu("TEST_sick")
+	await _frames(5)
+	_check(herd.scab > 0.0 and herd.dead > 0, "krankes vieh über das menü")
+	for pair: Array in [["baden", "raeudebad"], ["kadaver", "stamm"]]:
+		for good: String in state.inventory.counts.keys():
+			state.inventory.remove(good, state.inventory.count(good))
+		state.inventory.add(pair[1], 1)
+		_main.panels.open_station(id)
+		await _frames(5)
+		await _click_button("recipe:" + pair[0])
+		_check(state.recipe(id).job == pair[0], "auftrag per klick: " + pair[0])
+		await _click_button("supply")
+		_check(state.sites[id].input.count(pair[1]) == 1, "material eingelegt: " + pair[1])
+		await _click_back()
+		state.produce(id, 1000.0)
+	_check(herd.dips == 1, "das erste bad ist fertig")
+	_check(herd.dead == 0, "der kadaver ist verbrannt")
 
 
 func _map() -> void:

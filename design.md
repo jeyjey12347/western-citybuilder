@@ -667,7 +667,7 @@ nicht gebaut: messer zum aufbrechen (das gewehr bleibt beim aufbrechen in der ha
 
 **lauf.** `tools/vieh_lauf.gd` (`jahre=20 heu=1 rinder=8 schafe=36`) spielt ein koppel über 20 jahre durch: bestand bleibt bei 8 und 36, verluste um ein tier im jahr, erlös etwa 110 $ im ersten jahr, fallend auf etwa 70 $, weil der markt ohne nachfrage der bewohner zuläuft. ohne heu (`heu=0`) verliert die herde in den milden wintern ein bis zwei tiere im jahr; der harte winter 1865/66 (der zufall wählt ihn im lauf) halbiert sie, nach zwei jahren ist sie wieder voll.
 
-**nicht gebaut:** raubtiere (6.5b: wolf, puma, bär, mit zaun, hund und jagd), seuchen und dürre, milch und butter, pferde und schweine, zucht nach rassen, verkauf von zuchttieren an bewohner, zaun mit tor und eigene hirten- oder hundefiguren.
+**nicht gebaut:** raubtiere (6.5b: wolf, puma, bär, mit zaun, hund und jagd), dürre (gebaut in 6.3b), seuchen (gebaut in 6.5d, siehe 9.27), milch und butter, pferde und schweine, zucht nach rassen, verkauf von zuchttieren an bewohner, zaun mit tor und eigene hirten- oder hundefiguren.
 
 ### 9.18 raubtiere (6.5b)
 
@@ -853,6 +853,29 @@ gerechnet wird einmal am tag aus dem tagebuch des wetters (`Weather.yesterday`),
 
 **nicht gebaut:** personen aus dem feuer retten, präriefeuer und brandschneisen, feuerwehr mit leiterwagen und spritze, feuerglocke mit ton, ruine als sichtbarer rest, verkohltes holz, sichtbare eimer in den händen der helfer.
 
+### 9.27 viehseuchen (6.5d)
+
+**historisch.** die [volkszählung von 1880, band 3](https://www2.census.gov/library/publications/decennial/1880/vol-03-agriculture/1880v3-26.pdf) nennt für montana genau zwei krankheiten, die zählen: *rauschbrand* (blackleg) als einzige ernste rinderkrankheit, drei bis fünf jahre oder länger verbreitet und 1880 fast abgeklungen, und *räude* (scab) bei schafen, jedes jahr neu eingeschleppt mit herden, die ins territorium getrieben wurden. gebadet wurde nach der schur. deshalb gibt es im spiel genau diese zwei, kein texasfieber und keine maul- und klauenseuche.
+- räudebad: tabak und schwefel, zweimal im abstand von [zehn bis zwanzig tagen](https://nzetc.victoria.ac.nz/tm/scholarly/tei-Stout29-t13-body-d9-d3.html), weil das erste bad die eier nicht tötet.
+- rauschbrand: verluste von [10 bis 20 % der jungrinder](https://www.ksre.k-state.edu/historicpublications/pubs/STB010.pdf) vor der impfung, vor allem im frühling und herbst. [ab 1897](https://mocat.library.unt.edu/catalog/31-ch266) warb das landwirtschaftsministerium für die impfung; 1902 verteilte montana [30 295 dosen umsonst](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9328262/).
+- 1883 gründeten sich die [wollzüchter montanas](https://mtsheep.org/about-us/), die räude war eines ihrer hauptthemen. das spiel setzt kontrolle und quarantäne auf dieses jahr; das genaue datum des gesetzes habe ich nicht gefunden.
+
+**räude** (`herd.scab`, anteil der befallenen schafe):
+- kommt mit gekauften schafen (0,8 % je tier), mit durchziehenden herden im frühling und sommer (3 % je jahr, ab 1869 12 %) und von einer koppel bis 150 m entfernt. ab 1883 nur ein drittel davon.
+- breitet sich über ein halbes jahr in der herde aus. sichtbar ab 12 %: meldung, kahle stellen an den schafen, zeile im fenster der koppel.
+- folgen bei vollem befall: 70 % weniger wolle, 40 % weniger lämmer, etwa jedes vierte schaf stirbt im jahr, im winter doppelt so schnell. verkauf zum halben preis, ab 1883 gar nicht.
+- auftrag "Schafe baden": ein paket räudebad (1 $, aus bozeman, vom händler) reicht für 20 schafe. das zweite bad muss 2 bis 4 spieltage nach dem ersten kommen (ein spieltag sind sechs echte), sonst zählt es wieder als erstes. danach 10 tage schutz. vorbeugend baden geht auch.
+
+**rauschbrand:** nur im frühling und herbst, 8 % je koppel und jahr, von 1875 bis 1880 30 %. es trifft 10 bis 25 % der jungen tiere, meist ein rind. die krankheit ist nicht heilbar.
+- der kadaver muss weg: auftrag "Kadaver verbrennen", ein stamm. bleibt er liegen, stirbt mit 20 % je tag ein weiteres rind, und ab dem zweiten tag ist die weide drei jahre lang verseucht (doppeltes risiko).
+- ab 1897 auftrag "Rinder impfen", kostenlos, hält ein jahr.
+
+**bauern** erledigen das nebenbei und zahlen räudebad und holz aus ihrer kasse.
+
+**gemessen** (`tools/seuchen_lauf.gd`, 20 läufe über 41 jahre, 8 rinder und 36 schafe): ohne pflege fällt die wolle von 23 auf 10 einheiten im jahr, und je zehn jahre sterben 38 bis 115 schafe. mit pflege kostet die räude 0,4 pakete im jahr und kein schaf. an rauschbrand sterben mit pflege je zehn jahre ein bis zwei rinder, ohne 2 bis 12 und am meisten von 1875 bis 1880. ein bauer hält damit 6 bis 7 jahre durch (vorher 7).
+
+**spielwerte:** alle prozente je koppel, das tempo der ansteckung, der preis des räudebads. **nicht gebaut:** krankheiten der bewohner (kommen mit arzt und brunnen), pferdekrankheiten, giftpflanzen, tierarzt und inspektor als figuren, ein sichtbares badebecken, fleisch kranker tiere.
+
 ## 10. bewohner
 
 ### 10.1 person
@@ -946,7 +969,7 @@ nur bei beidseitiger herausforderung: blick halten, signal nach zufälligen 1,5�
 ### 12.5 weitere gefahren
 | gefahr | auslöser | gegenmittel |
 |---|---|---|
-| seuche | abort näher als 20 m am brunnen, überbelegung | brunnen, arzt, trennung |
+| seuche (menschen; für tiere siehe 9.27) | abort näher als 20 m am brunnen, überbelegung | brunnen, arzt, trennung |
 | dürre (gebaut, 9.24) | entsteht aus dem wetter, feld für feld | vorräte, bewässerung |
 | präriefeuer | dürre und gewitter | brandschneise, löschtrupp |
 | schneesturm (gebaut, 9.23) | etwa alle zwei jahre | brennholz, heu, vorräte |

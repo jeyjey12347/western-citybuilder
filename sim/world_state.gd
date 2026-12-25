@@ -87,6 +87,9 @@ var weather_log: Array = []
 ## feuer und einsturz, bis es jemand abholt: {"kind", "building", "near"}
 var fire_log: Array = []
 var fire_rng := RandomNumberGenerator.new()
+## zufall der viehseuchen; aus nur für tests, die etwas anderes prüfen
+var disease_rng := RandomNumberGenerator.new()
+var disease_on := true
 ## das dorf weiß, dass es brennt: alle löschen, niemand schläft
 var fire_alarm := false
 ## tage ohne regen

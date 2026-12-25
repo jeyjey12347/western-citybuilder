@@ -3,6 +3,7 @@ extends RefCounted
 ## die herde liegt am gebäude (`site.herd`): {"rind", "schaf", "wool", "fed", "pantry", "carry"}.
 
 const Economy = preload("res://sim/economy.gd")
+const Disease = preload("res://sim/disease.gd")
 
 const SPRING := 0
 const SUMMER := 1
@@ -18,6 +19,8 @@ var winter_loss := {}
 var hard_chance := 0.1
 var sell_share := 0.85
 var start := {}
+## werte der seuchen, siehe disease.gd
+var disease := {}
 ## belegte harte winter (jahr, in dem der winter beginnt)
 var historic_hard: Array = []
 ## nur für tests: diese jahre haben einen harten winter, null = nach dem jahr gewürfelt
@@ -33,16 +36,23 @@ func _init(data: Dictionary) -> void:
 	historic_hard = data.get("hard_winter_years", [])
 	sell_share = float(data.get("sell_share", 0.85))
 	start = data.get("start", {})
+	disease = data.get("disease", {})
 
 
 static func fresh() -> Dictionary:
-	return {"rind": 0, "schaf": 0, "wool": 0.0, "fed": 0.0, "pantry": 0.0, "carry": {"rind": 0.0, "schaf": 0.0, "born_rind": 0.0, "born_schaf": 0.0}}
+	var herd := {"rind": 0, "schaf": 0, "wool": 0.0, "fed": 0.0, "pantry": 0.0, "carry": {"rind": 0.0, "schaf": 0.0, "born_rind": 0.0, "born_schaf": 0.0, "scab": 0.0}}
+	herd.merge(Disease.FRESH)
+	return herd
 
 
 func _record(event: Dictionary) -> void:
 	log.append(event)
 	if log.size() > 60:
 		log.pop_front()
+
+
+func note(site: RefCounted, kind: String, id: String, amount: int) -> void:
+	_record({"site": site.id, "kind": kind, "species": id, "count": amount})
 
 
 func ids() -> Array:
@@ -87,6 +97,7 @@ func buy(state: RefCounted, site_id: int, id: String, amount: int) -> int:
 	if bought > 0:
 		state.pay("vieh", -cost * bought)
 		herd[id] = count(herd, id) + bought
+		Disease.bought(state, state.sites[site_id], id, bought)
 		state.changed.emit("herd", site_id)
 	return bought
 
@@ -95,9 +106,10 @@ func sell(state: RefCounted, site_id: int, id: String, amount: int) -> int:
 	var herd := _herd(state, site_id)
 	if herd.is_empty() or not species.has(id):
 		return 0
-	var sold := clampi(amount, 0, count(herd, id))
+	var worth := Disease.sale_share(state, herd, id)
+	var sold := clampi(amount, 0, count(herd, id)) if worth > 0.0 else 0
 	if sold > 0:
-		state.pay("vieh", Economy.cents(price(state, id) * sell_share * sold))
+		state.pay("vieh", Economy.cents(price(state, id) * sell_share * worth * sold))
 		herd[id] = count(herd, id) - sold
 		_clamp_wool(herd)
 		state.changed.emit("herd", site_id)
@@ -153,11 +165,12 @@ func new_day(state: RefCounted) -> void:
 	var in_season: int = state.day % state.catalog.days_per_year % state.catalog.days_per_season
 	for site: RefCounted in herd_sites(state):
 		var herd: Dictionary = site.herd
-		herd.wool = minf(float(herd.wool) + wool_cap(herd) / float(state.catalog.days_per_year), wool_cap(herd))
+		herd.wool = minf(float(herd.wool) + wool_cap(herd) * Disease.wool_share(state, herd) / float(state.catalog.days_per_year), wool_cap(herd))
 		if season == WINTER:
 			_feed(state, site)
 		elif season == SPRING and in_season == state.catalog.days_per_season / 2:
 			_births(state, site)
+	Disease.new_day(state)
 
 
 func _feed(state: RefCounted, site: RefCounted) -> void:
@@ -184,7 +197,7 @@ func _births(state: RefCounted, site: RefCounted) -> void:
 	var herd: Dictionary = site.herd
 	for id: String in species:
 		var key := "born_" + id
-		var total := count(herd, id) * float(species[id].births) + float(herd.carry.get(key, 0.0))
+		var total := count(herd, id) * float(species[id].births) * Disease.birth_share(state, herd, id) + float(herd.carry.get(key, 0.0))
 		var whole := floori(total)
 		herd.carry[key] = total - whole
 		if whole > 0:
@@ -302,6 +315,7 @@ func stock_start(state: RefCounted, site_id: int) -> void:
 		return
 	for id: String in start:
 		herd[id] = int(start[id])
+	Disease.bought(state, state.sites[site_id], "schaf", count(herd, "schaf"))
 	herd.dog = true
 	herd.wool = wool_cap(herd) / 2.0
 	state.changed.emit("herd", site_id)
@@ -312,6 +326,9 @@ func blocked(state: RefCounted, site_id: int, job: String) -> bool:
 	var herd := _herd(state, site_id)
 	if herd.is_empty():
 		return false
+	if job in Disease.JOBS:
+		# ein bauer pflegt sein vieh nebenbei (disease.gd), sonst badet er aus langeweile gesunde schafe
+		return state.is_private(site_id) or Disease.blocked(state, herd, job)
 	match job:
 		"scheren":
 			return float(herd.wool) < 1.0
@@ -336,6 +353,8 @@ func apply(state: RefCounted, site_id: int, job: String) -> void:
 	var herd := _herd(state, site_id)
 	if herd.is_empty():
 		return
+	if job in Disease.JOBS:
+		Disease.apply(state, state.sites[site_id], job)
 	match job:
 		"scheren":
 			herd.wool = maxf(float(herd.wool) - 1.0, 0.0)
@@ -362,4 +381,5 @@ static func from_saved(data: Dictionary) -> Dictionary:
 	herd.pantry = float(data.get("pantry", 0.0))
 	for key: String in herd.carry:
 		herd.carry[key] = float(data.get("carry", {}).get(key, 0.0))
+	herd.merge(Disease.from_saved(data), true)
 	return herd
