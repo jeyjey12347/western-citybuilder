@@ -10,7 +10,7 @@ signal test_requested(kind: String)
 
 const Settings = preload("res://core/settings.gd")
 const Economy = preload("res://sim/economy.gd")
-const TEST_AIDS := ["material", "money", "season", "weather", "disaster", "merchant", "tenant", "treasury", "taxes", "residents", "village", "tutorial", "skip_tutorial", "hunt", "predators", "travel", "load", "clear"]
+const TEST_AIDS := ["material", "money", "season", "weather", "disaster", "fire", "age", "merchant", "tenant", "treasury", "taxes", "residents", "village", "tutorial", "skip_tutorial", "hunt", "predators", "travel", "load", "clear"]
 const Bindings = preload("res://core/input_bindings.gd")
 const SaveGame = preload("res://sim/save_game.gd")
 const GameClock = preload("res://sim/game_clock.gd")
@@ -241,8 +241,14 @@ func _build_main() -> void:
 ## hilfen zum ausprobieren, solange das spiel entsteht.
 func _build_testaid() -> void:
 	var box := _new_page("testaid", "MENU_TESTAID")
+	# zwei spalten, sonst ragt die liste aus dem bild
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	box.add_child(grid)
 	for kind: String in TEST_AIDS:
-		test_buttons[kind] = _button(box, "TEST_" + kind, func() -> void:
+		test_buttons[kind] = _button(grid, "TEST_" + kind, func() -> void:
 			test_requested.emit(kind)
 			close())
 	_button(box, "MENU_BACK", back)

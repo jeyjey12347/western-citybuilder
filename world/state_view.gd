@@ -2,11 +2,15 @@ extends Node3D
 ## zeichnet den spielstand: liegende waren, baustellen, gebäude. hört auf state.changed.
 
 const Shapes = preload("res://world/shapes.gd")
+const Upkeep = preload("res://sim/upkeep.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const TestMap = preload("res://world/test_map.gd")
 const Placement = preload("res://sim/placement.gd")
 const Site = preload("res://sim/site.gd")
 
+## verwittertes holz wird grau; je stufe des verfalls ein stück mehr
+const WORN := Color(0.36, 0.35, 0.33)
+const WORN_STEP := 0.13
 const COLORS := {
 	"holz": Color(0.5, 0.34, 0.19),
 	"dach": Color(0.33, 0.22, 0.14),
@@ -155,13 +159,14 @@ func _refresh_site(id: int) -> void:
 		_refresh_stock(id)
 		return
 	var done := site.complete()
+	var worn := Upkeep.look(site) * WORN_STEP
 	for i: int in site.placed:
 		var target := {"kind": "part", "site": id, "part": i}
 		if done:
 			target = {"kind": "building", "site": id}
 		var body := Shapes.body(node, Shapes.WORLD, target)
 		for entry: Dictionary in site.parts[i].boxes:
-			draw_box(node, entry, COLORS.get(entry.color, Color.GRAY))
+			draw_box(node, entry, COLORS.get(entry.color, Color.GRAY).lerp(WORN, worn))
 			Shapes.collider(body, _vector(entry.size), _vector(entry.at), entry.tilt)
 	if building.get("plot", false):
 		_add_plot(node, id, site, building.size)

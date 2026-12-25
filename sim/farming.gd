@@ -24,6 +24,17 @@ static func fresh() -> Dictionary:
 	return {"crop": "getreide", "stage": "brach", "care": false}
 
 
+static func from_saved(saved: Dictionary) -> Dictionary:
+	var field := {"crop": saved.crop, "stage": saved.stage, "care": bool(saved.care)}
+	if saved.has("water"):
+		field.water = clampf(float(saved.water), 0.0, 1.0)
+	if saved.has("dry"):
+		field.dry = int(saved.dry)
+	if saved.has("hail"):
+		field.hail = bool(saved.hail)
+	return field
+
+
 ## alles auf anfang, nur die frucht bleibt gewählt.
 static func reset(site: RefCounted) -> void:
 	site.field = {"crop": site.field.crop, "stage": "brach", "care": false}

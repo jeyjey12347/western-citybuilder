@@ -24,6 +24,11 @@ func _run() -> void:
 	await _frames(20)
 	var state: RefCounted = _main.state
 	_check(_main.hud.tutorial_text().contains("Maus"), "tutorial zeigt am anfang das erste ziel")
+	if "nur=feuer" in OS.get_cmdline_user_args():
+		await _fire()
+		print("klicktest (nur feuer): %d fehlgeschlagen" % _failed)
+		quit(1 if _failed > 0 else 0)
+		return
 
 	_main._on_special({"kind": "wagon"})
 	await _double_click_slot("other", state.wagon_storage.layout.slots.find("plane"))
@@ -74,6 +79,7 @@ func _run() -> void:
 	await _click(Vector2(root.size) / 2.0)
 	_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "klick ins spiel fängt die maus")
 
+	await _fire()
 	await _map()
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -354,10 +360,14 @@ func _hunt() -> void:
 
 ## testhilfe im menü, dann jemanden ansehen, ansprechen und anheuern.
 func _village() -> void:
+	var before: int = _main.population.count()
+	# je nach tempo der grafik kommt genau jetzt auch jemand von selbst an
+	var newcomers: Array = []
+	_main.population.arrived.connect(func(r: RefCounted) -> void: newcomers.append(r))
 	await _tap(KEY_ESCAPE)
 	await _click_menu("MENU_TESTAID")
 	await _click_menu("TEST_residents")
-	_check(_main.population.count() == 10, "bewohner über das menü herbeirufen")
+	_check(_main.population.count() == before + 10 + newcomers.size(), "bewohner über das menü herbeirufen: vorher %d, zugezogen %d, jetzt %d" % [before, newcomers.size(), _main.population.count()])
 	_check(not paused, "nach der testhilfe läuft das spiel weiter")
 	_main.clock.total_minutes = floorf(_main.clock.total_minutes / 1440.0) * 1440.0 + 9.0 * 60.0
 	while _main.clock.day_index() % 7 == 6:
@@ -471,6 +481,56 @@ func _trade() -> void:
 
 
 ## karte mit m öffnen, mit dem rad zoomen, einen ort auf dem blatt anklicken und hinreisen.
+## ausbessern mit der maus, dann brennt das haus: ein eimer mit e.
+func _fire() -> void:
+	var state: RefCounted = _main.state
+	var spot := Vector2.INF
+	for ring in range(6, 60):
+		for step in 16:
+			var at: Vector2 = state.home_camp + Vector2.from_angle(step * TAU / 16.0) * ring * 3.0
+			if spot == Vector2.INF and state.placement_problem("vorratsschuppen", at.x, at.y, 0.0) == "":
+				spot = at
+	var id: int = state.start_site("vorratsschuppen", spot.x, spot.y, 0.0)
+	state.finish_site(id)
+	var site: RefCounted = state.sites[id]
+	site.condition = 60.0
+	var body: Vector3 = _main.state_view.site_nodes[id].position
+	var depth: float = state.catalog.buildings.vorratsschuppen.size[1]
+	for good: String in state.inventory.counts.keys():
+		state.inventory.remove(good, state.inventory.count(good))
+	state.inventory.add(preload("res://sim/upkeep.gd").good_for(site), 1)
+	state.sync_loadout()
+	state.loadout.select_item("hammer")
+	for way: Vector3 in [Vector3(0.0, 0.0, 1.0), Vector3(0.0, 0.0, -1.0), Vector3(1.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0)]:
+		await _stand(body + way * (depth / 2.0 + 1.4), body + Vector3(0.0, 1.1, 0.0))
+		if _main.interaction.target.get("site", -1) == id:
+			break
+	_check(_main.interaction.target.get("site", -1) == id, "vor dem schuppen")
+	# fast fertig, denn mit software-grafik dauert ein ganzes stück zu lange
+	state.progress["mend:%d" % id] = state.catalog.minutes_per_part("vorratsschuppen") - 1.0
+	await _mouse(true)
+	await _until(func() -> bool: return site.condition > 60.0)
+	await _mouse(false)
+	_check(site.condition > 60.0, "mit hammer und holz ausgebessert: %.0f, hinweis %s" % [site.condition, _main.interaction._hint(_main.interaction.target)])
+	await _tap(KEY_ESCAPE)
+	await _click_menu("MENU_TESTAID")
+	await _click_menu("TEST_fire")
+	await _frames(5)
+	_check(state.has_fire(), "feuer über das menü")
+	for other: RefCounted in state.burning():
+		if other != site:
+			other.burning = 0.0
+	site.burning = 0.5
+	await _frames(20)
+	_check(_main.fire_view.count() == 1, "flammen sind zu sehen")
+	state.bucket = true
+	await _tap(KEY_E)
+	_check(not state.bucket, "mit e gelöscht")
+	site.burning = 0.0
+	await _frames(20)
+	_check(_main.fire_view.count() == 0, "das feuer ist aus")
+
+
 func _map() -> void:
 	var state: RefCounted = _main.state
 	state.weather.still = true

@@ -25,6 +25,8 @@ const Bank = preload("res://sim/bank.gd")
 const Saloon = preload("res://sim/saloon.gd")
 const Carter = preload("res://sim/carter.gd")
 const Hardship = preload("res://sim/hardship.gd")
+const Upkeep = preload("res://sim/upkeep.gd")
+const Blaze = preload("res://sim/blaze.gd")
 const Placer = preload("res://sim/placer.gd")
 const DataLoader = preload("res://core/data_loader.gd")
 
@@ -42,7 +44,7 @@ const MAX_FARMERS := 4
 const STATION_ORDERS := ["saegen", "mahlen", "backen", "brechen", "schmieden", "schreinern", "schneidern", "waschen", "hueten"]
 const PATHS_PER_CALL := 4
 ## arbeit unter freiem himmel
-const OUTDOOR := ["faellen", "holen", "bauen", "brechen", "feld", "waschen", "hueten", "tragen"]
+const OUTDOOR := ["faellen", "holen", "bauen", "brechen", "feld", "waschen", "hueten", "tragen", "ausbessern"]
 ## so weit weg braucht niemand einen richtigen weg
 const PATH_RANGE := 200.0
 
@@ -71,6 +73,8 @@ var _paths_left := PATHS_PER_CALL
 ## wie das wetter wege und arbeit im freien bremst, einmal je stunde nachgesehen
 var _pace := 1.0
 var _outdoors := 1.0
+## das nächste feuer im dorf, zu dem alle laufen (-1 = keines)
+var _fire_id := -1
 
 
 static func load_data() -> Dictionary:
@@ -253,7 +257,7 @@ func _seat(r: Resident, radius: float) -> Vector2:
 func free_beds() -> int:
 	var beds := -1
 	for site: RefCounted in state.near_sites():
-		if site.complete():
+		if state.usable(site):
 			beds += int(state.catalog.buildings[site.building].get("beds", 0))
 	for r: Resident in residents.values():
 		if not r.test:
@@ -264,7 +268,7 @@ func free_beds() -> int:
 ## wer kein dach hat, bekommt das beste freie bett. eines bleibt immer für dich.
 func assign_homes() -> void:
 	var places: Array = []
-	var sites := state.near_sites().filter(func(s: RefCounted) -> bool: return s.complete() and state.catalog.buildings[s.building].has("beds"))
+	var sites := state.near_sites().filter(func(s: RefCounted) -> bool: return state.usable(s) and state.catalog.buildings[s.building].has("beds"))
 	sites.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return state.catalog.buildings[a.building].beds > state.catalog.buildings[b.building].beds)
 	for site: RefCounted in sites:
 		for i in int(state.catalog.buildings[site.building].beds):
@@ -293,6 +297,9 @@ static func is_sunday(minutes: float) -> bool:
 ## was nach plan dran ist (design 10.4).
 func plan(_r: Resident, minutes: float) -> String:
 	var hour := fmod(minutes, 1440.0) / 60.0
+	# feuer geht allem vor, auch dem schlaf
+	if _fire_id >= 0 and not _r.test and _r.hurt_until <= int(minutes / 1440.0):
+		return "loeschen"
 	# wer im saloon sitzt, bleibt bis elf
 	if hour >= 22.0 and hour < Saloon.CLOSING_HOUR and _bar_id >= 0 and _r.hurt_until <= int(minutes / 1440.0) and Saloon.visits(self, _r, int(minutes / 1440.0)):
 		return "feuer"
@@ -318,10 +325,38 @@ func plan(_r: Resident, minutes: float) -> String:
 
 ## lässt `minutes` spielminuten vergehen. jeder ist höchstens eine minute hinterher.
 func advance(minutes: float) -> void:
+	_look_for_fire()
+	if minutes > 1.0 and state.has_fire():
+		# solange es brennt, zählt jede minute
+		for i in ceili(minutes):
+			_advance(minf(1.0, minutes - i))
+		return
+	_advance(minutes)
+
+
+func _look_for_fire() -> void:
+	_fire_id = -1
+	if not state.fire_alarm:
+		return
+	for site: RefCounted in state.burning():
+		if state.is_near(site.position):
+			_fire_id = site.id
+			return
+
+
+func _advance(minutes: float) -> void:
 	var before := total_minutes
 	total_minutes += minutes
 	state.weather.advance_to(total_minutes)
 	_paths_left = PATHS_PER_CALL
+	if int(before) != int(total_minutes):
+		if state.has_fire():
+			Blaze.step(state, self)
+			_look_for_fire()
+		else:
+			state.fire_alarm = false
+			if state.buckets_thrown > 0:
+				Blaze.thank(state, self)
 	if int(before / 60.0) != int(total_minutes / 60.0):
 		_hourly()
 	if _queue.is_empty():
@@ -339,6 +374,8 @@ func advance(minutes: float) -> void:
 func _hourly() -> void:
 	_pace = state.weather.walk_factor()
 	_outdoors = state.weather.work_factor()
+	Blaze.hour(state)
+	_look_for_fire()
 	var bar := Saloon.site(state)
 	_bar_id = bar.id if bar != null else -1
 	var day := int(total_minutes / 1440.0)
@@ -366,6 +403,9 @@ func _step(r: Resident) -> void:
 			_start_standing(r)
 	r.previous = r.position
 	match now:
+		"loeschen":
+			if state.sites.has(_fire_id):
+				_walk_to(r, _around(state.sites[_fire_id], r))
 		"schlafen", "aufstehen", "unterstand":
 			_walk_to(r, door(r))
 		"essen":
@@ -433,7 +473,13 @@ func orders() -> Array:
 	if _has_stores():
 		result.append("tragen")
 		result.append("fuhrmann")
+	if _anything_to_mend():
+		result.append("ausbessern")
 	return result
+
+
+func _anything_to_mend() -> bool:
+	return state.near_sites().any(func(s: RefCounted) -> bool: return Upkeep.wants_mending(s) and not state.is_private(s.id))
 
 
 func _has_stores() -> bool:
@@ -459,6 +505,8 @@ func _missing_for(order: String) -> String:
 	# am goldfund ruht die arbeit bei frost und ohne gold: dafür zahlt man keinen lohn
 	if order == "waschen" and _stations(order).all(func(id: int) -> bool: return Placer.halted(state, id)):
 		return "HIRE_FROZEN"
+	if order == "ausbessern" and not _anything_to_mend():
+		return "HIRE_NOTHING_BROKEN"
 	if order == "feld" and _fields().is_empty():
 		return "HIRE_NO_FIELD"
 	return ""
@@ -581,6 +629,8 @@ func _work(r: Resident) -> void:
 			busy = _work_carry(r)
 		"fuhrmann":
 			busy = _work_wagon(r)
+		"ausbessern":
+			busy = _work_mend(r)
 		"betrieb":
 			busy = _work_business(r)
 	if busy:
@@ -717,6 +767,48 @@ func _watch_herd(r: Resident) -> bool:
 	return true
 
 
+## ein platz im ring um ein brennendes haus.
+func _around(site: RefCounted, r: Resident) -> Vector2:
+	var size: Array = state.catalog.buildings[site.building].size
+	return site.position + Vector2.from_angle(r.id * 2.39996) * (maxf(size[0], size[1]) / 2.0 + 3.0)
+
+
+## der betrieb ist abgebrannt: der besitzer steht wieder ohne da.
+func lose_business(site_id: int) -> void:
+	if state.is_private(site_id):
+		Business.close(state, self, site_id)
+
+
+## baustoff holen und das nächste heruntergekommene haus ausbessern.
+func _work_mend(r: Resident) -> bool:
+	if Hauling.step(self, r):
+		return true
+	var site_id := int(r.job_key.get_slice(":", 1)) if r.job_key.begins_with("mend:") else -1
+	if site_id < 0 or not state.sites.has(site_id) or state.sites[site_id].condition >= 100.0 or state.sites[site_id].burning > 0.0:
+		site_id = -1
+		var best := INF
+		for site: RefCounted in state.near_sites():
+			var gap := r.position.distance_squared_to(site.position)
+			if gap < best and Upkeep.wants_mending(site) and not state.is_private(site.id) and not _taken("mend:%d" % site.id, r):
+				best = gap
+				site_id = site.id
+		if site_id < 0:
+			_release(r)
+			return false
+		_reserve(r, "mend:%d" % site_id)
+	return _mend_here(r, site_id)
+
+
+func _mend_here(r: Resident, site_id: int) -> bool:
+	var site: RefCounted = state.sites[site_id]
+	var good := Upkeep.good_for(site)
+	if int(site.pile.get(good, 0)) > 0:
+		if _walk_to(r, _beside(site), 1.2):
+			state.mend_from_pile(site_id, _work_speed(r))
+		return true
+	return Hauling.find_for(self, r, "fix:%d" % site_id, [good]) and Hauling.step(self, r)
+
+
 func _farmers(site_id: int, except: Resident) -> int:
 	var total := 0
 	for other: Resident in residents.values():
@@ -800,6 +892,8 @@ func _work_business(r: Resident) -> bool:
 				return true
 		if Hauling.find_for(self, r, "pile:%d" % id, site.missing().keys()):
 			return Hauling.step(self, r)
+	elif site.condition < Upkeep.SHABBY and Upkeep.wants_mending(site) and _mend_here(r, id):
+		return true
 	elif state.is_shop(site):
 		if Hauling.find_for(self, r, "store:%d" % id, state.catalog.buildings[site.building].sells):
 			return Hauling.step(self, r)
@@ -844,6 +938,8 @@ func satisfaction_parts(r: Resident) -> Dictionary:
 	for other: Resident in residents.values():
 		if other != r and other.position.distance_to(r.position) < 40.0:
 			neighbours += 1
+	if state.sites.has(r.home) and state.sites[r.home].condition < Upkeep.SHABBY:
+		home -= 10.0
 	var day := int(total_minutes / 1440.0)
 	# in einem kalten haus wohnt keiner gern
 	if r.cold_day >= day - 1:

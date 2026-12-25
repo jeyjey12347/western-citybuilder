@@ -114,6 +114,21 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 6.5c (verfall, ausbessern und feuer)
+
+`git pull`, `./start.sh`. testhilfen: "Gebäude altern lassen", "Feuer im nächsten Haus", "Dorf mit 45 Bewohnern", "Baumaterial hinlegen".
+
+1. **verfall:** "Gebäude altern lassen" drücken. das holz wird grauer, der hinweis am haus nennt den zustand, die übersicht (`i`) hat unten eine liste "Auszubessern".
+2. **ausbessern:** hammer in die hand, den genannten baustoff in die hände, am haus linke maustaste halten.
+3. **ausbessern lassen:** jemanden ansprechen, "Gebäude ausbessern". baustoff muss irgendwo liegen.
+4. **unbrauchbar:** zweimal altern lassen (unter 20 %): dort schläft und arbeitet niemand mehr.
+5. **feuer:** neben ein haus stellen, "Feuer im nächsten Haus". am brunnen oder bach `e` (eimer füllen), am haus `e` (löschen), mehrmals. oben links steht, wo es brennt.
+6. **mit dorf:** dasselbe mit "Dorf mit 45 Bewohnern": nach ein paar sekunden laufen alle hin.
+7. **bei wind:** "Nächstes Wetter" bis chinook, häuser dicht beieinander: springt das feuer über?
+8. **fps mit `F3`** während eines großen feuers.
+
+bekannt: keine töne, keine sichtbaren eimer bei den helfern, vom abgebrannten haus bleibt nichts stehen. leute retten, präriefeuer und feuerwehrgeräte gibt es noch nicht.
+
 ## test von 6.6 (karte und schnellreise)
 
 `git pull`, `./start.sh`.

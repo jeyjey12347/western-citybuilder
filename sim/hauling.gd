@@ -1,9 +1,10 @@
 extends RefCounted
 ## wer was wohin trägt. eine beförderung ist {"from", "to", "good", "amount"}.
-## orte: "item:<nr>", "store:<nr>", "out:<nr>", "in:<nr>", "pile:<nr>", "wagon:0".
+## orte: "item:<nr>", "store:<nr>", "out:<nr>", "in:<nr>", "pile:<nr>", "fix:<nr>" (baustoff zum ausbessern), "wagon:0".
 ## was schon jemand holt oder bringt, zählt mit, damit nichts doppelt geholt wird.
 
 const Placement = preload("res://sim/placement.gd")
+const Upkeep = preload("res://sim/upkeep.gd")
 const Economy = preload("res://sim/economy.gd")
 
 const CARRY_KG := 30.0
@@ -28,6 +29,8 @@ static func _exists(state: RefCounted, place: String) -> bool:
 			return state.sites.has(id) and state.sites[id].input != null
 		"pile":
 			return state.sites.has(id) and not state.sites[id].complete()
+		"fix":
+			return state.sites.has(id) and Upkeep.wants_mending(state.sites[id])
 		"wagon":
 			return state.wagon_here()
 	return false
@@ -94,6 +97,8 @@ static func room(people: RefCounted, place: String, good: String) -> int:
 	match _kind(place):
 		"pile":
 			return int(site.missing().get(good, 0)) - incoming(people, place, good)
+		"fix":
+			return Upkeep.pieces(site) - int(site.pile.get(good, 0)) - incoming(people, place, good) if good == Upkeep.good_for(site) else 0
 		"in":
 			return state.input_max(id) - site.input.count(good) - incoming(people, place, good)
 		"store":
@@ -263,7 +268,7 @@ static func find_for(people: RefCounted, r: RefCounted, to: String, goods: Array
 
 ## geht diese beförderung in einen betrieb, der jemandem gehört?
 static func _private(state: RefCounted, place: String) -> bool:
-	return _kind(place) in ["pile", "in", "store"] and state.is_private(_number(place))
+	return _kind(place) in ["pile", "fix", "in", "store"] and state.is_private(_number(place))
 
 
 ## einen betrieb mit rohstoffen versorgen.
@@ -425,6 +430,9 @@ static func _deliver(people: RefCounted, r: RefCounted) -> void:
 	match _kind(to):
 		"pile":
 			state.add_to_pile(id, r.carrying, r.carried)
+			r.carried = 0
+		"fix":
+			state.sites[id].pile[r.carrying] = int(state.sites[id].pile.get(r.carrying, 0)) + r.carried
 			r.carried = 0
 		"in":
 			state.sites[id].input.add(r.carrying, r.carried)

@@ -2,6 +2,7 @@ extends Node3D
 ## was die figur ansieht und tut: fällen, sägen, sammeln, tragen, bauen.
 
 const Shapes = preload("res://world/shapes.gd")
+const Upkeep = preload("res://sim/upkeep.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const Player = preload("res://player/player.gd")
 const Hud = preload("res://ui/hud.gd")
@@ -318,6 +319,10 @@ func shoot() -> void:
 
 ## taste "benutzen".
 func act_interact(what: Dictionary) -> void:
+	if _burns(what):
+		# löschen darf jeder, auch beim nachbarn
+		hud.message(tr("MSG_THROWN" if state.throw_bucket(what.site) else "MSG_BUCKET_EMPTY"), 3.0)
+		return
 	if what.kind in ["pile", "ghost", "part"] and state.is_private(what.site):
 		# seine baustelle: nichts anfassen, nur nachsehen, wie weit er ist
 		if special.is_valid():
@@ -337,11 +342,36 @@ func act_interact(what: Dictionary) -> void:
 			else:
 				hud.message(tr("MSG_NOT_REMOVABLE"))
 		_:
+			if (what.kind == "water" or (what.kind == "building" and _is_water(what.site))) and _fill_bucket():
+				return
 			# am betrieb legt man zuerst ein, was man in den händen hat
 			if what.kind == "building" and state.supply(what.site) > 0:
 				return
 			if special.is_valid():
 				special.call(what)
+
+
+func _burns(what: Dictionary) -> bool:
+	return what.get("kind", "") == "building" and state.sites.has(what.site) and state.sites[what.site].burning > 0.0
+
+
+func _is_water(site_id: int) -> bool:
+	return state.catalog.buildings[state.sites[site_id].building].get("water", false)
+
+
+## brennt es im dorf, füllt man am wasser den löscheimer, statt zu trinken.
+func _fill_bucket() -> bool:
+	if not state.has_fire() or state.bucket:
+		return false
+	state.bucket = true
+	hud.message(tr("MSG_BUCKET_FULL"), 3.0)
+	return true
+
+
+## mit hammer und baustoff in den händen bessert man aus, statt im betrieb zu arbeiten.
+func _can_mend(site_id: int) -> bool:
+	var site: RefCounted = state.sites[site_id]
+	return Upkeep.ages(site) and site.condition < 100.0 and site.burning <= 0.0 and state.holding("hammer") and state.inventory.count(Upkeep.good_for(site)) > 0
 
 
 func _take_from_pile(site_id: int) -> void:
@@ -403,6 +433,13 @@ func act_use(what: Dictionary, minutes: float) -> float:
 			done = state.butcher(what.id, minutes)
 			return 1.0 if done else state.carcass_share(what.id)
 		"building":
+			if _can_mend(what.site):
+				if not state.tool_ok("hammer"):
+					hud.message(tr("MSG_TOOL_BROKEN").format({"tool": tr("TOOL_hammer")}))
+					return -1.0
+				player.working = true
+				done = state.mend(what.site, minutes)
+				return 1.0 if done else state.mend_share(what.site)
 			if state.station_ready(what.site):
 				player.working = true
 				done = state.produce(what.site, minutes)
@@ -483,6 +520,20 @@ func _hint(what: Dictionary) -> String:
 		return ""
 	var use: String = state.bindings_label.call("use")
 	var interact: String = state.bindings_label.call("interact")
+	if _burns(what):
+		return tr("HINT_FIRE_THROW" if state.bucket else "HINT_FIRE").format({"key": interact})
+	if state.has_fire() and not state.bucket and (what.kind == "water" or (what.kind == "building" and _is_water(what.site))):
+		return tr("HINT_BUCKET").format({"key": interact})
+	if what.kind == "building" and Upkeep.ages(state.sites[what.site]) and not state.is_private(what.site):
+		var site: RefCounted = state.sites[what.site]
+		if _can_mend(what.site):
+			return tr("HINT_MEND").format({"use": use, "condition": floori(site.condition)})
+		if Upkeep.wants_mending(site):
+			return _building_hint(what, use, interact) + "\n" + tr("HINT_WORN").format({"condition": floori(site.condition), "good": tr("GOOD_" + Upkeep.good_for(site))})
+	return _building_hint(what, use, interact)
+
+
+func _building_hint(what: Dictionary, use: String, interact: String) -> String:
 	if what.has("site") and state.is_private(what.site):
 		return tr("HINT_PRIVATE").format({"key": interact, "name": _owner(what.site), "building": tr("BUILDING_" + state.sites[what.site].building)})
 	match what.kind:

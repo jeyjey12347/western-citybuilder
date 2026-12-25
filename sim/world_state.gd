@@ -22,6 +22,8 @@ const Predators = preload("res://sim/predators.gd")
 const Hardship = preload("res://sim/hardship.gd")
 const Livestock = preload("res://sim/livestock.gd")
 const Survey = preload("res://sim/survey.gd")
+const Upkeep = preload("res://sim/upkeep.gd")
+const Blaze = preload("res://sim/blaze.gd")
 const Weather = preload("res://sim/weather.gd")
 const Loadout = preload("res://sim/loadout.gd")
 
@@ -82,6 +84,16 @@ var predators: Predators
 var weather := Weather.new()
 ## was das wetter angerichtet hat, bis es jemand abholt: {"kind", "count", ..}
 var weather_log: Array = []
+## feuer und einsturz, bis es jemand abholt: {"kind", "building", "near"}
+var fire_log: Array = []
+var fire_rng := RandomNumberGenerator.new()
+## das dorf weiß, dass es brennt: alle löschen, niemand schläft
+var fire_alarm := false
+## tage ohne regen
+var dry_days := 0
+## dein löscheimer ist voll; so oft hast du beim letzten feuer gelöscht
+var bucket := false
+var buckets_thrown := 0
 ## haus -> angebrochener stamm im herd, und wie viele häuser heute kalt sind
 var hearth := {}
 var cold_homes := 0
@@ -771,6 +783,85 @@ func abandon(site_id: int) -> bool:
 	return true
 
 
+## ein gebäude verschwindet (abgebrannt oder eingestürzt), ohne etwas zurückzulassen.
+func remove_site(site_id: int) -> void:
+	sites.erase(site_id)
+	for key: String in progress.keys():
+		if key == "station:%d" % site_id or key == "mend:%d" % site_id:
+			progress.erase(key)
+	hearth.erase(site_id)
+	changed.emit("site", site_id)
+
+
+## heil genug zum wohnen und arbeiten?
+func usable(site: Site) -> bool:
+	return site.complete() and site.condition >= Upkeep.UNSAFE and site.burning <= 0.0
+
+
+## alles, was gerade brennt.
+func burning() -> Array:
+	return sites.values().filter(func(s: Site) -> bool: return s.burning > 0.0)
+
+
+func has_fire() -> bool:
+	for site: Site in sites.values():
+		if site.burning > 0.0:
+			return true
+	return false
+
+
+## ein eimer wasser auf das feuer.
+func throw_bucket(site_id: int) -> bool:
+	if not bucket or not sites.has(site_id) or sites[site_id].burning <= 0.0:
+		return false
+	bucket = false
+	buckets_thrown += 1
+	fire_alarm = fire_alarm or is_near(sites[site_id].position)
+	sites[site_id].burning -= Blaze.BUCKET
+	if sites[site_id].burning < Blaze.OUT:
+		Blaze.put_out(self, sites[site_id])
+	return true
+
+
+## ausbessern mit dem hammer und einem stück baustoff aus den händen.
+func mend(site_id: int, minutes: float) -> bool:
+	if not sites.has(site_id) or is_private(site_id):
+		return false
+	var good := Upkeep.good_for(sites[site_id])
+	if inventory.count(good) < 1 or not tool_ok("hammer") or not _mend(sites[site_id], minutes):
+		return false
+	inventory.remove(good, 1)
+	_wear("hammer")
+	changed.emit("inventory", 0)
+	return true
+
+
+## bewohner nehmen den baustoff, der am haus bereitliegt.
+func mend_from_pile(site_id: int, minutes: float) -> bool:
+	var site: Site = sites[site_id]
+	var good := Upkeep.good_for(site)
+	if site.pile.get(good, 0) < 1 or not _mend(site, minutes):
+		return false
+	site.pile[good] -= 1
+	if site.pile[good] <= 0:
+		site.pile.erase(good)
+	return true
+
+
+func _mend(site: Site, minutes: float) -> bool:
+	if not Upkeep.ages(site) or site.condition >= 100.0 or site.burning > 0.0:
+		return false
+	if not _advance("mend:%d" % site.id, minutes, catalog.minutes_per_part(site.building)):
+		return false
+	note_use(Upkeep.good_for(site), 1)
+	Upkeep.wear(self, site, -Upkeep.gain(site))
+	return true
+
+
+func mend_share(site_id: int) -> float:
+	return clampf(progress.get("mend:%d" % site_id, 0.0) / catalog.minutes_per_part(sites[site_id].building), 0.0, 1.0)
+
+
 # --- lager ---
 
 func storage_of(site_id: int) -> Storage:
@@ -895,7 +986,7 @@ func input_max(site_id: int) -> int:
 
 func station_ready(site_id: int) -> bool:
 	var active := recipe(site_id)
-	if active.is_empty() or Placer.halted(self, site_id) or livestock.blocked(self, site_id, active.job):
+	if active.is_empty() or not usable(sites[site_id]) or Placer.halted(self, site_id) or livestock.blocked(self, site_id, active.job):
 		return false
 	var site: Site = sites[site_id]
 	var needed := station_inputs(site_id)
@@ -918,6 +1009,8 @@ func produce(site_id: int, minutes: float) -> bool:
 		return false
 	var active := recipe(site_id)
 	# am goldfund zählt die ausbeute: wasser und restgold bestimmen, wie schnell eine unze fertig wird
+	if sites[site_id].condition < Upkeep.SHABBY:
+		minutes *= Upkeep.SHABBY_SPEED
 	var bound := Placer.bound(self, site_id)
 	if bound:
 		minutes *= Placer.factor(self, site_id)
@@ -1285,7 +1378,9 @@ func new_day(day_index: int) -> void:
 			wildlife.on_season(season())
 			livestock.on_season(self, season())
 			predators.on_season(season())
+		dry_days = 0 if int(weather.yesterday.rain) > 0 else dry_days + 1
 		Hardship.new_day(self)
+		Upkeep.new_day(self)
 		_spoil_carcasses()
 		wildlife.new_day(observer)
 		livestock.new_day(self)
@@ -1452,7 +1547,7 @@ func to_dict() -> Dictionary:
 			"output": site.output.to_dict() if site.output != null else {},
 			"chest": site.chest.to_dict() if site.chest != null else {},
 			"layouts": _layouts_of(site),
-			"refused": site.refused.keys(), "recipe": site.recipe, "field": site.field.duplicate(), "herd": site.herd.duplicate(true),
+			"refused": site.refused.keys(), "condition": site.condition, "burning": site.burning, "recipe": site.recipe, "field": site.field.duplicate(), "herd": site.herd.duplicate(true),
 			"business": site.business.duplicate(),
 		})
 	return {
@@ -1467,7 +1562,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "survey": survey.to_text(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "hearth": _string_keys(hearth), "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "survey": survey.to_text(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "hearth": _string_keys(hearth), "dry_days": dry_days, "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
 	}
 
 
@@ -1543,6 +1638,8 @@ func from_dict(data: Dictionary) -> void:
 		for good: String in entry.get("refused", []):
 			site.refused[good] = true
 		site.recipe = entry.get("recipe", "")
+		site.condition = clampf(float(entry.get("condition", 100.0)), 0.0, 100.0)
+		site.burning = clampf(float(entry.get("burning", 0.0)), 0.0, 1.0)
 		site.business = entry.get("business", {}).duplicate()
 		for key: String in ["owner", "broke"]:
 			if site.business.has(key):
@@ -1550,7 +1647,7 @@ func from_dict(data: Dictionary) -> void:
 		if not entry.get("herd", {}).is_empty():
 			site.herd = Livestock.from_saved(entry.herd)
 		if not entry.get("field", {}).is_empty():
-			site.field = {"crop": entry.field.crop, "stage": entry.field.stage, "care": bool(entry.field.care)}
+			site.field = Farming.from_saved(entry.field)
 		sites[site.id] = site
 	progress = {}
 	for key: String in data.progress:
@@ -1583,6 +1680,11 @@ func from_dict(data: Dictionary) -> void:
 	for key: String in data.get("hearth", {}):
 		hearth[int(key)] = float(data.hearth[key])
 	weather_log = []
+	fire_log = []
+	fire_alarm = has_fire()
+	bucket = false
+	buckets_thrown = 0
+	dry_days = int(data.get("dry_days", 0))
 	tended = {}
 	for key: String in data.get("tended", {}):
 		tended[int(key)] = int(data.tended[key])

@@ -268,6 +268,7 @@ material: st = stamm, br = brett, sn = stein, zg = ziegelpaket, ng = nagelpaket,
 alle gebäude mit dach sind begehbar. wege und brücken sind eigene bauobjekte (brücke: 30 st, 20 br).
 
 ### 7.4 verfall, reparatur, feuer
+gebaut in 6.5c, gültige werte und regeln: 9.26.
 - zustand 0–100. holz −0,07 je tag, stein und ziegel −0,03; sturm zusätzlich −0 bis −2.
 - unter 50: zufriedenheit und ertrag sinken. unter 20: unbenutzbar. 0: ruine.
 - reparatur kostet 50 % des materials anteilig zum fehlenden zustand.
@@ -828,6 +829,29 @@ gerechnet wird einmal am tag aus dem tagebuch des wetters (`Weather.yesterday`),
 - *abbruch:* bricht unterwegs ein schneesturm los oder sinkt die gesundheit unter 30, stehst du dort, wo du gerade bist.
 
 **nicht gebaut:** eigene notizen auf der karte, karten kaufen, reise mit dem planwagen, begegnungen unterwegs, namen für berge und bäche außer dem larkspur creek.
+
+### 9.26 verfall, ausbessern und feuer (6.5c)
+
+**historisch:** feuer war die größte gefahr der holzstädte. helena hatte ([angabe der stadt](https://www.helenamt.gov/)) schon 1865 eine erste feuerwehr mit eimerkette und leitern und brannte trotzdem bis 1874 immer wieder, begünstigt durch [dicht stehende holzhäuser und wind](https://historicmt.org/items/show/704). in den hütten der goldgräber stand ein löscheimer in reichweite. deshalb zählen hier abstand, wasser und wind; geräte (leiterwagen, spritze) kommen erst in den späteren stufen.
+
+**verfall** (`sim/upkeep.gd`). zustand 0–100. je tag −0,07 für holz und −0,03 für stein (nach anteil), nach einem tag mit mindestens 6 stunden schneesturm oder mit hagel zusätzlich 0 bis −2. zelt, feuerstelle, karren, kiste, feld und grundstück altern nicht.
+- unter 50: der betrieb arbeitet 20 % langsamer, wohnen −10.
+- unter 20: keine betten, kein betrieb. der lagerinhalt bleibt erreichbar.
+- 0: das gebäude stürzt ein; 30 % des materials und der ganze inhalt liegen am boden.
+
+**ausbessern:** hammer in die hand, baustoff (der häufigste des gebäudes) in die hände, linke maustaste. ein stück bringt 200 geteilt durch die anzahl der teile, der volle zustand kostet also das halbe material. bewohner: auftrag "Gebäude ausbessern" für alles unter 85, auch als dauerauftrag. besitzer bessern ihren betrieb unter 50 selbst aus. die übersicht nennt, was fehlt.
+
+**feuer** (`sim/blaze.gd`). die werte stehen als konstanten im kopf der datei.
+- *ausbruch* je gebäude mit dach und tag: 0,02 %, schmiede, bäckerei, saloon 0,08 %; wenn geheizt wird ×2, bei trockenheit (4 tage ohne regen, tagesmittel über 18 °c) ×3; stein bis ×0,3. höher als in 7.4 geplant, sonst erlebt man in vierzig jahren kaum einen brand. das ist eine schätzung für das spiel, keine statistik.
+- *bemerkt* wird ein brand am tag nach etwa 15 minuten, nachts nach etwa 28. du siehst flammen und rauch schon vorher.
+- *löschen:* bei alarm lassen alle gesunden bewohner alles stehen, auch nachts. ein helfer hilft voll, wenn brunnen oder bach nah sind, ab etwa 70 m kaum noch. höchstens 20 haben platz. regen und schnee helfen.
+- *du:* am brunnen oder bach `e` füllt den eimer, am brennenden haus `e` löscht. wer mitlöscht, steigt bei allen in der meinung (bis +20). schlafen geht nicht, solange es brennt; ein alarm weckt dich.
+- *überspringen:* 15 % je stunde bei vollem brand auf gebäude mit dach bis 8 m abstand (wand zu wand), mit wind bis doppelt, bei regen ×0,3.
+- *abgebrannt:* haus und inhalt sind weg, ein privater betrieb endet. wer dort wohnt, ist mit 30 % für zehn tage verletzt. niemand stirbt.
+
+**gemessen** (`tools/feuer_lauf.gd`, je 20 brände in neun hütten): ein kleines lager mit vier leuten 25 m vom bach verliert die hütte ohne dich immer, mit einem eimer von dir alle zwölf minuten rettet ihr sie in 15 von 20 fällen; allein schaffst du es mit einem eimer alle sechs minuten. ein dorf mit 16 leuten und brunnen rettet sie in 17 (hütten 16 m auseinander) bis 20 von 20 fällen (dicht am brunnen) und behält 10 bis 18 punkte schaden. ohne wasser geht bei wind das ganze dichte viertel verloren (im mittel fünf, höchstens neun von neun häusern), bei 16 m abstand nur das eine.
+
+**nicht gebaut:** personen aus dem feuer retten, präriefeuer und brandschneisen, feuerwehr mit leiterwagen und spritze, feuerglocke mit ton, ruine als sichtbarer rest, verkohltes holz, sichtbare eimer in den händen der helfer.
 
 ## 10. bewohner
 

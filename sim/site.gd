@@ -28,6 +28,9 @@ var field := {}
 var business := {}
 ## handkarren: gerade unterwegs
 var in_use := false
+## zustand 0–100 (upkeep.gd) und stärke des feuers 0–1 (blaze.gd)
+var condition := 100.0
+var burning := 0.0
 
 var parts: Array
 

@@ -33,6 +33,9 @@ const Placer = preload("res://sim/placer.gd")
 const Tutorial = preload("res://sim/tutorial.gd")
 const SaveGame = preload("res://sim/save_game.gd")
 const Weather = preload("res://sim/weather.gd")
+const FireView = preload("res://world/fire_view.gd")
+const Upkeep = preload("res://sim/upkeep.gd")
+const Blaze = preload("res://sim/blaze.gd")
 const WeatherView = preload("res://world/weather_view.gd")
 const Daylight = preload("res://sim/daylight.gd")
 const TopView = preload("res://player/top_view.gd")
@@ -73,6 +76,7 @@ var save_folder := "user://saves"
 var catalog: Catalog
 var state: WorldState
 var state_view: StateView
+var fire_view: FireView
 var wildlife_view: WildlifeView
 var livestock_view: LivestockView
 var weather_view: WeatherView
@@ -252,6 +256,10 @@ func _build_state() -> void:
 	world.add_child(state_view)
 	state_view.day_fraction = func() -> float: return clock.hour_float() / 24.0
 	state_view.setup(state, map)
+	fire_view = FireView.new()
+	fire_view.state = state
+	fire_view.view = state_view
+	world.add_child(fire_view)
 	wildlife_view = WildlifeView.new()
 	world.add_child(wildlife_view)
 	wildlife_view.viewer = func() -> Vector3: return player.position
@@ -455,6 +463,10 @@ func run_test_aid(kind: String) -> void:
 			_next_weather()
 		"disaster":
 			_next_disaster()
+		"fire":
+			_light_fire()
+		"age":
+			_age_buildings()
 		"merchant":
 			_call_merchant()
 		"tenant":
@@ -658,6 +670,35 @@ func _show_weather_news() -> void:
 	_creek_high = high
 
 
+## feuer, einsturz und was davon übrig ist.
+func _show_fire_news() -> void:
+	for event: Dictionary in state.fire_log:
+		if event.near:
+			_news(tr("FIRE_NEWS_" + event.kind).format({"building": tr("BUILDING_" + event.get("building", "")), "name": event.get("name", "")}), 9.0)
+	state.fire_log.clear()
+
+
+## zum prüfen: das haus, das der figur am nächsten steht, fängt feuer.
+func _light_fire() -> void:
+	var here := Vector2(player.position.x, player.position.z)
+	var best: RefCounted = null
+	for site: RefCounted in state.near_sites():
+		if Blaze.burnable(state, site) and site.burning <= 0.0 and (best == null or site.position.distance_to(here) < best.position.distance_to(here)):
+			best = site
+	if best == null:
+		hud.message(tr("MSG_TEST_NO_HOUSE"), 4.0)
+		return
+	Blaze.ignite(state, best.id)
+
+
+## zum prüfen: alle gebäude sind auf einen schlag vierzig punkte schlechter.
+func _age_buildings() -> void:
+	for site: RefCounted in state.sites.values():
+		if Upkeep.ages(site):
+			Upkeep.wear(state, site, minf(40.0, site.condition - 1.0))
+	hud.message(tr("MSG_TEST_AGE"), 4.0)
+
+
 func _weather_text() -> String:
 	var degrees := roundi(state.weather.temperature())
 	var text := tr("HUD_WEATHER").format({"weather": tr("WEATHER_" + state.weather.kind), "degrees": ("−%d" % -degrees) if degrees < 0 else str(degrees)})
@@ -783,6 +824,10 @@ func _notice_places() -> void:
 
 func _compass() -> String:
 	var here := Vector2(player.position.x, player.position.z)
+	for site: RefCounted in state.burning():
+		if state.fire_alarm and state.is_near(site.position):
+			var there: Vector2 = site.position - here
+			return tr("HUD_FIRE_BUCKET" if state.bucket else "HUD_FIRE").format({"building": tr("BUILDING_" + site.building), "far": roundi(there.length()), "way": tr(_direction(there))})
 	if Terrain.is_home(here.x, here.y):
 		return ""
 	var way := state.wagon_position - here
@@ -1188,6 +1233,8 @@ func _process(delta: float) -> void:
 	hud.show_carry(_carry_text())
 	_run_weather(delta)
 	_show_weather_news()
+	_show_fire_news()
+	fire_view.daylight = Daylight.factor(Daylight.sun_elevation(clock.hour_float(), clock.season()))
 	sky.update(clock.hour_float(), clock.season(), weather_view.now)
 	hud.show_clock(clock, fast, _weather_text())
 	hud.show_stamina(player.stamina.value, player.stamina.maximum, player.stamina.exhausted)
@@ -1276,6 +1323,9 @@ func sleep() -> void:
 	if state.needs.values.rest > 70.0:
 		hud.message(tr("MSG_NOT_TIRED"))
 		return
+	if _village_burns():
+		hud.message(tr("MSG_NO_SLEEP_FIRE"), 4.0)
+		return
 	tutorial.note("slept")
 	_sleeping = true
 	# bis sechs uhr, aber nie kürzer als sechs stunden
@@ -1286,13 +1336,25 @@ func sleep() -> void:
 		_live(step, true)
 		_sync_people()
 		left -= step
+		if _village_burns():
+			break
 	_last_minutes = clock.total_minutes
+	# wer vom feuer geweckt wird, liest das sofort, alles andere am morgen
+	_sleeping = not _village_burns()
+	_show_fire_news()
 	_sleeping = false
 	_jump_weather()
+	if _village_burns():
+		_night_news.clear()
+		return
 	var news := _night_news
 	_night_news = []
 	# höchstens drei zeilen, die neuesten
 	hud.message("\n".join([tr("MSG_SLEPT")] + news.slice(-3)), 2.5 if news.is_empty() else 10.0)
+
+
+func _village_burns() -> bool:
+	return state.fire_alarm and state.has_fire()
 
 
 ## gesundheit auf null: du wachst am nächsten morgen beim wagen auf (design 5.5).

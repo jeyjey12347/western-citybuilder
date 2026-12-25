@@ -9,6 +9,7 @@ signal drop_requested(good: String, limit: int)
 signal eat_requested(good: String)
 signal travel_requested(id: String)
 
+const Upkeep = preload("res://sim/upkeep.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const Storage = preload("res://sim/storage.gd")
 const Talk = preload("res://sim/talk.gd")
@@ -33,6 +34,7 @@ const OTHER_COLUMNS := 14
 
 const TRADE_STEPS := {"brett": 10, "stein": 5, "nagelpaket": 10, "verpflegung": 10, "brot": 8, "kohle": 2}
 ## schrittweite der vorratsziele; nur diese waren lassen sich herstellen
+const WORN_ROWS := 6
 const TARGET_STEPS := {"stamm": 2, "brett": 6, "stein": 4, "nagelpaket": 10, "mehl": 2, "brot": 8, "werkzeug": 1, "moebel": 1}
 
 var is_open := false
@@ -902,6 +904,20 @@ func _fill_places() -> void:
 		if _state.is_private(site.id):
 			title = tr("PANEL_OWNED").format({"building": title, "name": _owner_name(site)})
 		_line("    " + tr("PANEL_STATUS").format({"name": title, "status": status}))
+	_fill_worn()
+
+
+## was ausgebessert werden will, das schlimmste zuerst.
+func _fill_worn() -> void:
+	var worn: Array = _state.near_sites().filter(func(s: RefCounted) -> bool: return Upkeep.wants_mending(s))
+	if worn.is_empty():
+		return
+	worn.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return a.condition < b.condition)
+	_line(tr("PANEL_WORN"))
+	for site: RefCounted in worn.slice(0, WORN_ROWS):
+		_line("    " + tr("PANEL_WORN_ROW").format({"name": tr("BUILDING_" + site.building), "condition": floori(site.condition), "count": Upkeep.pieces(site), "good": tr("GOOD_" + Upkeep.good_for(site)), "note": tr("PANEL_UNSAFE") if site.condition < Upkeep.UNSAFE else ""}))
+	if worn.size() > WORN_ROWS:
+		_line("    " + tr("PANEL_WORN_MORE").format({"count": worn.size() - WORN_ROWS}))
 
 
 func _status(site: RefCounted) -> String:

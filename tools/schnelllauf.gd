@@ -9,6 +9,7 @@ const Town = preload("res://sim/town.gd")
 const Bank = preload("res://sim/bank.gd")
 const Economy = preload("res://sim/economy.gd")
 const Hardship = preload("res://sim/hardship.gd")
+const Upkeep = preload("res://sim/upkeep.gd")
 const Business = preload("res://sim/business.gd")
 
 const TRIP_MINUTES := 2880
@@ -34,6 +35,8 @@ var use_carter := false
 var with_weather := true
 var weather_seed := 1865
 var hardship := {}
+## feuer und einstürze; mit `feuer` einzeln aufgelistet
+var fires := {}
 var carter_id := -1
 var seen_trip := -1
 var back_day := -1
@@ -164,6 +167,8 @@ func _targets(n: int) -> Array:
 	if felling:
 		add.call("faellen", 1)
 	add.call("tragen", 1)
+	if people._anything_to_mend():
+		add.call("ausbessern", 1)
 	add.call("feld", mini(people._fields().size(), maxi(1, n / 2)))
 	add.call("saegen", mini(sawmills, 1 + n / 25))
 	add.call("mahlen", mini(mills, 1 + n / 40))
@@ -456,6 +461,12 @@ func _run() -> void:
 			for event: Dictionary in state.weather_log:
 				hardship[event.kind] = int(hardship.get(event.kind, 0)) + maxi(int(event.count), int(event.get("fields", 0)))
 			state.weather_log.clear()
+			for event: Dictionary in state.fire_log:
+				var what := "%s %s" % [event.kind, event.get("building", "")]
+				fires[what] = int(fires.get(what, 0)) + 1
+				if OS.get_cmdline_user_args().has("feuer"):
+					print("  tag %d %02d uhr: %s" % [day, minute / 60, what])
+			state.fire_log.clear()
 			if minute == 21 * 60:
 				sample.sat += _fed(day)
 				sample.mood += _mood()
@@ -475,4 +486,9 @@ func _run() -> void:
 			_report(day, false)
 	_report(days, true)
 	print("folgen des wetters: ", hardship)
+	print("feuer und verfall: ", fires)
+	var conditions: Array = state.sites.values().filter(func(site: RefCounted) -> bool: return Upkeep.ages(site)).map(func(site: RefCounted) -> float: return site.condition)
+	conditions.sort()
+	if not conditions.is_empty():
+		print("zustand: schlechtestes %.0f, mitte %.0f, gebäude %d" % [conditions[0], conditions[conditions.size() / 2], conditions.size()])
 	quit()
