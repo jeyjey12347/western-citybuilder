@@ -30,6 +30,8 @@ var carter := {}
 var wage_factor := {}
 ## das wild des tals (data/wildlife.json), nach art
 var wildlife := {}
+## waffen (data/weapons.json), nach id
+var weapons := {}
 ## viehzucht (data/livestock.json): arten, verluste, preise
 var livestock := {}
 ## raubtiere (data/predators.json), arten nach id
@@ -66,6 +68,11 @@ static func load_default() -> RefCounted:
 	result.growth = economy_file.data.get("growth", {})
 	result.carter = economy_file.data.get("carter", {})
 	result.wage_factor = economy_file.data.get("wage_factor", {})
+	var weapons_file := DataLoader.load_dict("res://data/weapons.json", {"weapons": TYPE_ARRAY})
+	result.errors.append_array(weapons_file.errors)
+	if weapons_file.errors.is_empty():
+		for weapon: Dictionary in weapons_file.data.weapons:
+			result.weapons[weapon.id] = weapon
 	var wildlife_file := DataLoader.load_dict("res://data/wildlife.json", {"species": TYPE_ARRAY})
 	result.errors.append_array(wildlife_file.errors)
 	if wildlife_file.errors.is_empty():

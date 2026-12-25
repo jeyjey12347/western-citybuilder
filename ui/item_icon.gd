@@ -4,11 +4,12 @@ extends RefCounted
 const WOOD := Color(0.55, 0.37, 0.2)
 const DARK_WOOD := Color(0.4, 0.26, 0.14)
 const STEEL := Color(0.72, 0.74, 0.78)
+const BRASS := Color(0.75, 0.58, 0.26)
 const DARK_STEEL := Color(0.3, 0.32, 0.37)
 
 const StateView = preload("res://world/state_view.gd")
 ## symbole, die von hand gezeichnet sind; alle anderen waren sind farbige kästchen mit kurzem namen
-const DRAWN := ["axt", "hammer", "saege", "schaufel", "spitzhacke", "gewehr"]
+const DRAWN := ["axt", "hammer", "saege", "schaufel", "spitzhacke", "gewehr", "repetiergewehr", "revolver", "patronenrevolver"]
 
 
 ## der übersetzungsschlüssel für den namen: werkzeuge heißen TOOL_…, alles andere GOOD_….
@@ -43,6 +44,15 @@ static func paint(canvas: CanvasItem, rect: Rect2, id: String) -> void:
 			canvas.draw_colored_polygon(PackedVector2Array([o + Vector2(0.06, 0.9) * s, o + Vector2(0.2, 0.96) * s, o + Vector2(0.5, 0.66) * s, o + Vector2(0.4, 0.56) * s]), WOOD)
 			canvas.draw_line(o + Vector2(0.4, 0.62) * s, o + Vector2(0.94, 0.1) * s, DARK_STEEL, s * 0.07)
 			canvas.draw_line(o + Vector2(0.55, 0.5) * s, o + Vector2(0.8, 0.28) * s, WOOD, s * 0.09)
+		"repetiergewehr":
+			canvas.draw_colored_polygon(PackedVector2Array([o + Vector2(0.06, 0.9) * s, o + Vector2(0.2, 0.96) * s, o + Vector2(0.44, 0.72) * s, o + Vector2(0.34, 0.62) * s]), WOOD)
+			canvas.draw_line(o + Vector2(0.36, 0.68) * s, o + Vector2(0.54, 0.5) * s, BRASS, s * 0.14)
+			canvas.draw_line(o + Vector2(0.5, 0.52) * s, o + Vector2(0.94, 0.1) * s, DARK_STEEL, s * 0.09)
+		"revolver", "patronenrevolver":
+			canvas.draw_colored_polygon(PackedVector2Array([o + Vector2(0.12, 0.5) * s, o + Vector2(0.3, 0.46) * s, o + Vector2(0.26, 0.88) * s, o + Vector2(0.08, 0.84) * s]), WOOD if id == "revolver" else DARK_WOOD)
+			canvas.draw_rect(Rect2(o + Vector2(0.18, 0.3) * s, Vector2(0.28, 0.2) * s), DARK_STEEL)
+			canvas.draw_circle(o + Vector2(0.4, 0.4) * s, s * 0.1, STEEL)
+			canvas.draw_line(o + Vector2(0.44, 0.36) * s, o + Vector2(0.94, 0.36) * s, DARK_STEEL, s * 0.08)
 		"":
 			pass
 		_:

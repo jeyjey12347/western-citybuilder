@@ -30,6 +30,7 @@ func _aim(state: WorldState, species: String = "wapiti") -> Vector3:
 func _armed(state: WorldState) -> void:
 	state.inventory.add("gewehr", 1)
 	state.inventory.add("patronen", 2)
+	state.load_round("gewehr")
 
 
 func test_goods_and_start_wagon() -> void:
@@ -68,6 +69,7 @@ func test_a_unit_of_cartridges_lasts_twenty_shots() -> void:
 	state.inventory.add("patronen", 1)
 	var aim := Vector3(0.0, 0.0, 1.0)
 	for shot in 20:
+		state.load_round("gewehr")
 		ok(state.fire(Vector3(0.0, 1.6, 0.0), aim).ok, "schuss %d" % (shot + 1))
 	eq(state.inventory.count("patronen"), 0, "die packung ist leer")
 	eq(state.fire(Vector3(0.0, 1.6, 0.0), aim).problem, "MSG_NO_AMMO", "der 21. schuss geht nicht")
@@ -188,6 +190,7 @@ func test_save_keeps_carcasses_rounds_and_wildlife() -> void:
 	var state := _state()
 	state.inventory.add("gewehr", 1)
 	state.inventory.add("patronen", 1)
+	state.load_round("gewehr")
 	var result := state.fire(Vector3(0.0, 1.6, 0.0), _aim(state))
 	ok(result.hit, "treffer")
 	var data: Dictionary = JSON.parse_string(JSON.stringify(state.to_dict()))

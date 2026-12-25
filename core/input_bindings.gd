@@ -16,6 +16,7 @@ const DEFAULTS := {
 	"horse": "key:72",
 	"shoot": "key:70",
 	"aim": "mouse:2",
+	"reload": "key:82",
 	"rotate": "key:82",
 	"inventory": "key:73",
 	"build": "key:66",

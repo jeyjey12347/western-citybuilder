@@ -3,6 +3,7 @@ extends Node3D
 
 const Shapes = preload("res://world/shapes.gd")
 const Upkeep = preload("res://sim/upkeep.gd")
+const Gun = preload("res://sim/gun.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const Player = preload("res://player/player.gd")
 const Hud = preload("res://ui/hud.gd")
@@ -17,15 +18,19 @@ const REACH := 3.2
 const WATER_REACH := 4.5
 const PLACE_DISTANCE := 7.0
 const ROTATE_STEP := deg_to_rad(15.0)
-## so lange dauert das nachladen zwischen zwei schüssen
-const RELOAD_SECONDS := 2.0
-## streuung aus der hüfte, als vielfaches der ruhig gezielten streuung
-const HIP_SPREAD := 15.0
+## schneller als gehen kann man nicht laden (m/s)
+const LOAD_WALK := 2.4
+## schrittweite, mit der die kugel das gelände abtastet
+const GROUND_STEP := 2.0
 ## so schnell legt man an und ab (sekunden)
 const AIM_SECONDS := 0.2
 ## lage des gewehrs vor der kamera: aus der hüfte (rechts unten, schräg) und angelegt (kimme vor dem auge)
 const RIFLE_HIP := Vector3(0.2, -0.21, -0.78)
 const RIFLE_AIM := Vector3(0.0, 0.0, -0.44)
+const PISTOL_HIP := Vector3(0.2, -0.19, -0.5)
+const PISTOL_AIM := Vector3(0.0, 0.0, -0.52)
+## mit dem revolver am ausgestreckten arm wird der blick weniger eng
+const PISTOL_ZOOM := 0.4
 
 signal slot_selected
 
@@ -49,6 +54,7 @@ var map: TestMap
 ## fn(target) -> bool: öffnet lager, bett, wasser usw. (von main gesetzt)
 var special: Callable
 var crowd: Node3D
+var shot_view: Node3D
 
 var _preview := Node3D.new()
 ## alle modelle für die hand, nur das des gewählten gegenstands ist sichtbar
@@ -56,7 +62,12 @@ var _hand := Node3D.new()
 var _models := {}
 var _shown := ""
 var _swing := 0.0
-var _reload := 0.0
+## sekunden an der laufenden patrone, unter 0 = es wird nicht geladen
+var _loading := -1.0
+var _loading_weapon := ""
+## zeit bis zum nächsten schuss: hahn spannen oder unterhebel
+var _gap := 0.0
+var _lower := 0.0
 var _aim := 0.0
 var _kick := 0.0
 
@@ -96,13 +107,16 @@ func _physics_process(delta: float) -> void:
 		hud.show_progress(-1.0)
 		return
 	target = _look_target()
-	_reload = maxf(_reload - delta, 0.0)
-	var rifle := rifle_in_hand()
+	_gap = maxf(_gap - delta, 0.0)
+	var rifle := gun_in_hand()
 	player.aiming = rifle and Input.is_action_pressed("aim")
 	# an einem erlegten tier bricht man auf, statt zu schießen
 	var at_carcass: bool = target.get("kind", "") == "carcass"
 	if Input.is_action_just_pressed("shoot") or (rifle and not at_carcass and Input.is_action_just_pressed("use")):
 		shoot()
+	if rifle and Input.is_action_just_pressed("reload"):
+		reload()
+	advance_loading(delta)
 	if Input.is_action_just_pressed("interact") and not target.is_empty():
 		act_interact(target)
 	if Input.is_action_just_pressed("drop"):
@@ -111,12 +125,12 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_pressed("use") and not target.is_empty() and (not rifle or at_carcass):
 		var speed := 0.5 if player.stamina.exhausted else 1.0
 		share = act_use(target, delta * minutes_per_second * speed)
-	hud.show_progress(share)
+	hud.show_progress(share if share >= 0.0 else loading_share())
 	var text := _hint(target)
 	if player.aiming:
 		text = ""
 	elif text == "" and rifle:
-		text = tr("HINT_RIFLE").format({"use": state.bindings_label.call("use"), "aim": state.bindings_label.call("aim")})
+		text = tr("HINT_LOADING") if _loading >= 0.0 else tr("HINT_RIFLE").format({"use": state.bindings_label.call("use"), "aim": state.bindings_label.call("aim"), "reload": state.bindings_label.call("reload")})
 	hud.show_hint(text)
 	_swing = _swing + delta * 9.0 if player.working else 0.0
 
@@ -129,12 +143,15 @@ func _process(delta: float) -> void:
 	var above: bool = from_above != null and from_above.active
 	var held := state.loadout.held()
 	var visible_now := enabled and player.input_enabled and not above and not get_tree().paused
-	var rifle := held == "gewehr"
-	var reloading := clampf(_reload / RELOAD_SECONDS, 0.0, 1.0)
-	var lowering := sin((1.0 - reloading) * PI) if reloading > 0.0 else 0.0
+	var rifle := gun_in_hand()
+	var long: bool = rifle and gun().long
+	# beim laden sinkt die waffe, beim spannen ruckt sie kurz
+	_lower = move_toward(_lower, 1.0 if rifle and _loading >= 0.0 and not player.aiming else 0.0, delta * 4.0)
+	var lowering := maxf(_lower, 0.35 * sin(clampf(_gap / maxf(float(gun().gap), 0.01), 0.0, 1.0) * PI) if rifle and _gap > 0.0 else 0.0)
+	_show_ammo(visible_now)
 	var wants_aim := 1.0 if (player.aiming and visible_now) else 0.0
 	_aim = move_toward(_aim, wants_aim, delta / AIM_SECONDS)
-	player.aim_blend = _aim * (1.0 - lowering) if rifle else 0.0
+	player.aim_blend = _aim * (1.0 - _lower) * (1.0 if long else PISTOL_ZOOM) if rifle else 0.0
 	hud.crosshair.modulate.a = 1.0 - clampf(_aim * 2.0, 0.0, 1.0)
 	_kick = maxf(_kick - delta * 4.0, 0.0)
 	_show_held(held if visible_now else "")
@@ -144,10 +161,10 @@ func _process(delta: float) -> void:
 	var camera := player.camera.global_transform
 	if rifle:
 		var blend := _aim
-		var pos := RIFLE_HIP.lerp(RIFLE_AIM, blend)
+		var pos := (RIFLE_HIP if long else PISTOL_HIP).lerp(RIFLE_AIM if long else PISTOL_AIM, blend)
 		pos += Vector3(0.0, -0.1 * lowering, 0.0) + Vector3(0.0, 0.0, _kick * 0.06)
 		var turn := Basis(Vector3.UP, deg_to_rad(4.0) * (1.0 - blend))
-		turn = turn * Basis(Vector3.RIGHT, _kick * 0.09 - 0.5 * lowering * 0.4) * Basis(Vector3.BACK, 0.5 * lowering)
+		turn = turn * Basis(Vector3.RIGHT, _kick * (0.09 if long else 0.3) - 0.5 * lowering * 0.4) * Basis(Vector3.BACK, 0.5 * lowering)
 		if player.working:
 			pos += Vector3(0.0, absf(sin(_swing)) * 0.03, 0.0)
 		model.global_transform = Transform3D(camera.basis * turn, camera * pos)
@@ -180,13 +197,62 @@ func held_model() -> String:
 	return _shown
 
 
-func rifle_in_hand() -> bool:
-	return state != null and state.loadout.held() == "gewehr"
+func gun_in_hand() -> bool:
+	return state != null and state.catalog.weapons.has(state.loadout.held())
+
+
+## werte der waffe in der hand, leer ohne waffe.
+func gun() -> Dictionary:
+	return state.catalog.weapons.get(state.loadout.held(), {})
+
+
+func _show_ammo(visible_now: bool = true) -> void:
+	var weapon := state.loadout.held()
+	hud.show_ammo(tr("HUD_AMMO").format({"loaded": int(state.loaded.get(weapon, 0)), "max": int(gun().rounds), "rest": state.ammo()}) if visible_now and gun_in_hand() else "")
+
+
+# --- laden ---
+
+## taste "nachladen": beginnt zu laden, patrone für patrone.
+func reload() -> void:
+	if not gun_in_hand():
+		return
+	var weapon := state.loadout.held()
+	if int(state.loaded.get(weapon, 0)) >= int(gun().rounds):
+		hud.message(tr("MSG_GUN_FULL"))
+	elif state.ammo() == 0:
+		hud.message(tr("MSG_NO_AMMO"))
+	elif _loading < 0.0:
+		_loading = 0.0
+		_loading_weapon = weapon
+
+
+## lädt nur im stehen oder gehen und nicht beim zielen oder arbeiten.
+func advance_loading(delta: float) -> void:
+	if _loading < 0.0:
+		return
+	if state.loadout.held() != _loading_weapon:
+		_loading = -1.0
+		return
+	if player.aiming or player.working or Vector2(player.velocity.x, player.velocity.z).length() > LOAD_WALK:
+		return
+	_loading += delta
+	var each := float(gun().load)
+	while _loading >= each:
+		_loading -= each
+		if state.load_round(_loading_weapon) != "" or int(state.loaded[_loading_weapon]) >= int(gun().rounds) or state.ammo() == 0:
+			_loading = -1.0
+			return
+
+
+## fortschritt der laufenden patrone, unter 0 = es wird nicht geladen.
+func loading_share() -> float:
+	return _loading / float(gun().load) if _loading >= 0.0 and gun_in_hand() else -1.0
 
 
 ## so stark streut ein schuss jetzt, als vielfaches der ruhig gezielten streuung.
 func spread_scale() -> float:
-	var scale := 1.0 if player.aiming else HIP_SPREAD
+	var scale := 1.0 if player.aiming else float(gun().get("hip", 1.0))
 	var moving := Vector2(player.velocity.x, player.velocity.z).length()
 	if moving > 0.3:
 		scale *= 1.0 + moving * 0.5
@@ -295,26 +361,102 @@ func _sees_water() -> bool:
 var from_above: Node3D
 
 
-## ein schuss mit dem gewehr in blickrichtung (taste "schießen").
+## ein schuss in blickrichtung. ist die waffe leer, wird stattdessen geladen.
 func shoot() -> void:
-	if not rifle_in_hand():
-		hud.message(tr("MSG_RIFLE_NOT_IN_HAND" if state.inventory.count("gewehr") > 0 else "MSG_NO_RIFLE"))
+	if not gun_in_hand():
+		var carried: bool = state.catalog.weapons.keys().any(func(id: String) -> bool: return state.inventory.count(id) > 0)
+		hud.message(tr("MSG_RIFLE_NOT_IN_HAND" if carried else "MSG_NO_RIFLE"))
 		return
-	if _reload > 0.0:
-		hud.message(tr("MSG_SHOT_RELOAD"))
+	if _gap > 0.0:
 		return
+	var weapon := state.loadout.held()
+	if int(state.loaded.get(weapon, 0)) == 0:
+		if _loading >= 0.0:
+			hud.message(tr("MSG_SHOT_RELOAD"))
+		else:
+			reload()
+		return
+	var data := gun()
 	var eye := player.position + Vector3(0.0, player.eye_height, 0.0)
-	var result := state.fire(eye, player.view_direction(), spread_scale())
+	var way := player.view_direction()
+	if _someone_in_line(eye, way, float(data.range)):
+		hud.message(tr("MSG_SOMEONE_THERE"))
+		return
+	var result := state.fire(eye, way, spread_scale(), weapon, func(aim: Vector3) -> Dictionary: return _obstacle(eye, aim, float(data.range)))
 	if not result.ok:
 		hud.message(tr(result.problem))
 		return
-	_reload = RELOAD_SECONDS
+	_loading = -1.0
+	_gap = float(data.gap)
 	_kick = 1.0
-	player.pitch = clampf(player.pitch + 0.012, -1.5, 1.5)
-	if result.get("wounded", false):
-		hud.message(tr("MSG_WOUNDED").format({"animal": tr("WILD_" + result.species)}), 5.0)
+	player.pitch = clampf(player.pitch + 0.012 * float(data.kick), -1.5, 1.5)
+	var right := Basis.from_euler(Vector3(player.pitch, player.yaw, 0.0)) * Vector3(0.0 if player.aiming else 0.16, -0.12, 0.0)
+	shot_view.shot(eye + right + result.aim * (1.3 if data.long else 0.95), result.aim, float(data.smoke))
+	_report(result)
+	if int(state.loaded[weapon]) == 0 and state.ammo() > 0:
+		reload()
+	_show_ammo()
+
+
+## was die kugel angerichtet hat.
+func _report(result: Dictionary) -> void:
+	if result.hit:
+		var wounded: bool = result.get("wounded", false)
+		hud.show_hit(not wounded)
+		var key := "MSG_SHOT_HIT"
+		if wounded:
+			key = "MSG_WOUNDED" if state.predators.species.has(result.species) and float(state.predators.species[result.species].damage) > 0.0 else "MSG_SHOT_WOUNDED"
+		hud.message(tr(key).format({"animal": tr("WILD_" + result.species), "far": roundi(result.distance)}), 5.0 if wounded else 2.5)
 		return
-	hud.message(tr("MSG_SHOT_HIT").format({"animal": tr("WILD_" + result.species)}) if result.hit else tr("MSG_SHOT_MISS"))
+	var stop: Dictionary = result.stopped
+	if not stop.is_empty():
+		var what: Dictionary = stop.target
+		var wood: bool = what.get("kind", "") in ["building", "part", "tree", "wild_tree"]
+		shot_view.impact(stop.at, result.aim, Color(0.62, 0.46, 0.27) if wood else shot_view.DUST)
+		if what.get("kind", "") == "building" and _is_target(what.site) and _score(what.site, stop):
+			return
+	hud.message(tr("MSG_SHOT_MISS"))
+
+
+func _is_target(site_id: int) -> bool:
+	return state.catalog.buildings[state.sites[site_id].building].get("target", false)
+
+
+func _score(site_id: int, stop: Dictionary) -> bool:
+	var site: RefCounted = state.sites[site_id]
+	var at: Vector2 = shot_view.on_target(site, stop.at)
+	var ring := state.mark_target(site_id, at) if at != Vector2.INF else 0
+	if ring == 0:
+		return false
+	shot_view.show_holes(site)
+	hud.show_hit(false)
+	hud.message(tr("MSG_TARGET").format({"ring": ring, "far": roundi(stop.along)}), 3.0)
+	return true
+
+
+## steht jemand im weg? dann bleibt der finger gerade (bis es wunden und gesetz gibt).
+func _someone_in_line(eye: Vector3, way: Vector3, reach: float) -> bool:
+	if crowd == null:
+		return false
+	var found: Dictionary = crowd.pick(eye, way, reach)
+	return not found.is_empty() and found.distance < float(_obstacle(eye, way, reach).get("along", INF))
+
+
+## was die kugel aufhält: körper der welt und das gelände, das keinen körper hat.
+func _obstacle(eye: Vector3, aim: Vector3, reach: float) -> Dictionary:
+	var result := {}
+	var from := to_global(eye)
+	var query := PhysicsRayQueryParameters3D.create(from, from + aim * reach, Shapes.WORLD, [player.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		result = {"along": from.distance_to(hit.position), "at": to_local(hit.position), "target": hit.collider.get_meta("target") if hit.collider.has_meta("target") else {}}
+	var far := GROUND_STEP
+	while far <= minf(reach, float(result.get("along", INF))):
+		var at := eye + aim * far
+		if at.y < map.terrain.height_at(at.x, at.z):
+			return {"along": far, "at": at, "target": {}}
+		far += GROUND_STEP
+	return result
 
 
 ## taste "benutzen".
@@ -322,6 +464,10 @@ func act_interact(what: Dictionary) -> void:
 	if _burns(what):
 		# löschen darf jeder, auch beim nachbarn
 		hud.message(tr("MSG_THROWN" if state.throw_bucket(what.site) else "MSG_BUCKET_EMPTY"), 3.0)
+		return
+	if what.kind == "building" and _is_target(what.site):
+		state.marks.erase(what.site)
+		hud.message(tr("MSG_TARGET_CLEAN"))
 		return
 	if what.kind in ["pile", "ghost", "part"] and state.is_private(what.site):
 		# seine baustelle: nichts anfassen, nur nachsehen, wie weit er ist
@@ -534,6 +680,9 @@ func _hint(what: Dictionary) -> String:
 
 
 func _building_hint(what: Dictionary, use: String, interact: String) -> String:
+	if what.kind == "building" and _is_target(what.site):
+		var holes: Array = state.marks.get(what.site, [])
+		return "" if holes.is_empty() else tr("HINT_TARGET").format({"key": interact, "count": holes.size(), "average": ("%.1f" % Gun.average(holes)).replace(".", ",")})
 	if what.has("site") and state.is_private(what.site):
 		return tr("HINT_PRIVATE").format({"key": interact, "name": _owner(what.site), "building": tr("BUILDING_" + state.sites[what.site].building)})
 	match what.kind:

@@ -160,6 +160,7 @@ func test_looking_shooting_and_building_work_after_the_shift() -> void:
 	var state: RefCounted = main.state
 	state.inventory.add("gewehr", 1)
 	state.inventory.add("patronen", 1)
+	state.load_round("gewehr")
 	state.wildlife.spread_degrees = 0.0
 	var ahead := FAR + Vector2(0.0, -30.0)
 	state.wildlife.add_herd("wapiti", ahead, 1)

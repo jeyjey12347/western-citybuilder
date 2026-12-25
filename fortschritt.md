@@ -21,6 +21,7 @@
 - **phase 6.1a (großes tal: erkunden) ist gebaut und wartet auf rückmeldung.** spec design.md 9.20. 
 - **phase 6.1b (draußen fällen, bauen, jagen, wagen) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-1b.md`, spec design.md 9.21.
 - **phase 6.3a (wetter: himmel, regen, schnee, kälte) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-3a.md`, spec design.md 9.23.
+- **phase 7.1a (waffen in der hand) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-26-phase-7-1a.md`, spec design.md 9.28. 7.1b (wunden, arzt) folgt.
 - **phase 6.5d (viehseuchen) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-25-phase-6-5d.md`, spec design.md 9.27. damit ist phase 6 gebaut.
 - **phase 6.5c (verfall, ausbessern, feuer) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-5c.md`, spec design.md 9.26.
 - **phase 6.6 (karte und schnellreise) ist gebaut und wartet auf rückmeldung.** plan: `docs/superpowers/plans/2026-12-24-phase-6-6.md`, spec design.md 9.25.
@@ -34,7 +35,7 @@
 - (5.3:) plan: `docs/superpowers/plans/2026-12-13-phase-5-3.md`.
 - gemessen auf dem zielrechner: etwa 400 fps mit `F3`.
 - plan grafik: `docs/superpowers/plans/2026-12-12-grafik.md`. danach G2 figuren und wagen, G3 gebäude.
-- 791 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
+- 807 automatische tests ohne fenster plus `tools/klicktest.gd` mit echten eingaben (`tools/test.sh`). bildschirmfotos mit software-grafik: `tools/screenshot*.gd`.
 
 ## phase 5, erste hälfte kurz
 - regeln: `sim/economy.gd` (preise, handel, bilanz), geld in `sim/world_state.gd`, erspartes je bewohner, `wagon:0` als ort in `sim/hauling.gd`, laden als gebäude mit `shop`/`sells` in `data/buildings.json`, preise in `data/goods.json`.
@@ -43,6 +44,11 @@
 - preise und miete sind auf 1865 gestellt und folgen dem preisindex, der tagelohn hat eine eigene historische reihe (`data/economy.json`, quellen in design 9.8). wunsch des auftraggebers am 13.12.: historische preise mit inflation, auch bei brettern (0,85 $) und löhnen. testhilfe "100 Dollar geben" auf seinen wunsch. handelsfenster "passt alles", geldknappheit "passt so".
 - probejahr am 13.12. mit 5 leuten: 180 $ sind nach etwa 30 tagen weg, wenn nichts verkauft wird. für 5.5 (balance) vormerken: mit brettern zu 0,85 $ ist die sägemühle sehr einträglich (voller wagen etwa 70 $, bei dauerfahrten etwa 50 $, fünf löhne für 2 tage etwa 15 $).
 - noch offen in phase 5: entscheidungen aus dem bericht zu 5.5 (unten).
+
+## phase 7.1a kurz
+- `data/weapons.json`, `sim/gun.gd`, `state.loaded`/`load_round()`/`ammo()`/`fire(…, waffe, hindernis)`/`mark_target()`/`available()` (ware ab `from_year`), `Wildlife.strike`, `Predators.strike(…, schaden)`, gesundheit in `wildlife.json` und `predators.json`; `Interaction.reload/advance_loading/shoot/_obstacle`; `world/shot_view.gd`, `world/gun_models.gd`, `ui/hit_marker.gd`; gebäude `zielscheibe`; taste `reload` (r, geteilt mit "bauplan drehen"). testhilfe "range", `klicktest.gd -- nur=waffen`, `tools/schiess_lauf.gd`, `tools/screenshot_waffen.gd`. tests `test_guns`.
+- wer in tests schießen will, muss vorher `state.load_round("gewehr")` aufrufen.
+- vorläufig: `Interaction._someone_in_line` verhindert schüsse auf bewohner. in 7.1b ersetzen.
 
 ## phase 6.5d kurz
 - `sim/disease.gd` (räude, rauschbrand, bäder, impfung, bauern), werte in `data/livestock.json` unter `disease`, zustand in `site.herd` (`Disease.FRESH`), arbeiten `baden`, `kadaver`, `impfen`, ware `raeudebad`; `state.disease_rng`, `state.disease_on` (nur für tests aus). testhilfe "sick", `klicktest.gd -- nur=seuche`, `tools/seuchen_lauf.gd`, `tools/screenshot_seuche.gd`. tests `test_disease`.
@@ -195,7 +201,7 @@ spielgefühl, maus (auch zeiger in der ansicht von oben und in menüs), fps im l
 - wasser ist nur optik, noch kein schwimmen oder nass werden.
 
 ## nächste schritte
-1. rückmeldung zu 5.10 (goldmine, seifengold), 5.11 (tutorial) und 6.4 (wild und jagd) abwarten. danach weiter in phase 6: rückmeldung zu 6.5a bis 6.5d; danach phase 7; rückmeldung zu 6.2, 6.1 große karte, 6.3 wetter, 6.6 karte; stollen und pochwerk später in der boomtown-stufe.
+1. rückmeldung zu 5.10 (goldmine, seifengold), 5.11 (tutorial) und 6.4 (wild und jagd) abwarten. danach weiter in phase 6: rückmeldung zu 6.5a bis 6.5d; phase 7 läuft (7.1a gebaut, dann 7.1b wunden und arzt); rückmeldung zu 6.2, 6.1 große karte, 6.3 wetter, 6.6 karte; stollen und pochwerk später in der boomtown-stufe.
 2. später: restliche grafik (wagen, häuser, lagerfeuer, figuren) und schönere fenster.
 
 ## für eine neue sitzung

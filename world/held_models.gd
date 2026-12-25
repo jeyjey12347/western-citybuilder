@@ -3,6 +3,7 @@ extends RefCounted
 
 const Shapes = preload("res://world/shapes.gd")
 const RifleModel = preload("res://world/rifle_model.gd")
+const GunModels = preload("res://world/gun_models.gd")
 
 const WOOD := Color(0.5, 0.34, 0.19)
 const STEEL := Color(0.4, 0.41, 0.45)
@@ -30,6 +31,12 @@ static func build(id: String) -> Node3D:
 		"gewehr":
 			model.free()
 			return RifleModel.build()
+		"revolver", "patronenrevolver":
+			model.free()
+			return GunModels.revolver(id == "patronenrevolver")
+		"repetiergewehr":
+			model.free()
+			return GunModels.repeater()
 		_:
 			model.free()
 			return null

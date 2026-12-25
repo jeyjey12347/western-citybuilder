@@ -635,7 +635,7 @@ func _fill_trade() -> void:
 		_line("    " + tr("PANEL_SELL_EMPTY"))
 	_line(tr("PANEL_BUY"))
 	for good: String in _state.catalog.goods:
-		if not _state.catalog.goods[good].get("import", false):
+		if not _state.catalog.goods[good].get("import", false) or not _state.available(good):
 			continue
 		var stock: int = _state.merchant.get("stock", {}).get(good, 0) if _merchant else 999
 		if stock == 0 and not _buy.has(good):

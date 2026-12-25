@@ -263,6 +263,15 @@ func _move(herd: Dictionary, data: Dictionary, delta: float) -> void:
 	herd.z = clampf(here.y, -edge, edge)
 
 
+## ein treffer. reicht der schaden noch nicht, flieht das tier angeschossen.
+func strike(animal_id: int, damage: float) -> Dictionary:
+	var animal: Dictionary = animals[animal_id]
+	animal.hurt = float(animal.get("hurt", 0.0)) + damage
+	if animal.hurt < float(species[animal.species].health):
+		return {"species": animal.species, "at": position_of(animal_id), "id": animal_id, "dead": false}
+	return kill(animal_id)
+
+
 ## nimmt ein tier aus dem spiel: der bestand sinkt.
 func kill(animal_id: int) -> Dictionary:
 	if not animals.has(animal_id):
@@ -305,14 +314,14 @@ func scatter(direction: Vector3, spread_scale: float) -> Vector3:
 
 
 ## das erste tier in der linie: {"id", "along"} oder leer.
-func nearest(origin: Vector3, aim: Vector3) -> Dictionary:
+func nearest(origin: Vector3, aim: Vector3, reach: float = max_range) -> Dictionary:
 	var best := {}
 	for animal_id: int in animals:
 		var data: Dictionary = species[animals[animal_id].species]
 		var at := position_of(animal_id)
 		var center := Vector3(at.x, height_at.call(at.x, at.y) + float(data.height) * 0.5, at.y)
 		var along := (center - origin).dot(aim)
-		if along < 0.0 or along > max_range or (not best.is_empty() and along >= float(best.along)):
+		if along < 0.0 or along > reach or (not best.is_empty() and along >= float(best.along)):
 			continue
 		if center.distance_to(origin + aim * along) <= float(data.body):
 			best = {"id": animal_id, "along": along}

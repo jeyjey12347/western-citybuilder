@@ -48,6 +48,7 @@ func _wheel(button: MouseButton) -> void:
 func _give_rifle(main: Node) -> void:
 	main.state.inventory.add("gewehr", 1)
 	main.state.inventory.add("patronen", 1)
+	main.state.load_round("gewehr")
 	main.state.sync_loadout()
 
 
@@ -121,12 +122,11 @@ func test_the_rifle_shoots_only_from_the_hand() -> void:
 	_give_rifle(main)
 	eq(main.state.loadout.slot_of("gewehr"), 5, "gewehr in der leiste")
 	main.interaction.shoot()
-	eq(main.state.rounds, 0, "mit der axt in der hand fällt kein schuss")
-	eq(main.state.inventory.count("patronen"), 1, "keine patrone verbraucht")
+	eq(main.state.loaded.gewehr, 1, "mit der axt in der hand fällt kein schuss")
 	ok(main.hud.message_text().contains("Hand"), "meldung: " + main.hud.message_text())
 	main.state.loadout.select(5)
 	main.interaction.shoot()
-	eq(main.state.rounds, 19, "ein schuss")
+	eq(main.state.loaded.gewehr, 0, "ein schuss")
 	_done(main)
 
 
@@ -134,8 +134,8 @@ func test_aiming_narrows_the_view_and_steadies_the_shot() -> void:
 	var main := await _setup()
 	_give_rifle(main)
 	var wide: float = main.player.camera.fov
-	near(main.interaction.spread_scale(), main.interaction.HIP_SPREAD, 1.0, "aus der hüfte, stehend")
 	main.state.loadout.select(5)
+	near(main.interaction.spread_scale(), 15.0, 1.0, "aus der hüfte, stehend")
 	Input.action_press("aim")
 	await _frames(40)
 	ok(main.player.aiming, "zielt")

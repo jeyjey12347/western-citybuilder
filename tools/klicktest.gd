@@ -24,6 +24,11 @@ func _run() -> void:
 	await _frames(20)
 	var state: RefCounted = _main.state
 	_check(_main.hud.tutorial_text().contains("Maus"), "tutorial zeigt am anfang das erste ziel")
+	if "nur=waffen" in OS.get_cmdline_user_args():
+		await _guns()
+		print("klicktest (nur waffen): %d fehlgeschlagen" % _failed)
+		quit(1 if _failed > 0 else 0)
+		return
 	if "nur=seuche" in OS.get_cmdline_user_args():
 		await _sick_herd()
 		print("klicktest (nur seuche): %d fehlgeschlagen" % _failed)
@@ -86,6 +91,7 @@ func _run() -> void:
 
 	await _fire()
 	await _sick_herd()
+	await _guns()
 	await _map()
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -324,6 +330,7 @@ func _hunt() -> void:
 	state.inventory.counts.clear()
 	state.inventory.add("gewehr", 1)
 	state.inventory.add("patronen", 1)
+	state.load_round("gewehr")
 	state.wildlife.herds = {}
 	state.wildlife.animals = {}
 	# hier geht es um die bedienung, nicht um die treffsicherheit
@@ -563,6 +570,41 @@ func _sick_herd() -> void:
 		state.produce(id, 1000.0)
 	_check(herd.dips == 1, "das erste bad ist fertig")
 	_check(herd.dead == 0, "der kadaver ist verbrannt")
+
+
+## schießstand über das menü, dann mit der maus schießen und mit r laden.
+func _guns() -> void:
+	var state: RefCounted = _main.state
+	for good: String in state.inventory.counts.keys():
+		state.inventory.remove(good, state.inventory.count(good))
+	state.sync_loadout()
+	# weit draußen in der prärie ist nichts im weg
+	_main.travel_to(state.home_camp + Vector2(30.0, 900.0))
+	await _frames(40)
+	state.wildlife.spread_degrees = 0.0
+	await _tap(KEY_ESCAPE)
+	await _click_menu("MENU_TESTAID")
+	await _click_menu("TEST_range")
+	await _frames(5)
+	var site: RefCounted = state.sites.values().filter(func(s: RefCounted) -> bool: return s.building == "zielscheibe").back()
+	var center: Vector3 = _main.shot_view.target_center(site)
+	var spot: Vector3 = _main.player.position
+	await _stand(spot, center)
+	state.loadout.select_item("revolver")
+	await _frames(3)
+	await _mouse(true)
+	await _mouse(false)
+	_check(state.loaded.revolver == 5, "mit der maus geschossen")
+	_check(state.marks.get(site.id, []).size() == 1, "ein loch in der scheibe, meldung: " + _main.hud.message_text())
+	_check(_main.hud.ammo_text().contains("5 / 6"), "munition unten: " + _main.hud.ammo_text())
+	await _tap(KEY_R)
+	_check(_main.interaction.loading_share() >= 0.0, "r beginnt zu laden")
+	_main.interaction.advance_loading(9.5)
+	await _until(func() -> bool: return state.loaded.revolver == 6)
+	_check(state.loaded.revolver == 6, "wieder voll")
+	await _stand(center + Basis(Vector3.UP, site.yaw) * Vector3(0.0, 0.0, 1.8) - Vector3(0.0, 1.3, 0.0), center)
+	await _tap(KEY_E)
+	_check(not state.marks.has(site.id), "mit e sind die löcher zu")
 
 
 func _map() -> void:

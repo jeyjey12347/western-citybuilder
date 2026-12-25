@@ -139,6 +139,7 @@ func test_after_a_raid_the_pack_lingers_and_shooting_one_brings_peace() -> void:
 	ok(Vector2(pack.x, pack.z).length() < 90.0, "in der nähe der koppel")
 	state.inventory.add("gewehr", 1)
 	state.inventory.add("patronen", 1)
+	state.load_round("gewehr")
 	state.wildlife.spread_degrees = 0.0
 	state.wildlife.animals = {}
 	state.wildlife.herds = {}

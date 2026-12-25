@@ -1,11 +1,11 @@
 {
 "source": "ausbeute in einheiten zu 10 kg boneless: wapiti 164 lb = 74 kg im schnitt aller wapiti (univ. wyoming b-594r), maultierhirsch 48 % von 114 lb (b-589r), gabelbock 44 lb (b-565r). bestandszahlen, raten außer wapiti und scheu-abstände sind spielwerte ohne quelle. wapiti: 16 bis 25 % jungtiere (nps fauna 8).",
 "species": [
-	{"id": "wapiti", "start": 240, "cap": 400, "show": 18, "herd": 6, "rate": 0.20, "meat": 7, "hide": 1, "minutes": 90,
+	{"id": "wapiti", "health": 55, "start": 240, "cap": 400, "show": 18, "herd": 6, "rate": 0.20, "meat": 7, "hide": 1, "minutes": 90,
 	 "summer": "hang", "winter": "tal", "alert": 90, "flee": 45, "walk": 0.8, "run": 11.0, "body": 0.7, "height": 1.6},
-	{"id": "maultierhirsch", "start": 120, "cap": 200, "show": 6, "herd": 2, "rate": 0.25, "meat": 2, "hide": 1, "minutes": 40,
+	{"id": "maultierhirsch", "health": 40, "start": 120, "cap": 200, "show": 6, "herd": 2, "rate": 0.25, "meat": 2, "hide": 1, "minutes": 40,
 	 "summer": "hang", "winter": "hang", "alert": 60, "flee": 30, "walk": 0.7, "run": 10.0, "body": 0.5, "height": 1.0},
-	{"id": "gabelbock", "start": 150, "cap": 250, "show": 10, "herd": 5, "rate": 0.25, "meat": 2, "hide": 1, "minutes": 35,
+	{"id": "gabelbock", "health": 35, "start": 150, "cap": 250, "show": 10, "herd": 5, "rate": 0.25, "meat": 2, "hide": 1, "minutes": 35,
 	 "summer": "tal", "winter": "tal", "alert": 120, "flee": 70, "walk": 0.8, "run": 16.0, "body": 0.45, "height": 0.9}
 ]
 }

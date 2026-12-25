@@ -1,0 +1,9 @@
+{
+"source": "belegt: rifle-musket springfield 1861 etwa 20 $ und drei schuss je minute, henry 42 $, 16 schuss, über 14 je minute, 1864 in fort benton (montana) verkauft (american rifleman, rarewinchesters.com, henryusa.com); colt 1860 army 14,50 $, 6 schuss, wirksam 50 bis 75 yards (wikipedia); colt single action army ab 1873 rund 17 $. laden je kammer und je patrone, streuung, schaden und reichweiten sind spielwerte",
+"weapons": [
+	{"id": "gewehr", "rounds": 1, "load": 20.0, "gap": 0.0, "spread": 1.0, "hip": 15.0, "effective": 350, "range": 350, "damage": 60, "kick": 1.0, "smoke": 1.0, "long": true},
+	{"id": "revolver", "rounds": 6, "load": 10.0, "gap": 0.6, "spread": 5.0, "hip": 5.0, "effective": 60, "range": 150, "damage": 35, "kick": 1.4, "smoke": 0.6, "long": false},
+	{"id": "repetiergewehr", "rounds": 16, "load": 1.5, "gap": 1.2, "spread": 1.8, "hip": 9.0, "effective": 150, "range": 280, "damage": 45, "kick": 0.6, "smoke": 0.6, "long": true},
+	{"id": "patronenrevolver", "rounds": 6, "load": 2.5, "gap": 0.6, "spread": 4.5, "hip": 5.0, "effective": 60, "range": 150, "damage": 40, "kick": 1.5, "smoke": 0.7, "long": false}
+]
+}

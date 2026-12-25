@@ -261,14 +261,15 @@ func nearest(origin: Vector3, aim: Vector3, reach: float, height_at: Callable) -
 	return best
 
 
-## ein treffer. ein bär braucht zwei und greift nach dem ersten an.
-func strike(pack_id: int, index: int, state: RefCounted) -> Dictionary:
+## ein treffer. reicht der schaden nicht, greift das tier an (wölfe fliehen immer).
+func strike(pack_id: int, index: int, state: RefCounted, damage: float = 60.0) -> Dictionary:
 	var pack: Dictionary = packs[pack_id]
 	var kind: Dictionary = species[pack.species]
 	var at := member_at(pack, index)
-	pack.wounds = int(pack.wounds) + 1
-	if int(pack.wounds) < int(kind.shots):
-		_charge(pack)
+	pack.wounds = float(pack.wounds) + damage
+	if float(pack.wounds) < float(kind.health):
+		if float(kind.damage) > 0.0:
+			_charge(pack)
 		return {"species": pack.species, "at": at, "dead": false}
 	pack.wounds = 0
 	pack.members = int(pack.members) - 1

@@ -93,7 +93,7 @@ static func problem(state: RefCounted, sell: Dictionary, buy: Dictionary, mercha
 	for good: String in buy:
 		if buy[good] <= 0:
 			continue
-		if not state.catalog.goods[good].get("import", false):
+		if not state.catalog.goods[good].get("import", false) or not state.available(good):
 			return "TRADE_NOT_SOLD"
 		if merchant and buy[good] > state.merchant.get("stock", {}).get(good, 0):
 			return "TRADE_MERCHANT_STOCK"

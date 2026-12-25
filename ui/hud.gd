@@ -4,6 +4,7 @@ extends CanvasLayer
 const GameClock = preload("res://sim/game_clock.gd")
 const Hotbar = preload("res://ui/hotbar.gd")
 const Loadout = preload("res://sim/loadout.gd")
+const HitMarker = preload("res://ui/hit_marker.gd")
 
 var stamina_bar := ProgressBar.new()
 ## ausdauer des pferds, nur im sattel
@@ -23,6 +24,8 @@ var _message_left := 0.0
 var _needs_label := Label.new()
 var crosshair := ColorRect.new()
 var hotbar := Hotbar.new()
+var _marker := HitMarker.new()
+var _ammo_label := Label.new()
 var _item_label := Label.new()
 var _item_label_left := 0.0
 var _last_item := ""
@@ -52,7 +55,7 @@ func _init() -> void:
 	_place(root, _hint_label, Control.PRESET_BOTTOM_LEFT, Vector2(24, -52))
 	_hint_label.modulate.a = 0.7
 	# auf schnee und nebel wäre weiße schrift sonst nicht zu lesen
-	for label: Label in [_clock_label, _compass_label, _hint_label, _fast_label, _needs_label]:
+	for label: Label in [_clock_label, _compass_label, _hint_label, _fast_label, _needs_label, _ammo_label]:
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 		label.add_theme_constant_override("outline_size", 6)
 	_place(root, _fast_label, Control.PRESET_TOP_LEFT, Vector2(24, 56))
@@ -63,6 +66,9 @@ func _init() -> void:
 	crosshair.size = Vector2(4, 4)
 	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(root, crosshair, Control.PRESET_CENTER, Vector2(-2, -2))
+
+	_place(root, _marker, Control.PRESET_CENTER, Vector2.ZERO)
+	_place(root, _ammo_label, Control.PRESET_CENTER_BOTTOM, Vector2(296, -58))
 
 	stamina_bar.show_percentage = false
 	stamina_bar.custom_minimum_size = Vector2(320, 14)
@@ -171,6 +177,23 @@ func message_text() -> String:
 
 
 ## fortschritt 0–1; unter 0 ausblenden.
+## was in der waffe steckt und was noch in der tasche ist; "" ohne waffe in der hand.
+func show_ammo(text: String) -> void:
+	_ammo_label.text = text
+
+
+func ammo_text() -> String:
+	return _ammo_label.text
+
+
+func show_hit(dead: bool) -> void:
+	_marker.show_hit(dead)
+
+
+func marker_visible() -> bool:
+	return _marker.visible_now()
+
+
 func show_progress(share: float) -> void:
 	_progress.visible = share >= 0.0
 	_progress.max_value = 1.0

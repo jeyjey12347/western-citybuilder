@@ -493,7 +493,7 @@ so ist es gebaut (`sim/saloon.gd`, gebäude `saloon`, ein laden mit `pour: 15` g
 | ware | preis | wer kauft | herkunft |
 |---|---|---|---|
 | revolver | 14,50 $ | etwa die hälfte, einmal | belegt: der colt „1860 army“ kostete das heer 1865 14,50 $, zuvor bis 25 $ ([wikipedia](https://en.wikipedia.org/wiki/Colt_1860_Army), [college hill arsenal](https://collegehillarsenal.com)). im laden mit aufschlag (1,25), also etwa 18 $ |
-| gewehr | 25,00 $ | knapp ein drittel, einmal | schätzung zwischen einem gebrauchten vorderlader (8 $) und einem repetierer (50 $) im [versandkatalog von 1872](https://www.washington.edu) |
+| gewehr | 20,00 $ (seit 7.1a, vorher 25) | knapp ein drittel, einmal | belegt sind [rund 20 $](https://www.americanrifleman.org/articles/2014/3/28/henrys-classic-henry/) für das springfield modell 1861; vorher schätzung zwischen einem gebrauchten vorderlader (8 $) und einem repetierer (50 $) im [versandkatalog von 1872](https://www.washington.edu) |
 | patronen (schachtel) | 0,50 $ | wer eine waffe hat, alle 30 tage | belegt: 50 cent je schachtel im katalog von 1872 |
 
 wer kauft, steht fest je bewohner (`share`, aus der id berechnet) und hängt am geld: ein revolver wird nur gekauft, wenn danach noch das polster bleibt. munition kaufen nur leute mit waffe (`needs`). die waffenschmiede lohnt sich als betrieb ab 40 leuten (`min_eaters`; zusätzlich 3 $ je tag reparaturen, `service`, schätzung, damit sie in einem kleinen laden nicht vom handel allein leben muss). grafik ist ein platzhalter (die form der schmiede).
@@ -562,7 +562,7 @@ auftrag des spielers: phase 6, teil 4 zuerst („6.4 wild und jagd“). leitlini
 - **bestand** (`Wildlife.stock`): eine zahl je art für das ganze gebiet, nicht je sichtbarem tier: wapiti 240 (grenze 400), maultierhirsch 120 (200), gabelbock 150 (250). sichtbar ist nur eine stichprobe in der nähe der figur (18, 6 und 10 tiere in herden von 6, 2 und 5), fehlende tiere kommen am nächsten tag aus dem bestand nach, weit weg vom spieler. **die bestandszahlen sind spielwerte ohne quelle**: für das gallatin-tal 1865 gibt es keine zählung, belegt ist nur „reichlich“ und die rate der wapiti.
 - **vermehrung:** einmal im jahr, am ersten sommertag: `geburten = bestand × rate × (1 − bestand / grenze)`, der bruchteil wird ins nächste jahr mitgeführt. rate wapiti 20 % (mitte der belegten 16 bis 25 %), maultierhirsch und gabelbock 25 % (**schätzung**, keine quelle). unter zwei tieren gibt es keine jungen: ein einzelnes tier stirbt aus, ein leergeschossenes gebiet bleibt leer (design: „überjagung leert das gebiet“).
 - **verhalten** (`Wildlife.update`): eine herde weidet, wird aufmerksam (entfernung kleiner als `alert` × lärmfaktor), flieht (kleiner als `flee` × lärmfaktor oder ein schuss im umkreis von 250 m) und beruhigt sich nach 20 sekunden. die scheuabstände (wapiti 90/45 m, maultierhirsch 60/30, gabelbock 120/70) und die fluchtgeschwindigkeiten (11, 10, 16 m/s) sind **schätzungen**. der lärmfaktor folgt der gangart: ducken 0,5, stehen 0,6, arbeiten 0,8, gehen 1,0, joggen 1,6, sprinten 2,4. wer anschleichen will, geht oder duckt sich; wer joggt, vertreibt die herde weit vorher.
-- **schuss** (`state.fire`, taste F): braucht ein gewehr im inventar; eine packung patronen (1 kg, 0,50 $) reicht für 20 schuss; nachladen 2 s. der schuss ist ein strahl mit normal verteilter streuung von 0,08° (**schätzung**: trifft auf 280 m etwa jeden zweiten schuss, auf 100 m fast immer), reichweite 350 m; ein treffer tötet, einen angeschossenen fliehenden gibt es nicht. start: gewehr und 10 packungen auf dem wagen.
+- **schuss** (`state.fire`, taste F): braucht ein gewehr im inventar; eine packung patronen (1 kg, 0,50 $) reicht für 20 schuss; nachladen 2 s (**seit 7.1a historisch: 20 s, siehe 9.28**). der schuss ist ein strahl mit normal verteilter streuung von 0,08° (**schätzung**: trifft auf 280 m etwa jeden zweiten schuss, auf 100 m fast immer), reichweite 350 m; ein treffer tötet, einen angeschossenen fliehenden gibt es nicht. start: gewehr und 10 packungen auf dem wagen.
 - **kadaver:** liegt, wo das tier fiel. aufbrechen und abziehen mit der arbeitstaste dauert je art (wapiti 90 min, maultierhirsch 40, gabelbock 35; **schätzung**), danach liegen fleisch und haut am boden, wie beim baumfällen. ein nicht aufgebrochener kadaver verdirbt nach einem tag (im winter nach drei).
 - **wert:** frischfleisch 1,80 $ je 10 kg, haut 0,70 $ (beide folgen dem preisindex; der händler zahlt 80 %). ein wapiti bringt 7 × 1,44 $ + 0,56 $ ≈ 10,6 $, mehr als sieben tagelöhne zu 1,48 $; ein hirsch oder gabelbock etwa 3,4 $. man kann frischfleisch auch selbst essen (60 punkte je einheit, 12 NE).
 - die anzeige ist platzhalter (kästen); die tiere laufen mit der herde, gucken in laufrichtung.
@@ -876,6 +876,31 @@ gerechnet wird einmal am tag aus dem tagebuch des wetters (`Weather.yesterday`),
 
 **spielwerte:** alle prozente je koppel, das tempo der ansteckung, der preis des räudebads. **nicht gebaut:** krankheiten der bewohner (kommen mit arzt und brunnen), pferdekrankheiten, giftpflanzen, tierarzt und inspektor als figuren, ein sichtbares badebecken, fleisch kranker tiere.
 
+### 9.28 waffen in der hand (7.1a)
+
+phase 7.1 ist geteilt: 7.1a waffen, wirkung und rückmeldung; 7.1b wunden bei menschen und der arzt.
+
+**historisch.** ein soldat schaffte mit dem vorderlader höchstens [drei schuss in der minute](https://www.henryusa.com/firearm/the-original-henry-rifle). das henry-gewehr hatte 16 schuss und wurde 1864 in [fort benton, montana](https://www.rarewinchesters.com/articles/art_gun_voices.shtml) verkauft; es kostete [42 $, das springfield modell 1861 rund 20 $](https://www.americanrifleman.org/articles/2014/3/28/henrys-classic-henry/). der colt 1860 war auf [50 bis 75 yards](https://en.wikipedia.org/wiki/Colt_Army_Model_1860) wirksam. den colt mit metallpatronen gibt es ab 1873, anfangs für [17,50 $](https://americanhandgunner.com/?p=56929). deshalb lädt das startgewehr jetzt 20 statt 2 sekunden.
+
+| waffe | im handel | preis | schuss | laden | zwischen zwei schüssen | volle wirkung / reichweite | schaden |
+|---|---|---|---|---|---|---|---|
+| gewehr (vorderlader) | 1865 | 20 $ | 1 | 20 s | – | 350 / 350 m | 60 |
+| revolver (colt 1860) | 1865 | 14,50 $ | 6 | 10 s je kammer | 0,6 s | 60 / 150 m | 35 |
+| repetiergewehr (henry) | 1865 | 42 $ | 16 | 1,5 s je patrone | 1,2 s | 150 / 280 m | 45 |
+| patronenrevolver (colt 1873) | 1873 | 17 $ (geld von 1873) | 6 | 2,5 s je patrone | 0,6 s | 60 / 150 m | 40 |
+
+werte in `data/weapons.json`, regeln in `sim/gun.gd` und `state.load_round`/`state.fire`. hinter der vollen wirkung fällt der schaden bis auf 40 %.
+- **laden** mit `r` oder von selbst, wenn die waffe leer ist: stück für stück, im stehen oder gehen. rennen, zielen und arbeiten halten es an, ein schuss bricht es ab. ist mindestens ein schuss geladen, kann man immer schießen. unten rechts neben der leiste steht, was geladen und was noch in der tasche ist.
+- **tiere** haben gesundheit: wapiti 55, hirsch 40, gabelbock und wolf 35, puma 45, bär 100. mit dem revolver braucht ein wapiti also zwei treffer. angeschossene tiere fliehen, bär und puma greifen an.
+- **hindernisse:** kugeln bleiben an häusern, bäumen, felsen und im gelände stecken (vorher gingen sie durch alles hindurch).
+- **rückmeldung:** kreuz in der bildmitte (weiß getroffen, rot tot), entfernung, pulverrauch, mündungsblitz, staub oder splitter am einschlag.
+- **zielscheibe:** ein stamm, drei bretter. ring 1 bis 10, die löcher bleiben zu sehen, `e` klebt sie zu und zeigt vorher den schnitt.
+- **menschen:** steht ein bewohner in der schusslinie, wird nicht geschossen. das ist eine vorläufige sperre, bis es wunden (7.1b) und gesetz (7.2) gibt.
+
+**gemessen** (`tools/schiess_lauf.gd`, ruhig gezielt auf ein wapiti): gewehr 98 % auf 200 m, henry 99 % auf 100 m und 85 % auf 200 m, revolver 99 % auf 25 m, 95 % auf 50 m, 73 % auf 100 m. aus der hüfte trifft jede waffe auf 10 m fast immer, auf 50 m etwa jeden zweiten bis dritten schuss.
+
+**spielwerte:** ladezeit je kammer und je patrone, schaden, streuung, reichweiten, gesundheit der tiere. **vereinfacht:** eine sorte patronen für alle waffen (in wirklichkeit papierpatronen mit zündhütchen, randfeuer- und zentralfeuerpatronen). **nicht gebaut:** töne, ladebewegung mit den händen, ladehemmung, schießen vom pferd, winchester 1866 und 1873, schrotflinte, holster. die waffenschmiede führt weiter nur revolver, gewehr und patronen; henry und colt 1873 kauft man in bozeman.
+
 ## 10. bewohner
 
 ### 10.1 person
@@ -961,7 +986,7 @@ schutz   = sheriff 25, hilfssheriffs je 10, wache je 5, palisade 15 (höchstens 
 gruppe: 3 (siedlung) bis 12 (stadt). ziele: kasse, lager, vieh, postkutsche. vorwarnung durch gerüchte möglich.
 
 ### 12.3 kampf
-revolver 35 schaden (bis 30 m), gewehr 60 (bis 150 m). figur 100 gesundheit, bandit 80. deckung −70 %. nachladen dauert. banditen fliehen bei 50 % verlusten. schwer verletzte brauchen den arzt; bewohner können sterben.
+(waffen gebaut in 7.1a, gültige werte: 9.28.) revolver 35 schaden (bis 30 m), gewehr 60 (bis 150 m). figur 100 gesundheit, bandit 80. deckung −70 %. nachladen dauert. banditen fliehen bei 50 % verlusten. schwer verletzte brauchen den arzt; bewohner können sterben.
 
 ### 12.4 duell
 nur bei beidseitiger herausforderung: blick halten, signal nach zufälligen 1,5–4 s, ziehen und zielen. zu früh gezogen gilt als mord. du kannst ein duell ablehnen (ansehen −5 bis +5 je nach anlass).

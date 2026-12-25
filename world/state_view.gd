@@ -3,6 +3,7 @@ extends Node3D
 
 const Shapes = preload("res://world/shapes.gd")
 const Upkeep = preload("res://sim/upkeep.gd")
+const ShotView = preload("res://world/shot_view.gd")
 const WorldState = preload("res://sim/world_state.gd")
 const TestMap = preload("res://world/test_map.gd")
 const Placement = preload("res://sim/placement.gd")
@@ -174,6 +175,8 @@ func _refresh_site(id: int) -> void:
 	if done:
 		if building.get("fire", false):
 			_add_fire(node)
+		if building.get("target", false):
+			ShotView.draw_rings(node)
 		_refresh_stock(id)
 		return
 

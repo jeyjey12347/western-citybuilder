@@ -34,6 +34,7 @@ const Tutorial = preload("res://sim/tutorial.gd")
 const SaveGame = preload("res://sim/save_game.gd")
 const Weather = preload("res://sim/weather.gd")
 const FireView = preload("res://world/fire_view.gd")
+const ShotView = preload("res://world/shot_view.gd")
 const Upkeep = preload("res://sim/upkeep.gd")
 const Disease = preload("res://sim/disease.gd")
 const Blaze = preload("res://sim/blaze.gd")
@@ -78,6 +79,7 @@ var catalog: Catalog
 var state: WorldState
 var state_view: StateView
 var fire_view: FireView
+var shot_view: ShotView
 var wildlife_view: WildlifeView
 var livestock_view: LivestockView
 var weather_view: WeatherView
@@ -261,6 +263,10 @@ func _build_state() -> void:
 	fire_view.state = state
 	fire_view.view = state_view
 	world.add_child(fire_view)
+	shot_view = ShotView.new()
+	shot_view.state = state
+	shot_view.view = state_view
+	world.add_child(shot_view)
 	wildlife_view = WildlifeView.new()
 	world.add_child(wildlife_view)
 	wildlife_view.viewer = func() -> Vector3: return player.position
@@ -283,6 +289,7 @@ func _build_state() -> void:
 	interaction.state = state
 	interaction.view = state_view
 	interaction.map = map
+	interaction.shot_view = shot_view
 	world.add_child(interaction)
 
 
@@ -468,6 +475,8 @@ func run_test_aid(kind: String) -> void:
 			_light_fire()
 		"age":
 			_age_buildings()
+		"range":
+			_shooting_range()
 		"sick":
 			_make_herds_sick()
 		"merchant":
@@ -486,10 +495,29 @@ func run_test_aid(kind: String) -> void:
 	crowd.clear()
 
 
+## zum prüfen: alle waffen geladen in die taschen und eine zielscheibe 20 m vor der figur.
+func _shooting_range() -> void:
+	state.inventory.add("patronen", 5)
+	for weapon: String in state.catalog.weapons:
+		if state.inventory.count(weapon) == 0:
+			state.inventory.add(weapon, 1)
+		while state.load_round(weapon) == "":
+			pass
+	state.sync_loadout()
+	# fünf werkzeuge und vier waffen passen genau in die leiste, die patronen gehen in den rucksack
+	for weapon: String in state.catalog.weapons:
+		if state.loadout.slot_of(weapon) >= state.loadout.HOTBAR and state.loadout.slot_of("patronen") >= 0:
+			state.loadout.move(state.loadout.slot_of(weapon), state.loadout.slot_of("patronen"))
+	var at := player.position + Basis(Vector3.UP, player.yaw) * Vector3(0.0, 0.0, -20.0)
+	state.finish_site(state.start_site("zielscheibe", at.x, at.z, player.yaw))
+	hud.message(tr("MSG_TEST_RANGE").format({"aim": settings.bindings.label("aim"), "reload": settings.bindings.label("reload")}), 7.0)
+
+
 ## zum prüfen: gewehr und patronen in die hände, ein wapiti-rudel etwas vor der figur.
 func _prepare_hunt() -> void:
 	state.inventory.add("gewehr", 1)
 	state.inventory.add("patronen", 1)
+	state.load_round("gewehr")
 	state.sync_loadout()
 	state.loadout.select_item("gewehr")
 	var turn := Basis(Vector3.UP, player.yaw)

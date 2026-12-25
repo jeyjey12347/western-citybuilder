@@ -23,6 +23,7 @@ const Hardship = preload("res://sim/hardship.gd")
 const Livestock = preload("res://sim/livestock.gd")
 const Survey = preload("res://sim/survey.gd")
 const Upkeep = preload("res://sim/upkeep.gd")
+const Gun = preload("res://sim/gun.gd")
 const Blaze = preload("res://sim/blaze.gd")
 const Weather = preload("res://sim/weather.gd")
 const Loadout = preload("res://sim/loadout.gd")
@@ -31,7 +32,6 @@ const STONES_PER_ROCK := 10
 const TOOL_WEAR := 0.2
 const WAGON_KG := 1000.0
 ## eine packung patronen reicht für so viele schuss
-const RIFLE_SHOTS := 20
 ## so viele tage bleibt ein erlegtes tier brauchbar, im winter länger
 const CARCASS_DAYS := 1
 const CARCASS_DAYS_WINTER := 3
@@ -126,7 +126,12 @@ var horse: Horse
 ## werkzeuge und waffen in leiste und rucksack, gewählter platz = in der hand
 var loadout: Loadout
 var carcasses := {}
+## lose patronen aus der angebrochenen packung
 var rounds := 0
+## waffe -> schuss im lauf oder in der trommel
+var loaded := {}
+## zielscheibe -> löcher in metern von der mitte (nur bis zum nächsten laden)
+var marks := {}
 var observer := Vector2.INF
 var felled := {}
 ## gewerbe, die nach einer pleite bis zu diesem tag nicht neu aufgemacht werden: {gebäude: tag}
@@ -170,50 +175,93 @@ func _init(game_catalog: RefCounted) -> void:
 
 # --- jagd ---
 
-## ein schuss mit dem gewehr aus den händen. gibt zurück: ok, problem (text-schlüssel), hit, species, carcass.
-func fire(origin: Vector3, direction: Vector3, spread_scale: float = 1.0) -> Dictionary:
-	if inventory.count("gewehr") == 0:
-		return {"ok": false, "problem": "MSG_NO_RIFLE"}
+## eine patrone in die waffe. gibt "" oder den textschlüssel des problems zurück.
+func load_round(weapon: String) -> String:
+	if inventory.count(weapon) == 0:
+		return "MSG_NO_RIFLE"
+	if int(loaded.get(weapon, 0)) >= int(catalog.weapons[weapon].rounds):
+		return "MSG_GUN_FULL"
 	if rounds == 0:
 		if inventory.remove("patronen", 1) == 0:
-			return {"ok": false, "problem": "MSG_NO_AMMO"}
-		rounds = RIFLE_SHOTS
+			return "MSG_NO_AMMO"
+		rounds = Gun.PACK
 		changed.emit("inventory", 0)
 	rounds -= 1
+	loaded[weapon] = int(loaded.get(weapon, 0)) + 1
+	return ""
+
+
+## patronen am körper, ohne die in den waffen.
+func ammo() -> int:
+	return rounds + inventory.count("patronen") * Gun.PACK
+
+
+## ein schuss mit einer waffe, die man trägt. `blocked` ist fn(richtung) -> {} oder {"along", …}: was der kugel im weg steht.
+## gibt zurück: ok, problem (text-schlüssel), hit, species, distance, wounded, carcass, stopped, aim.
+func fire(origin: Vector3, direction: Vector3, spread_scale: float = 1.0, weapon: String = "gewehr", blocked := Callable()) -> Dictionary:
+	if inventory.count(weapon) == 0:
+		return {"ok": false, "problem": "MSG_NO_RIFLE"}
+	if int(loaded.get(weapon, 0)) == 0:
+		return {"ok": false, "problem": "MSG_NO_AMMO" if ammo() == 0 else "MSG_NOT_LOADED"}
+	loaded[weapon] = int(loaded[weapon]) - 1
 	if height_at.is_valid():
 		wildlife.height_at = height_at
-	var shot := _shoot(origin, direction, spread_scale)
-	var result := {"ok": true, "problem": "", "hit": shot.hit}
-	if shot.hit and not shot.get("dead", true):
-		result.species = shot.species
+	var data: Dictionary = catalog.weapons[weapon]
+	var aim := wildlife.scatter(direction, spread_scale * float(data.spread))
+	var shot := _shoot(origin, aim, data, blocked.call(aim) if blocked.is_valid() else {})
+	var result := {"ok": true, "problem": "", "hit": shot.hit, "aim": aim, "stopped": shot.get("stopped", {})}
+	if not shot.hit:
+		return result
+	result.species = shot.species
+	result.distance = shot.distance
+	if not shot.get("dead", true):
 		result.wounded = true
-	elif shot.hit:
-		var carcass_id := next_id
-		next_id += 1
-		carcasses[carcass_id] = {"species": shot.species, "x": shot.at.x, "z": shot.at.y, "day": day}
-		result.species = shot.species
-		result.carcass = carcass_id
-		changed.emit("carcass", carcass_id)
+		return result
+	var carcass_id := next_id
+	next_id += 1
+	carcasses[carcass_id] = {"species": shot.species, "x": shot.at.x, "z": shot.at.y, "day": day}
+	result.carcass = carcass_id
+	changed.emit("carcass", carcass_id)
 	return result
 
 
-## eine kugel, zwei listen: was zuerst in der linie steht, wird getroffen.
-func _shoot(origin: Vector3, direction: Vector3, spread_scale: float) -> Dictionary:
-	var aim := wildlife.scatter(direction, spread_scale)
-	var game := wildlife.nearest(origin, aim)
-	var beast := predators.nearest(origin, aim, wildlife.max_range, wildlife.height_at)
+## eine kugel: was zuerst in der linie steht, wird getroffen, auch eine wand.
+func _shoot(origin: Vector3, aim: Vector3, weapon: Dictionary, stop: Dictionary) -> Dictionary:
+	var reach := minf(float(weapon.range), float(stop.get("along", INF)))
+	var game := wildlife.nearest(origin, aim, reach)
+	var beast := predators.nearest(origin, aim, reach, wildlife.height_at)
 	var result := {"hit": false}
 	if not beast.is_empty() and (game.is_empty() or float(beast.along) < float(game.along)):
-		result = predators.strike(beast.pack, beast.index, self)
+		result = predators.strike(beast.pack, beast.index, self, Gun.damage(weapon, beast.along))
 		result.hit = true
+		result.distance = beast.along
 	elif not game.is_empty():
-		result = wildlife.kill(game.id)
+		result = wildlife.strike(game.id, Gun.damage(weapon, game.along))
 		result.hit = true
+		result.distance = game.along
+	elif float(stop.get("along", INF)) <= float(weapon.range):
+		result.stopped = stop
 	var here := Vector2(origin.x, origin.z)
 	wildlife.scare(here)
 	predators.scare(here, Wildlife.SCARE_RADIUS)
 	horse.hear_shot(here)
 	return result
+
+
+## ein loch in der zielscheibe. gibt den ring zurück.
+func mark_target(site_id: int, at: Vector2) -> int:
+	var ring := Gun.ring(at)
+	if ring > 0:
+		var list: Array = marks.get_or_add(site_id, [])
+		list.append(at)
+		if list.size() > Gun.MAX_MARKS:
+			list.pop_front()
+	return ring
+
+
+## gibt es die ware in diesem jahr schon?
+func available(good: String) -> bool:
+	return year() >= int(catalog.goods[good].get("from_year", 0))
 
 
 ## daten zu einer art, ob wild oder raubtier; leer, wenn es sie nicht gibt.
@@ -789,6 +837,7 @@ func abandon(site_id: int) -> bool:
 ## ein gebäude verschwindet (abgebrannt oder eingestürzt), ohne etwas zurückzulassen.
 func remove_site(site_id: int) -> void:
 	sites.erase(site_id)
+	marks.erase(site_id)
 	for key: String in progress.keys():
 		if key == "station:%d" % site_id or key == "mend:%d" % site_id:
 			progress.erase(key)
@@ -1565,7 +1614,7 @@ func to_dict() -> Dictionary:
 		"merchant": merchant.duplicate(true),
 		"town": town.duplicate(true), "bank": bank.duplicate(true), "lockout": lockout.duplicate(),
 		"gold_left": gold_fields.map(func(field: Dictionary) -> int: return int(field.left)),
-		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "survey": survey.to_text(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "hearth": _string_keys(hearth), "dry_days": dry_days, "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loadout": loadout.to_dict(),
+		"weather": weather.to_dict(), "wildlife": wildlife.to_dict(), "predators": predators.to_dict(), "horse": horse.to_dict(), "known_places": known_places.duplicate(), "survey": survey.to_text(), "wild_felled": wild_felled.duplicate(true), "wild_rock_taken": wild_rock_taken.duplicate(), "home_camp": [home_camp.x, home_camp.y], "bags_slots": _layout_of(horse.bags), "tended": _string_keys(tended), "hearth": _string_keys(hearth), "dry_days": dry_days, "carcasses": _string_keys(carcasses.duplicate(true)), "rounds": rounds, "loaded": loaded.duplicate(), "loadout": loadout.to_dict(),
 	}
 
 
@@ -1670,6 +1719,13 @@ func from_dict(data: Dictionary) -> void:
 		if not beast(saved_carcass.species).is_empty():
 			carcasses[int(key)] = {"species": saved_carcass.species, "x": float(saved_carcass.x), "z": float(saved_carcass.z), "day": int(saved_carcass.day)}
 	rounds = int(data.get("rounds", 0))
+	marks = {}
+	loaded = {}
+	var saved_loaded: Variant = data.get("loaded", {})
+	if typeof(saved_loaded) == TYPE_DICTIONARY:
+		for weapon: String in saved_loaded:
+			if catalog.weapons.has(weapon):
+				loaded[weapon] = clampi(int(saved_loaded[weapon]), 0, int(catalog.weapons[weapon].rounds))
 	wildlife.from_dict(data.get("wildlife", {}))
 	weather.from_dict(data.get("weather", {}), day * 1440.0)
 	predators.from_dict(data.get("predators", {}))

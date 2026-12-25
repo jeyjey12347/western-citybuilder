@@ -114,6 +114,20 @@ bitte sag mir bei jedem punkt nur "geht" oder was komisch ist.
 
 gut zu wissen: die werte stehen in `data/economy.json` (`growth`, `business`) und lassen sich ohne programmieren ändern.
 
+## test von 7.1a (waffen)
+
+`git pull`, `./start.sh`, testhilfe "Schießstand aufbauen": alle vier waffen geladen in der leiste (6 bis 9), eine zielscheibe 20 m vor dir.
+
+1. **zielen und schießen:** rechte maustaste halten, linke schießt. kimme und korn stehen genau dort, wo der schuss hingeht.
+2. **ringe:** die meldung nennt ring und entfernung, das loch bleibt zu sehen. an der scheibe klebt `e` die löcher zu.
+3. **laden:** `r`. das gewehr braucht 20 sekunden, der alte revolver 10 je kammer, der colt von 1873 nur 2,5. rennen und zielen halten das laden an.
+4. **entfernung:** geh weiter weg. auf 100 m wird es mit dem revolver schwer.
+5. **jagd:** testhilfe "Gewehr, Patronen und Wild vor die Füße". ein wapiti fällt mit dem gewehr sofort, mit dem revolver erst beim zweiten treffer.
+6. **hindernis:** schieß gegen eine hauswand oder einen baum: es staubt, dahinter passiert nichts.
+7. **kaufen:** in bozeman gibt es jetzt das repetiergewehr, ab 1873 auch den patronenrevolver.
+
+bekannt: keine töne. auf bewohner kann man noch nicht schießen.
+
 ## test von 6.5d (viehseuchen)
 
 `git pull`, `./start.sh`. du brauchst eine koppel (testhilfe "Baumaterial hinlegen" hilft beim bauen), dann testhilfe "Vieh krank machen". fehlen tiere, stellt sie welche dazu.

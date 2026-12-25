@@ -81,7 +81,7 @@ nach jeder phase startet das spiel und ist spielbar. platzhalter heissen auch so
 ## phase 7 – gesetz, banditen, kampf
 | schritt | inhalt | du testest |
 |---|---|---|
-| 7.1 | waffen, treffer, verletzung, arzt | trefferrückmeldung |
+| 7.1 | waffen, treffer, verletzung, arzt (7.1a waffen gebaut 26.12.; 7.1b wunden und arzt offen) | trefferrückmeldung |
 | 7.2 | taten, zeugen, sheriff, zelle, ansehen | etwas anstellen |
 | 7.3 | banditen und überfälle, schutz der stadt | überfall abwehren |
 | 7.4 | kopfgelder und duelle | duell |
